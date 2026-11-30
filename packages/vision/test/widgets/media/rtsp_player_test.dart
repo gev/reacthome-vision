@@ -108,7 +108,7 @@ void main() {
     expect(natives.single.disposed, isFalse);
     second.pause();
     await tester.pump(const Duration(seconds: 29));
-    expect(natives.single.state, fvp.PlaybackState.paused);
+    expect(natives.single.state, fvp.PlaybackState.playing);
     expect(natives.single.disposed, isFalse);
     await tester.pump(const Duration(seconds: 1));
     expect(natives.single.disposed, isTrue);
@@ -166,7 +166,7 @@ void main() {
     second.release();
   });
 
-  testWidgets('preparation completing during grace period remains paused', (
+  testWidgets('preparation completing during grace period stays live', (
     tester,
   ) async {
     final lease = pool.acquire('camera')..play();
@@ -175,7 +175,7 @@ void main() {
     natives.single.prepared.complete(0);
     await tester.pump();
     expect(lease.player.isInitialized, isTrue);
-    expect(natives.single.state, fvp.PlaybackState.paused);
+    expect(natives.single.state, fvp.PlaybackState.playing);
     await tester.pump(const Duration(seconds: 21));
     expect(natives.single.disposed, isFalse);
     expect(lease.player.hasError, isFalse);

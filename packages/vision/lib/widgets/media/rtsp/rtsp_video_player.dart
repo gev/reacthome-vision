@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:visibility_detector/visibility_detector.dart';
+import 'package:vision/widgets/media/player_view_state.dart';
 import 'package:vision/widgets/media/rtsp/rtsp_player.dart';
 import 'package:vision/widgets/media/rtsp/rtsp_player_pool.dart';
 
@@ -31,47 +31,18 @@ class RtspVideoPlayer extends StatefulWidget {
   State<RtspVideoPlayer> createState() => _RtspVideoPlayerState();
 }
 
-class _RtspVideoPlayerState extends State<RtspVideoPlayer>
-    with WidgetsBindingObserver {
-  final Key _visibilityKey = UniqueKey();
+class _RtspVideoPlayerState
+    extends PlayerViewState<RtspVideoPlayer, RtspPlayer> {
   late RtspPlayerLease _lease;
   RtspPlayer get _player => _lease.player;
-  bool _isVisible = false;
-  bool _tickerEnabled = true;
-  bool _appActive = true;
-
-  void _syncPlayback() {
-    if (_isVisible && _tickerEnabled && _appActive) {
-      _lease.play();
-    } else {
-      _lease.pause();
-    }
-  }
-
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _tickerEnabled = TickerMode.valuesOf(context).enabled;
-    // A shared player may notify widgets outside this build subtree.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _syncPlayback();
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _appActive = state == AppLifecycleState.resumed;
-    _syncPlayback();
-  }
+  RtspPlayerLease get playbackLease => _lease;
 
   @override
   void initState() {
     super.initState();
     _lease = RtspPlayerPool.instance.acquire(widget.url);
     _player.setLeaseTimeout(_lease, widget.timeout);
-    WidgetsBinding.instance.addObserver(this);
-    final state = WidgetsBinding.instance.lifecycleState;
-    _appActive = state == null || state == AppLifecycleState.resumed;
   }
 
   @override
@@ -82,7 +53,7 @@ class _RtspVideoPlayerState extends State<RtspVideoPlayer>
       _lease.release();
       _lease = RtspPlayerPool.instance.acquire(widget.url);
       _player.setLeaseTimeout(_lease, widget.timeout);
-      _syncPlayback();
+      syncPlayback();
     } else if (oldWidget.timeout != widget.timeout) {
       _player.setLeaseTimeout(_lease, widget.timeout);
     }
@@ -90,7 +61,6 @@ class _RtspVideoPlayerState extends State<RtspVideoPlayer>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     // Keep this timeout preference until idle eviction; it still governs the
     // player after the final widget releases its lease.
     _lease.release();
@@ -99,13 +69,7 @@ class _RtspVideoPlayerState extends State<RtspVideoPlayer>
 
   @override
   Widget build(BuildContext context) {
-    return VisibilityDetector(
-      key: _visibilityKey,
-      onVisibilityChanged: (info) {
-        if (!mounted) return;
-        _isVisible = info.visibleFraction > 0;
-        _syncPlayback();
-      },
+    return trackVisibility(
       child: SizedBox(
         width: widget.width,
         height: widget.height,

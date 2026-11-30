@@ -1,16 +1,19 @@
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:visibility_detector/visibility_detector.dart';
 import 'package:vision/widgets/media/player_lease.dart';
 import 'package:vision/widgets/media/player_pool.dart';
+import 'package:vision/widgets/media/player_view_state.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_player.dart';
 
-/// Displays an established WebRTC stream and pauses rendering when hidden.
+/// Displays a shared live stream while visible, active, and ticker-enabled.
 class WebRtcVideoPlayer<P extends WebRtcPlayer> extends StatefulWidget {
   final PlayerPool<String, P> playerPool;
   final String sessionId;
+
+  /// Shared views use the longest idle grace period.
+  final Duration timeout;
   final double? width;
   final double? height;
   final BoxFit fit;
@@ -25,6 +28,7 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends StatefulWidget {
     super.key,
     required this.playerPool,
     required this.sessionId,
+    this.timeout = const Duration(seconds: 30),
     this.width,
     this.height,
     this.fit = BoxFit.contain,
@@ -41,16 +45,17 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends StatefulWidget {
 }
 
 class _WebRtcVideoPlayerState<P extends WebRtcPlayer<dynamic>>
-    extends State<WebRtcVideoPlayer<P>> {
-  final Key _visibilityKey = UniqueKey();
+    extends PlayerViewState<WebRtcVideoPlayer<P>, P> {
   late PlayerLease<String, P> _lease;
   P get _player => _lease.player;
-  bool _isVisible = false;
+  @override
+  PlayerLease<String, P> get playbackLease => _lease;
 
   @override
   void initState() {
     super.initState();
     _lease = _acquire(widget);
+    _player.setLeaseTimeout(_lease, widget.timeout);
   }
 
   @override
@@ -58,10 +63,13 @@ class _WebRtcVideoPlayerState<P extends WebRtcPlayer<dynamic>>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sessionId != widget.sessionId ||
         oldWidget.playerPool != widget.playerPool) {
+      _player.removeLeaseTimeout(_lease);
       _lease.release();
       _lease = _acquire(widget);
-      if (_isVisible) _lease.play();
+      _player.setLeaseTimeout(_lease, widget.timeout);
+      syncPlayback();
     } else {
+      _player.setLeaseTimeout(_lease, widget.timeout);
       _player.configure(
         iceServers: widget.iceServers,
         iceTransportPolicy: widget.iceTransportPolicy,
@@ -75,23 +83,14 @@ class _WebRtcVideoPlayerState<P extends WebRtcPlayer<dynamic>>
 
   @override
   void dispose() {
+    // Preserve the grace period when the final view closes.
     _lease.release();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return VisibilityDetector(
-      key: _visibilityKey,
-      onVisibilityChanged: (info) {
-        final visible = info.visibleFraction > 0;
-        _isVisible = visible;
-        if (visible) {
-          _lease.play();
-        } else {
-          _lease.pause();
-        }
-      },
+    return trackVisibility(
       child: SizedBox(
         width: widget.width,
         height: widget.height,
