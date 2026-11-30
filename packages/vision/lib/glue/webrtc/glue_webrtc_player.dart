@@ -3,7 +3,7 @@ import 'package:glue/ir.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_player.dart';
 
 class GlueWebRtcPlayer extends WebRtcPlayer<Ir> {
-  GlueWebRtcPlayer(super.sessionId);
+  GlueWebRtcPlayer(super.sessionId, {super.onIdle});
 
   @override
   Ir convertDescription(RTCSessionDescription description) =>

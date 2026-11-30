@@ -26,6 +26,8 @@ Eval<Ir> _createWebRtcVideoPlayer(WidgetProperties props) {
       key: props.key,
       playerPool: webRtcPlayerPool,
       sessionId: sessionId,
+      timeout:
+          props.getValue<Duration>('timeout') ?? const Duration(seconds: 30),
       width: props.width,
       height: props.height,
       fit: props.getValue<BoxFit>('fit') ?? BoxFit.contain,
