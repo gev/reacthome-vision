@@ -117,11 +117,13 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         if (_current(session)) debugPrint('[WebRtcPlayer] Connection: $state');
         if (_current(session) &&
             state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
-          Future<void>.delayed(const Duration(seconds: 10), () {
-            if (_current(session) && !isInitialized) {
-              unawaited(_logStartupStats(Future.value(peer)));
-            }
-          });
+          for (final seconds in [5, 10]) {
+            Future<void>.delayed(Duration(seconds: seconds), () {
+              if (_current(session)) {
+                unawaited(_logStartupStats(peer, seconds));
+              }
+            });
+          }
         }
         if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
             state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
@@ -228,9 +230,8 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     markReady(session.generation);
   }
 
-  Future<void> _logStartupStats(Future<RTCPeerConnection> peerFuture) async {
+  Future<void> _logStartupStats(RTCPeerConnection peer, int seconds) async {
     try {
-      final peer = await peerFuture;
       final stats = await peer.getStats();
       for (final report in stats) {
         if (report.type != 'inbound-rtp') continue;
@@ -238,7 +239,7 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         if (values['kind'] != 'video' && values['mediaType'] != 'video')
           continue;
         debugPrint(
-          '[WebRtcPlayer] Startup video stats: packetsReceived=${values['packetsReceived']}, framesReceived=${values['framesReceived']}, framesDecoded=${values['framesDecoded']}',
+          '[WebRtcPlayer] Video stats at ${seconds}s: packetsReceived=${values['packetsReceived']}, packetsLost=${values['packetsLost']}, nackCount=${values['nackCount']}, pliCount=${values['pliCount']}, framesReceived=${values['framesReceived']}, framesDecoded=${values['framesDecoded']}',
         );
       }
     } catch (error) {
