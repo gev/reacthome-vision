@@ -109,6 +109,7 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         }
       };
       peer.onConnectionState = (state) {
+        if (_current(session)) debugPrint('[WebRtcPlayer] Connection: $state');
         if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
             state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
           failSession(session.generation);
@@ -133,7 +134,8 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         });
       }
       return convertDescription(local ?? answer);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('[WebRtcPlayer] Offer failed: $error');
       failSession(session.generation);
       rethrow;
     } finally {
@@ -158,7 +160,8 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     try {
       final peer = await session.peer!;
       if (_current(session)) await peer.addCandidate(candidate);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('[WebRtcPlayer] Adding candidate failed: $error');
       failSession(session.generation);
     }
   }
@@ -198,6 +201,7 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
           }
         })
         .catchError((Object error) {
+          debugPrint('[WebRtcPlayer] Binding stream failed: $error');
           failSession(session.generation);
         });
     await session.binding;

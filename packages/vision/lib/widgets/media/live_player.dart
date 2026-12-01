@@ -117,7 +117,10 @@ abstract class LivePlayer extends Player {
     _watchdog?.cancel();
     if (!_shouldPlay || !_sessionActive) return;
     final current = _generation;
-    _watchdog = Timer(const Duration(seconds: 20), () => failSession(current));
+    _watchdog = Timer(const Duration(seconds: 20), () {
+      debugPrint('[$runtimeType] Startup timed out waiting for video');
+      failSession(current);
+    });
   }
 
   void _watchPlayback([num? initialProgress]) {
@@ -140,8 +143,12 @@ abstract class LivePlayer extends Player {
         stalledSeconds = progress == lastProgress ? stalledSeconds + 5 : 0;
         if (lastProgress != null && progress != lastProgress) _retryAttempt = 0;
         lastProgress = progress;
-        if (stalledSeconds >= 20) failSession(current);
-      } catch (_) {
+        if (stalledSeconds >= 20) {
+          debugPrint('[$runtimeType] Video progress stalled at $progress');
+          failSession(current);
+        }
+      } catch (error) {
+        debugPrint('[$runtimeType] Failed to read video progress: $error');
         if (timer.isActive && _shouldPlay) failSession(current);
       } finally {
         checking = false;
