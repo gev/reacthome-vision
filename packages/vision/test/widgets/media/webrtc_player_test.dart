@@ -357,19 +357,21 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
-  testWidgets('stalled video does not reconnect while watchdog is disabled', (
+  testWidgets('stalled video reconnects and old callbacks are ignored', (
     tester,
   ) async {
     final lease = pool.acquire('camera')..play();
     await tester.pump();
     await lease.player.acceptOffer(RTCSessionDescription('offer', 'offer'));
     await lease.player.setStream(FakeStream());
+    final oldCallback = peers.single.onConnectionState!;
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(seconds: 5));
     }
-    expect(lease.player.hasError, isFalse);
-    expect(renderers, hasLength(1));
-    expect(renderers.single.disposed, isFalse);
+    expect(lease.player.hasError, isTrue);
+    await tester.pump(const Duration(seconds: 1));
+    oldCallback(RTCPeerConnectionState.RTCPeerConnectionStateFailed);
+    expect(renderers.last.disposed, isFalse);
     lease.release();
     await tester.pump(const Duration(seconds: 30));
   });

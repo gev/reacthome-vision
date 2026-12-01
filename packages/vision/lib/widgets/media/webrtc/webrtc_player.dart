@@ -104,27 +104,11 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         if (_current(session)) onCandidate?.call(convertCandidate(candidate));
       };
       peer.onTrack = (event) {
-        if (_current(session)) {
-          debugPrint(
-            '[WebRtcPlayer] Track: kind=${event.track.kind}, streams=${event.streams.length}, videoTracks=${event.streams.isEmpty ? 0 : event.streams.first.getVideoTracks().length}',
-          );
-        }
         if (_current(session) && event.streams.isNotEmpty) {
           unawaited(setStream(event.streams.first));
         }
       };
       peer.onConnectionState = (state) {
-        if (_current(session)) debugPrint('[WebRtcPlayer] Connection: $state');
-        if (_current(session) &&
-            state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
-          for (final seconds in [5, 10]) {
-            Future<void>.delayed(Duration(seconds: seconds), () {
-              if (_current(session)) {
-                unawaited(_logStartupStats(peer, seconds));
-              }
-            });
-          }
-        }
         if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
             state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
           failSession(session.generation);
@@ -211,7 +195,6 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
             stream: stream,
             trackId: stream?.getVideoTracks().firstOrNull?.id,
           );
-          debugPrint('[WebRtcPlayer] Renderer stream binding completed');
           if (_current(session) && identical(session.stream, stream)) {
             _handleFrame(session);
           }
@@ -229,26 +212,6 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     }
     markReady(session.generation);
   }
-
-  Future<void> _logStartupStats(RTCPeerConnection peer, int seconds) async {
-    try {
-      final stats = await peer.getStats();
-      for (final report in stats) {
-        if (report.type != 'inbound-rtp') continue;
-        final values = report.values;
-        if (values['kind'] != 'video' && values['mediaType'] != 'video')
-          continue;
-        debugPrint(
-          '[WebRtcPlayer] Video stats at ${seconds}s: packetsReceived=${values['packetsReceived']}, packetsLost=${values['packetsLost']}, nackCount=${values['nackCount']}, pliCount=${values['pliCount']}, framesReceived=${values['framesReceived']}, framesDecoded=${values['framesDecoded']}',
-        );
-      }
-    } catch (error) {
-      debugPrint('[WebRtcPlayer] Startup stats unavailable: $error');
-    }
-  }
-
-  @override
-  bool get watchPlaybackProgress => false;
 
   @override
   Future<num?> readProgress() async {
