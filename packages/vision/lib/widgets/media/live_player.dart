@@ -57,6 +57,9 @@ abstract class LivePlayer extends Player {
   FutureOr<num?> readProgress();
 
   @protected
+  bool get watchPlaybackProgress => true;
+
+  @protected
   void onPlaybackResumed() {}
   @protected
   void onPlaybackPaused() {}
@@ -80,7 +83,13 @@ abstract class LivePlayer extends Player {
     final firstFrame = !_isInitialized;
     _isInitialized = true;
     _hasError = false;
-    if (firstFrame && _shouldPlay) _watchPlayback(initialProgress);
+    if (firstFrame && _shouldPlay) {
+      if (watchPlaybackProgress) {
+        _watchPlayback(initialProgress);
+      } else {
+        _watchdog?.cancel();
+      }
+    }
     notifyListeners();
   }
 
@@ -179,7 +188,7 @@ abstract class LivePlayer extends Player {
     } else {
       onPlaybackResumed();
       if (_isInitialized) {
-        _watchPlayback();
+        if (watchPlaybackProgress) _watchPlayback();
       } else {
         _watchStartup();
       }

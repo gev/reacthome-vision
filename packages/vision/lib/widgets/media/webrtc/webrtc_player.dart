@@ -248,6 +248,9 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
   }
 
   @override
+  bool get watchPlaybackProgress => false;
+
+  @override
   Future<num?> readProgress() async {
     final session = _session;
     if (session == null) return null;
