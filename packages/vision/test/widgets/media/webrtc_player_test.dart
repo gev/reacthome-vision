@@ -243,7 +243,7 @@ void main() {
     expect(renderers.single.disposed, isTrue);
     expect(peers.single.disposed, isTrue);
     expect(peers.single.closed, isTrue);
-    expect(stream.disposed, isTrue);
+    expect(stream.disposed, isFalse);
   });
 
   testWidgets('longest timeout survives idle restart and updates', (

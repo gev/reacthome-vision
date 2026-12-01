@@ -183,7 +183,6 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     final session = _session;
     if (session == null || !_current(session)) return;
     session.stream = stream;
-    if (stream != null) session.streams.add(stream);
     markLoading(session.generation);
     // Serialize bindings and wait for them before disposing the texture.
     session.binding = session.binding
@@ -265,9 +264,8 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     await cleanup(() => session.ready);
     await cleanup(() => session.binding);
     await cleanup(session.renderer.dispose);
-    for (final stream in session.streams) {
-      await cleanup(stream.dispose);
-    }
+    // Remote streams are owned by the peer connection. Closing it removes
+    // their native registrations, so disposing them separately can fail.
   }
 }
 
@@ -280,7 +278,6 @@ class _Session {
   Future<void> signaling = Future<void>.value();
   Future<RTCPeerConnection>? peer;
   final candidates = <RTCIceCandidate>[];
-  final streams = <MediaStream>{};
   MediaStream? stream;
   bool hasRemoteDescription = false;
   Timer? heartbeat;
