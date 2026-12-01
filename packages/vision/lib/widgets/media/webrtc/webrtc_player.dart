@@ -104,12 +104,25 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         if (_current(session)) onCandidate?.call(convertCandidate(candidate));
       };
       peer.onTrack = (event) {
+        if (_current(session)) {
+          debugPrint(
+            '[WebRtcPlayer] Track: kind=${event.track.kind}, streams=${event.streams.length}, videoTracks=${event.streams.isEmpty ? 0 : event.streams.first.getVideoTracks().length}',
+          );
+        }
         if (_current(session) && event.streams.isNotEmpty) {
           unawaited(setStream(event.streams.first));
         }
       };
       peer.onConnectionState = (state) {
         if (_current(session)) debugPrint('[WebRtcPlayer] Connection: $state');
+        if (_current(session) &&
+            state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+          Future<void>.delayed(const Duration(seconds: 10), () {
+            if (_current(session) && !isInitialized) {
+              unawaited(_logStartupStats(Future.value(peer)));
+            }
+          });
+        }
         if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
             state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
           failSession(session.generation);
@@ -196,6 +209,7 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
             stream: stream,
             trackId: stream?.getVideoTracks().firstOrNull?.id,
           );
+          debugPrint('[WebRtcPlayer] Renderer stream binding completed');
           if (_current(session) && identical(session.stream, stream)) {
             _handleFrame(session);
           }
@@ -212,6 +226,24 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
       return;
     }
     markReady(session.generation);
+  }
+
+  Future<void> _logStartupStats(Future<RTCPeerConnection> peerFuture) async {
+    try {
+      final peer = await peerFuture;
+      final stats = await peer.getStats();
+      for (final report in stats) {
+        if (report.type != 'inbound-rtp') continue;
+        final values = report.values;
+        if (values['kind'] != 'video' && values['mediaType'] != 'video')
+          continue;
+        debugPrint(
+          '[WebRtcPlayer] Startup video stats: packetsReceived=${values['packetsReceived']}, framesReceived=${values['framesReceived']}, framesDecoded=${values['framesDecoded']}',
+        );
+      }
+    } catch (error) {
+      debugPrint('[WebRtcPlayer] Startup stats unavailable: $error');
+    }
   }
 
   @override
