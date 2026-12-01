@@ -23,6 +23,14 @@ class FakeRenderer implements RTCVideoRenderer {
   @override
   int? get textureId => disposed ? null : 1;
   @override
+  bool get renderVideo => false;
+  @override
+  RTCVideoValue get value => RTCVideoValue.empty;
+  @override
+  void addListener(VoidCallback listener) {}
+  @override
+  void removeListener(VoidCallback listener) {}
+  @override
   Future<void> initialize() async => await initialization?.future;
   @override
   Future<void> setSrcObject({MediaStream? stream, String? trackId}) async {}
