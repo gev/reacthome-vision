@@ -100,9 +100,7 @@ class _WebRtcVideoPlayerState<P extends WebRtcPlayer<dynamic>>
             if (_player.hasError) {
               return const Center(child: Icon(Icons.videocam_off_outlined));
             }
-            // Temporarily display the texture before the first-frame readiness
-            // check to diagnose renderer readiness on different platforms.
-            if (_player.textureId == null) {
+            if (!_player.isInitialized || _player.videoSize == null) {
               return const Center(child: CircularProgressIndicator());
             }
 

@@ -257,7 +257,7 @@ void main() {
   ) async {
     final lease = pool.acquire('camera')..play();
     await tester.pump();
-    await tester.pump(const Duration(seconds: 20));
+    await tester.pump(const Duration(seconds: 10));
     expect(lease.player.hasError, isTrue);
     await tester.pump(const Duration(seconds: 1));
     natives.last.prepared.complete(0);

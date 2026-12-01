@@ -60,6 +60,9 @@ abstract class LivePlayer extends Player {
   bool get watchPlaybackProgress => true;
 
   @protected
+  Duration get startupTimeout => const Duration(seconds: 10);
+
+  @protected
   void onPlaybackResumed() {}
   @protected
   void onPlaybackPaused() {}
@@ -126,7 +129,7 @@ abstract class LivePlayer extends Player {
     _watchdog?.cancel();
     if (!_shouldPlay || !_sessionActive) return;
     final current = _generation;
-    _watchdog = Timer(const Duration(seconds: 20), () {
+    _watchdog = Timer(startupTimeout, () {
       debugPrint('[$runtimeType] Startup timed out waiting for video');
       failSession(current);
     });

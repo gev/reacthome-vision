@@ -23,14 +23,6 @@ class FakeRenderer implements RTCVideoRenderer {
   @override
   int? get textureId => disposed ? null : 1;
   @override
-  bool get renderVideo => false;
-  @override
-  RTCVideoValue get value => RTCVideoValue.empty;
-  @override
-  void addListener(VoidCallback listener) {}
-  @override
-  void removeListener(VoidCallback listener) {}
-  @override
   Future<void> initialize() async => await initialization?.future;
   @override
   Future<void> setSrcObject({MediaStream? stream, String? trackId}) async {}
@@ -353,11 +345,11 @@ void main() {
   ) async {
     final lease = pool.acquire('camera')..play();
     await tester.pump();
-    await tester.pump(const Duration(seconds: 20));
+    await tester.pump(const Duration(seconds: 10));
     expect(lease.player.hasError, isTrue);
     await tester.pump(const Duration(seconds: 1));
     expect(renderers, hasLength(2));
-    await tester.pump(const Duration(seconds: 20));
+    await tester.pump(const Duration(seconds: 10));
     lease.pause();
     await tester.pump(const Duration(seconds: 30));
     expect(renderers, hasLength(2));
