@@ -1,167 +1,46 @@
-import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-class RightGate extends StatefulWidget {
-  final double value;
-  final ValueChanged<double>? onChanged;
-  final bool translucent, jumpToTap, enableHapticOnTap, enableHapticOnBounds;
-  final Color? activeColor, inactiveColor;
-  final double width, height;
-  final double frameRadius, edgeRadius, focusedRadius;
-  final Duration animationDuration;
-  final Curve animationCurve;
+import 'closure_control.dart';
 
+class RightGate extends ClosureControl {
   const RightGate({
     super.key,
-    required this.value,
-    this.onChanged,
-    this.translucent = false,
-    this.jumpToTap = true,
-    this.enableHapticOnTap = true,
-    this.enableHapticOnBounds = true,
-    this.activeColor,
-    this.inactiveColor,
-    this.width = 250.0,
-    this.height = 160.0,
-    this.frameRadius = 4.0,
-    this.edgeRadius = 16.0,
-    this.focusedRadius = 32.0,
-    this.animationDuration = const Duration(milliseconds: 300),
-    this.animationCurve = Curves.easeOutBack,
+    required super.value,
+    super.onChanged,
+    super.translucent,
+    super.jumpToTap,
+    super.enableHapticOnTap,
+    super.enableHapticOnBounds,
+    super.activeColor,
+    super.inactiveColor,
+    super.width = 250.0,
+    super.height = 160.0,
+    super.frameRadius,
+    super.edgeRadius,
+    super.focusedRadius,
+    super.animationDuration,
+    super.animationCurve,
   });
 
   @override
-  State<RightGate> createState() => _RightGateState();
-}
-
-class _RightGateState extends State<RightGate>
-    with SingleTickerProviderStateMixin {
-  late double _normalizedValue;
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  double? _dragStartValue;
-  double? _dragStartPos;
-  bool _dragHapticTriggered = false;
+  ClosureDirection get direction => ClosureDirection.right;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: widget.animationDuration,
-    );
-    _updateInternals();
-  }
-
-  @override
-  void didUpdateWidget(covariant RightGate oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _updateInternals();
-  }
-
-  void _updateInternals() {
-    _normalizedValue = widget.value.clamp(0.0, 1.0);
-    _animation =
-        Tween<double>(
-          begin: widget.edgeRadius,
-          end: widget.focusedRadius,
-        ).animate(
-          CurvedAnimation(parent: _controller, curve: widget.animationCurve),
-        );
-  }
-
-  void _handleInput(Offset localPosition, {bool isDrag = false}) {
-    double newNormalized;
-    if (isDrag &&
-        !widget.jumpToTap &&
-        _dragStartValue != null &&
-        _dragStartPos != null) {
-      double delta = (_dragStartPos! - localPosition.dx) / widget.width;
-      newNormalized = (_dragStartValue! + delta).clamp(0.0, 1.0);
-    } else {
-      newNormalized = (1.0 - (localPosition.dx / widget.width)).clamp(0.0, 1.0);
-    }
-
-    if ((_normalizedValue - newNormalized).abs() > 0.0001) {
-      if (widget.enableHapticOnBounds &&
-          ((newNormalized == 0.0 && _normalizedValue > 0.0) ||
-              (newNormalized == 1.0 && _normalizedValue < 1.0))) {
-        HapticFeedback.heavyImpact();
-      }
-      widget.onChanged?.call(newNormalized);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final slider = AnimatedBuilder(
-      animation: _animation,
-      builder: (c, _) => TweenAnimationBuilder<double>(
-        tween: Tween<double>(end: _normalizedValue),
-        duration: widget.animationDuration,
-        curve: widget.animationCurve,
-        builder: (c, val, _) => CustomPaint(
-          size: Size(widget.width, widget.height),
-          painter: _RightCurtainPainter(
-            val,
-            widget.activeColor ?? theme.colorScheme.primary,
-            widget.inactiveColor ?? theme.colorScheme.surfaceContainerHighest,
-            widget.height,
-            widget.width,
-            widget.frameRadius,
-            _animation.value,
-            widget.translucent,
-          ),
-        ),
-      ),
-    );
-    return widget.onChanged == null
-        ? slider
-        : RawGestureDetector(
-            behavior: widget.translucent
-                ? HitTestBehavior.deferToChild
-                : HitTestBehavior.opaque,
-            gestures: {
-              _EagerHorizontalDragGestureRecognizer:
-                  GestureRecognizerFactoryWithHandlers<
-                    _EagerHorizontalDragGestureRecognizer
-                  >(() => _EagerHorizontalDragGestureRecognizer(), (instance) {
-                    instance.onDown = (d) {
-                      _dragHapticTriggered = false;
-                      _controller.forward();
-                      _dragStartValue = _normalizedValue;
-                      _dragStartPos = d.localPosition.dx;
-                      if (widget.jumpToTap) {
-                        _handleInput(d.localPosition, isDrag: false);
-                      }
-                      if (widget.enableHapticOnTap) {
-                        HapticFeedback.selectionClick();
-                      }
-                    };
-                    instance.onStart = (d) {
-                      _handleInput(d.localPosition, isDrag: true);
-                    };
-                    instance.onUpdate = (d) {
-                      if (!_dragHapticTriggered && widget.enableHapticOnTap) {
-                        HapticFeedback.selectionClick();
-                        _dragHapticTriggered = true;
-                      }
-                      _handleInput(d.localPosition, isDrag: true);
-                    };
-                    instance.onEnd = (_) {
-                      _controller.reverse();
-                    };
-                    instance.onCancel = () {
-                      _controller.reverse();
-                    };
-                  }),
-            },
-            child: slider,
-          );
-  }
+  CustomPainter createPainter(
+    double value,
+    double radius,
+    Color active,
+    Color inactive,
+  ) => _RightCurtainPainter(
+    value,
+    active,
+    inactive,
+    height,
+    width,
+    frameRadius,
+    radius,
+    translucent,
+  );
 }
 
 class _RightCurtainPainter extends CustomPainter {
@@ -224,13 +103,4 @@ class _RightCurtainPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RightCurtainPainter old) => true;
-}
-
-class _EagerHorizontalDragGestureRecognizer
-    extends HorizontalDragGestureRecognizer {
-  @override
-  void addAllowedPointer(PointerDownEvent event) {
-    super.addAllowedPointer(event);
-    resolve(GestureDisposition.accepted);
-  }
 }
