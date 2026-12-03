@@ -121,32 +121,41 @@ class _DraggableHeroForegroundState extends State<_DraggableHeroForeground>
     animation: _offset,
     builder: (context, child) =>
         Transform.translate(offset: Offset(0, _offset.value), child: child),
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      dragStartBehavior: DragStartBehavior.down,
-      onTap: () {},
-      onVerticalDragDown: (details) {
-        if (_isClosing) return;
-        _offset.stop();
-        _dragStartY = details.globalPosition.dy;
-        _dragStartOffset = _offset.value;
-      },
-      onVerticalDragUpdate: (details) {
-        final startY = _dragStartY;
-        if (_isClosing || startY == null) return;
-        final distance = details.globalPosition.dy - startY;
-        _offset.value = _dragStartOffset + distance;
-        if (distance.abs() >= widget.threshold) {
-          _isClosing = true;
-          // Lay out the translated Hero before its return flight is captured.
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) widget.onDismiss();
-          });
-        }
-      },
-      onVerticalDragEnd: (_) => _returnToCenter(),
-      onVerticalDragCancel: _returnToCenter,
-      child: widget.child,
+    child: Listener(
+      onPointerCancel: (_) => _returnToCenter(),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        dragStartBehavior: DragStartBehavior.down,
+        onTap: () {},
+        onVerticalDragDown: (details) {
+          if (_isClosing) return;
+          _offset.stop();
+          _dragStartY = details.globalPosition.dy;
+          _dragStartOffset = _offset.value;
+        },
+        onVerticalDragUpdate: (details) {
+          final startY = _dragStartY;
+          if (_isClosing || startY == null) return;
+          final distance = details.globalPosition.dy - startY;
+          _offset.value = _dragStartOffset + distance;
+        },
+        onVerticalDragEnd: (_) {
+          if (_isClosing || _dragStartY == null) return;
+          final distance = _offset.value - _dragStartOffset;
+          _dragStartY = null;
+          if (distance.abs() >= widget.threshold) {
+            setState(() => _isClosing = true);
+            // Lay out the translated Hero before its return flight is captured.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) widget.onDismiss();
+            });
+          } else {
+            _returnToCenter();
+          }
+        },
+        onVerticalDragCancel: _returnToCenter,
+        child: widget.child,
+      ),
     ),
   );
 }

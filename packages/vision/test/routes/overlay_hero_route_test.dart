@@ -28,27 +28,52 @@ class _Runtime extends ReactiveRuntime {
 
 void main() {
   for (final direction in [-1.0, 1.0]) {
-    testWidgets('dismisses at the vertical threshold in direction $direction', (
-      tester,
-    ) async {
-      final navigator = await _openRoute(tester);
-      final gesture = await tester.startGesture(const Offset(400, 300));
-      await gesture.moveBy(Offset(0, direction * 30));
-      await tester.pump();
-      expect(navigator.canPop(), isTrue);
-      expect(
-        tester.getCenter(find.byType(Card)).dy,
-        closeTo(300 + direction * 30, 0.01),
-      );
-      await gesture.moveBy(Offset(0, direction * 80));
-      await tester.pump();
-      final card = tester.getCenter(find.byType(Card));
-      expect((card.dy - 300) * direction, greaterThan(0));
-      await tester.pump(const Duration(milliseconds: 300));
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(navigator.canPop(), isFalse);
-    });
+    testWidgets(
+      'dismisses on release past the threshold in direction $direction',
+      (tester) async {
+        final navigator = await _openRoute(tester);
+        final gesture = await tester.startGesture(const Offset(400, 300));
+        await gesture.moveBy(Offset(0, direction * 30));
+        await tester.pump();
+        expect(navigator.canPop(), isTrue);
+        expect(
+          tester.getCenter(find.byType(Card)).dy,
+          closeTo(300 + direction * 30, 0.01),
+        );
+        await gesture.moveBy(Offset(0, direction * 80));
+        await tester.pump();
+        final card = tester.getCenter(find.byType(Card));
+        expect((card.dy - 300) * direction, greaterThan(0));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(navigator.canPop(), isTrue);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(navigator.canPop(), isFalse);
+      },
+    );
+  }
+
+  for (final cancel in [false, true]) {
+    testWidgets(
+      'crossing threshold does not latch dismissal (cancel: $cancel)',
+      (tester) async {
+        final navigator = await _openRoute(tester);
+        final gesture = await tester.startGesture(const Offset(400, 300));
+        await gesture.moveBy(const Offset(0, 100));
+        await tester.pumpAndSettle();
+        expect(navigator.canPop(), isTrue);
+        if (cancel) {
+          await gesture.cancel();
+        } else {
+          await gesture.moveBy(const Offset(0, -70));
+          await tester.pump();
+          await gesture.up();
+        }
+        await tester.pumpAndSettle();
+        expect(navigator.canPop(), isTrue);
+        expect(tester.getCenter(find.byType(Card)), const Offset(400, 300));
+      },
+    );
   }
 
   testWidgets('foreground taps and background swipes stay open', (
