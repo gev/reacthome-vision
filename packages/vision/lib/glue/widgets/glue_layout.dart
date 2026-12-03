@@ -16,7 +16,7 @@ class GlueLayout extends StatefulWidget {
 }
 
 class _GlueLayoutState extends State<GlueLayout> {
-  Widget _cachedWidget = const SizedBox.shrink();
+  Widget _cachedWidget = SizedBox.shrink();
 
   late final Scope _scope;
   bool _initialized = false;
@@ -89,6 +89,7 @@ class _GlueLayoutState extends State<GlueLayout> {
             _scope.log.error('${widget.expression} \n Widget required');
             return _cachedWidget;
           } else {
+            _cachedWidget = newWidget;
             return newWidget;
           }
       }

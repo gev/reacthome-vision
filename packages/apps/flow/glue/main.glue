@@ -26,19 +26,19 @@
     )
 
     (def (add-home-route args)
-        (overlay-route
+        (overlay-dismissible-route
             :tag args.tag
             :screen (add-home-screen args)
-            :duration 300
+            :duration (duration :milliseconds 300)
             :opacity 0.5
         )
     )
 
     (def (edit-home-route args)
-        (overlay-route
+        (overlay-dismissible-route
             :tag args.tag
             :screen (edit-home-screen args)
-            :duration 300
+            :duration (duration :milliseconds 300)
             :opacity 0.5
         )
     )

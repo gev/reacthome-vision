@@ -71,8 +71,9 @@ class _MediaPlayerViewState<P extends LivePlayer>
       child: AnimatedBuilder(
         animation: _player,
         builder: (context, _) {
-          if (_player.hasError)
+          if (_player.hasError) {
             return const Center(child: Icon(Icons.error_outline));
+          }
           return widget.buildMedia(_player);
         },
       ),
