@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/widgets/media/player_lease.dart';
@@ -11,6 +13,7 @@ import 'package:vision/widgets/media/webrtc/webrtc_player.dart';
 class WebRtcVideoPlayer<P extends WebRtcPlayer> extends StatefulWidget {
   final PlayerPool<String, P> playerPool;
   final String sessionId;
+  final RTCSessionDescription? offer;
 
   /// Shared views use the longest idle grace period.
   final Duration timeout;
@@ -28,6 +31,7 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends StatefulWidget {
     super.key,
     required this.playerPool,
     required this.sessionId,
+    this.offer,
     this.timeout = const Duration(seconds: 30),
     this.width,
     this.height,
@@ -70,14 +74,7 @@ class _WebRtcVideoPlayerState<P extends WebRtcPlayer<dynamic>>
       syncPlayback();
     } else {
       _player.setLeaseTimeout(_lease, widget.timeout);
-      _player.configure(
-        iceServers: widget.iceServers,
-        iceTransportPolicy: widget.iceTransportPolicy,
-        onStart: widget.onStart,
-        onPlay: widget.onPlay,
-        onPause: widget.onPause,
-        onStop: widget.onStop,
-      );
+      _configure(_player, widget);
     }
   }
 
@@ -124,13 +121,24 @@ PlayerLease<String, P> _acquire<P extends WebRtcPlayer<dynamic>>(
 ) => widget.playerPool.acquire(
   widget.sessionId,
   configurePlayer: (player) {
-    player.configure(
-      iceServers: widget.iceServers,
-      iceTransportPolicy: widget.iceTransportPolicy,
-      onStart: widget.onStart,
-      onPlay: widget.onPlay,
-      onPause: widget.onPause,
-      onStop: widget.onStop,
-    );
+    _configure(player, widget);
   },
 );
+
+void _configure<P extends WebRtcPlayer<dynamic>>(
+  P player,
+  WebRtcVideoPlayer<P> widget,
+) {
+  player.configure(
+    iceServers: widget.iceServers,
+    iceTransportPolicy: widget.iceTransportPolicy,
+    onStart: () {
+      final offer = widget.offer;
+      if (offer != null) player.acceptOffer(offer);
+      widget.onStart?.call();
+    },
+    onPlay: widget.onPlay,
+    onPause: widget.onPause,
+    onStop: widget.onStop,
+  );
+}

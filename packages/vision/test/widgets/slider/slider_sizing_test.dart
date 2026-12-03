@@ -1,0 +1,101 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vision/widgets/slider/horizontal_slider.dart';
+import 'package:vision/widgets/slider/vertical_slider.dart';
+
+void main() {
+  for (final axis in Axis.values) {
+    Widget slider({
+      double? width,
+      double? height,
+      ValueChanged<double>? onChanged,
+    }) => axis == Axis.horizontal
+        ? HorizontalSlider(
+            value: 0,
+            width: width,
+            height: height,
+            onChanged: onChanged,
+          )
+        : VerticalSlider(
+            value: 0,
+            width: width,
+            height: height,
+            onChanged: onChanged,
+          );
+
+    for (final dimensions in [
+      (null, null),
+      (120.0, null),
+      (null, 80.0),
+      (120.0, 80.0),
+    ]) {
+      testWidgets('$axis resolves omitted dimensions $dimensions', (
+        tester,
+      ) async {
+        double? value;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox(
+                width: 400,
+                height: 300,
+                child: Align(
+                  child: slider(
+                    width: dimensions.$1,
+                    height: dimensions.$2,
+                    onChanged: (next) => value = next,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final rect = tester.getRect(find.byType(CustomPaint).last);
+        expect(rect.size, Size(dimensions.$1 ?? 400, dimensions.$2 ?? 300));
+        final position = axis == Axis.horizontal
+            ? Offset(rect.left + rect.width * 0.75, rect.center.dy)
+            : Offset(rect.center.dx, rect.top + rect.height * 0.25);
+        await tester.tapAt(position);
+        await tester.pumpAndSettle();
+        expect(value, closeTo(0.75, 0.0001));
+      });
+    }
+
+    testWidgets(
+      '$axis uses actual size when explicit dimensions are constrained',
+      (tester) async {
+        double? value;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox(
+                width: 100,
+                height: 100,
+                child: slider(
+                  width: 250,
+                  height: 250,
+                  onChanged: (next) => value = next,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byType(CustomPaint).last);
+        await tester.pumpAndSettle();
+        expect(value, closeTo(0.5, 0.0001));
+      },
+    );
+
+    testWidgets('$axis has finite fallback dimensions', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: UnconstrainedBox(child: slider())),
+      );
+      final size = tester.getSize(find.byType(CustomPaint).last);
+      expect(
+        size,
+        axis == Axis.horizontal ? const Size(250, 40) : const Size(40, 250),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

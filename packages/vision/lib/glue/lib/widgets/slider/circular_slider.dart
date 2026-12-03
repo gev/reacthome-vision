@@ -25,9 +25,9 @@ Eval<Ir> _createCircularSlider(WidgetProperties properties) {
       inactiveColor: properties.getColor('inactive-color'),
       startAngle: properties.getDouble('start-angle') ?? -pi * 1.25,
       endAngle: properties.getDouble('end-angle') ?? pi * 0.25,
-      diameter: properties.getDouble('diameter') ?? 150,
+      diameter: properties.getDouble('diameter'),
       width: properties.getDouble('width') ?? 24.0,
-      focusedWidth: properties.getDouble('focused-width') ?? 36.0,
+      focusedWidth: properties.getDouble('focused-width'),
       cap: properties.getValue<StrokeCap>('border-radius') ?? StrokeCap.round,
       enableHapticOnTap: properties.getBool('enable-haptic-on-tap') ?? true,
       enableHapticOnBounds:
