@@ -22,6 +22,7 @@ import 'package:vision/glue/lib/rpc_module.dart';
 import 'package:vision/glue/lib/rtsp_module.dart';
 import 'package:vision/glue/lib/store_module.dart';
 import 'package:vision/glue/lib/util_module.dart';
+import 'package:vision/glue/lib/weather_module.dart';
 import 'package:vision/glue/lib/webrtc_module.dart';
 import 'package:vision/glue/lib/widgets_module.dart';
 import 'package:vision/glue/pub_sub/glue_subscriber.dart';
@@ -59,6 +60,7 @@ Env makeLiveEnv({
     rateLimitModule(log),
     liveStateModule(storage),
     widgetsModule(image: liveImage(storage.assets)),
+    weatherModule,
     webrtcModule,
     rtspModule,
     moduleModule(import: liveImport(subscriber, runtime)),
