@@ -7,6 +7,7 @@ abstract class Player extends ChangeNotifier {
   bool get isInitialized;
   bool get hasError;
   int? get textureId;
+  bool get hasAudio;
 
   Size? get videoSize;
 

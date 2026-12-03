@@ -35,6 +35,8 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
   @override
   int? get textureId => _session?.renderer.textureId;
   MediaStream? get stream => _session?.stream;
+  @override
+  bool get hasAudio => _session?.hasAudio ?? false;
   RTCVideoRenderer get renderer => _session!.renderer;
   @override
   Size? get videoSize {
@@ -105,6 +107,11 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
       };
       peer.onTrack = (event) {
         if (_current(session) && event.streams.isNotEmpty) {
+          if (event.track.kind == 'audio') {
+            session.hasAudio = true;
+            notifyListeners();
+            if (videoSize == null) markReady(session.generation);
+          }
           unawaited(setStream(event.streams.first));
         }
       };
@@ -283,5 +290,6 @@ class _Session {
   final candidates = <RTCIceCandidate>[];
   MediaStream? stream;
   bool hasRemoteDescription = false;
+  bool hasAudio = false;
   Timer? heartbeat;
 }
