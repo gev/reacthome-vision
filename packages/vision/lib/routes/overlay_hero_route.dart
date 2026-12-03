@@ -12,11 +12,13 @@ Route<Ir> makeOverlayHeroRouteBuilder({
   required Duration duration,
   required Env env,
   required RouteSettings settings,
+  double threshold = 50,
 }) => PageRouteBuilder(
   settings: settings,
   opaque: false,
   pageBuilder: (context, animation, secondaryAnimation) {
     var isClosing = false;
+    double? dragStartY;
     final navigator = Navigator.of(context);
     final theme = Theme.of(context);
     final scrimColor = theme.colorScheme.scrim;
@@ -48,7 +50,18 @@ Route<Ir> makeOverlayHeroRouteBuilder({
             behavior: HitTestBehavior.opaque,
             // Claim taps on the foreground without dismissing the route.
             onTap: () {},
-            onVerticalDragStart: (_) => close(),
+            onVerticalDragDown: (details) {
+              dragStartY = details.globalPosition.dy;
+            },
+            onVerticalDragUpdate: (details) {
+              final startY = dragStartY;
+              if (startY != null &&
+                  (details.globalPosition.dy - startY).abs() >= threshold) {
+                close();
+              }
+            },
+            onVerticalDragEnd: (_) => dragStartY = null,
+            onVerticalDragCancel: () => dragStartY = null,
             child: Hero(
               tag: tag,
               flightShuttleBuilder: (_, _, direction, fromContext, toContext) =>
