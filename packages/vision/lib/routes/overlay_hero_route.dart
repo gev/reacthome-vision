@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:glue/env.dart';
 import 'package:glue/ir.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,6 @@ Route<Ir> makeOverlayHeroRouteBuilder({
   opaque: false,
   pageBuilder: (context, animation, secondaryAnimation) {
     var isClosing = false;
-    double? dragStartY;
     final navigator = Navigator.of(context);
     final theme = Theme.of(context);
     final scrimColor = theme.colorScheme.scrim;
@@ -46,22 +46,10 @@ Route<Ir> makeOverlayHeroRouteBuilder({
           ),
         ),
         Center(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            // Claim taps on the foreground without dismissing the route.
-            onTap: () {},
-            onVerticalDragDown: (details) {
-              dragStartY = details.globalPosition.dy;
-            },
-            onVerticalDragUpdate: (details) {
-              final startY = dragStartY;
-              if (startY != null &&
-                  (details.globalPosition.dy - startY).abs() >= threshold) {
-                close();
-              }
-            },
-            onVerticalDragEnd: (_) => dragStartY = null,
-            onVerticalDragCancel: () => dragStartY = null,
+          child: _DraggableHeroForeground(
+            threshold: threshold,
+            duration: duration,
+            onDismiss: close,
             child: Hero(
               tag: tag,
               flightShuttleBuilder: (_, _, direction, fromContext, toContext) =>
@@ -90,3 +78,75 @@ Route<Ir> makeOverlayHeroRouteBuilder({
   transitionDuration: duration,
   reverseTransitionDuration: duration,
 );
+
+class _DraggableHeroForeground extends StatefulWidget {
+  const _DraggableHeroForeground({
+    required this.threshold,
+    required this.duration,
+    required this.onDismiss,
+    required this.child,
+  });
+
+  final double threshold;
+  final Duration duration;
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  @override
+  State<_DraggableHeroForeground> createState() =>
+      _DraggableHeroForegroundState();
+}
+
+class _DraggableHeroForegroundState extends State<_DraggableHeroForeground>
+    with SingleTickerProviderStateMixin {
+  late final _offset = AnimationController.unbounded(vsync: this);
+  double? _dragStartY;
+  double _dragStartOffset = 0;
+  bool _isClosing = false;
+
+  void _returnToCenter() {
+    _dragStartY = null;
+    if (_isClosing) return;
+    _offset.animateTo(0, duration: widget.duration, curve: Curves.easeOut);
+  }
+
+  @override
+  void dispose() {
+    _offset.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _offset,
+    builder: (context, child) =>
+        Transform.translate(offset: Offset(0, _offset.value), child: child),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      dragStartBehavior: DragStartBehavior.down,
+      onTap: () {},
+      onVerticalDragDown: (details) {
+        if (_isClosing) return;
+        _offset.stop();
+        _dragStartY = details.globalPosition.dy;
+        _dragStartOffset = _offset.value;
+      },
+      onVerticalDragUpdate: (details) {
+        final startY = _dragStartY;
+        if (_isClosing || startY == null) return;
+        final distance = details.globalPosition.dy - startY;
+        _offset.value = _dragStartOffset + distance;
+        if (distance.abs() >= widget.threshold) {
+          _isClosing = true;
+          // Lay out the translated Hero before its return flight is captured.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) widget.onDismiss();
+          });
+        }
+      },
+      onVerticalDragEnd: (_) => _returnToCenter(),
+      onVerticalDragCancel: _returnToCenter,
+      child: widget.child,
+    ),
+  );
+}
