@@ -1,0 +1,81 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:vision/widgets/media/live_player.dart';
+import 'package:vision/widgets/media/player_lease.dart';
+import 'package:vision/widgets/media/player_pool.dart';
+import 'package:vision/widgets/media/player_view_state.dart';
+
+abstract class MediaPlayerView<P extends LivePlayer> extends StatefulWidget {
+  const MediaPlayerView({
+    super.key,
+    this.width,
+    this.height,
+    this.timeout = const Duration(seconds: 30),
+  });
+  final double? width;
+  final double? height;
+  final Duration timeout;
+  PlayerPool<String, P> get pool;
+  String get playerKey;
+  void configure(P player) {}
+  Widget buildMedia(P player);
+  @override
+  State<MediaPlayerView<P>> createState() => _MediaPlayerViewState<P>();
+}
+
+class _MediaPlayerViewState<P extends LivePlayer>
+    extends PlayerViewState<MediaPlayerView<P>, P> {
+  late PlayerLease<String, P> _lease;
+  P get _player => _lease.player;
+  @override
+  PlayerLease<String, P> get playbackLease => _lease;
+  void _acquire() {
+    _lease = widget.pool.acquire(
+      widget.playerKey,
+      configurePlayer: widget.configure,
+    );
+    _player.setLeaseTimeout(_lease, widget.timeout);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _acquire();
+  }
+
+  @override
+  void didUpdateWidget(MediaPlayerView<P> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pool != widget.pool ||
+        oldWidget.playerKey != widget.playerKey) {
+      _player.removeLeaseTimeout(_lease);
+      _lease.release();
+      _acquire();
+      syncPlayback();
+    } else {
+      _player.setLeaseTimeout(_lease, widget.timeout);
+      widget.configure(_player);
+    }
+  }
+
+  @override
+  void dispose() {
+    _lease.release();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => trackVisibility(
+    child: SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: AnimatedBuilder(
+        animation: _player,
+        builder: (context, _) {
+          if (_player.hasError)
+            return const Center(child: Icon(Icons.error_outline));
+          return widget.buildMedia(_player);
+        },
+      ),
+    ),
+  );
+}

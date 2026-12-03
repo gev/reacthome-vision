@@ -16,6 +16,7 @@ import 'package:vision/glue/lib/module_module.dart';
 import 'package:vision/glue/lib/navigation_module.dart';
 import 'package:vision/glue/lib/rate_limit_module.dart';
 import 'package:vision/glue/lib/routes_module.dart';
+import 'package:vision/glue/lib/rtsp_module.dart';
 import 'package:vision/glue/lib/state_module.dart';
 import 'package:vision/glue/lib/util_module.dart';
 import 'package:vision/glue/lib/webrtc_module.dart';
@@ -53,6 +54,7 @@ Env makeLocalEnv({
     localStateModule(storage),
     widgetsModule(image: localImage),
     webrtcModule,
+    rtspModule,
     moduleModule(import: localImport(runtime)),
   ]);
 }

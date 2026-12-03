@@ -23,9 +23,12 @@ class RtspPlayer extends LivePlayer {
   // Teardown waits for texture creation before releasing the native player.
   Future<int>? _textureUpdate;
   Size? _videoSize;
+  bool _hasAudio = false;
 
   @override
   Size? get videoSize => _videoSize;
+  @override
+  bool get hasAudio => _hasAudio;
   @override
   int? get textureId => _player?.textureId.value;
 
@@ -94,7 +97,13 @@ class RtspPlayer extends LivePlayer {
     final result = await player.prepare();
     if (!isCurrent(generation)) return;
     if (result < 0) throw StateError('Media preparation failed');
+    _hasAudio = player.mediaInfo.audio?.isNotEmpty ?? false;
     final size = await player.textureSize;
+    if (size == null && _hasAudio) {
+      player.state = fvp.PlaybackState.playing;
+      markReady(generation, initialProgress: player.position);
+      return;
+    }
     if (!isCurrent(generation)) return;
     if (size == null) throw StateError('Video size unavailable');
     final update = player.updateTexture();
@@ -126,6 +135,7 @@ class RtspPlayer extends LivePlayer {
     _player = null;
     _textureUpdate = null;
     _videoSize = null;
+    _hasAudio = false;
     return player == null
         ? Future<void>.value()
         : _release(player, textureUpdate);
