@@ -37,9 +37,9 @@ Eval<Ir> overlayHeroRouteImpl(List<Ir> ir) => getRuntime().bind((runtime) {
                     opacity: toDouble(properties['opacity']) ?? 1,
                     elevation: toDouble(properties['elevation']) ?? 24,
                     threshold: toDouble(properties['threshold']) ?? 50,
-                    duration: Duration(
-                      milliseconds: toInt(properties['duration']) ?? 300,
-                    ),
+                    duration:
+                        to<Duration>(properties['duration']) ??
+                        const Duration(milliseconds: 300),
                     env: runtime.env,
                     settings: settings,
                   ),
