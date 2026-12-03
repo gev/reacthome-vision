@@ -1,8 +1,8 @@
-import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:glue/error.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:glue_flutter_ui/utils/widget_properties.dart';
+import 'package:vision/glue/lib/webrtc/webrtc_offer.dart';
 import 'package:vision/glue/webrtc/glue_webrtc_player_pool.dart';
 
 /// Applies an offer to an acquired WebRTC session.
@@ -31,7 +31,7 @@ Eval<Ir> _acceptOffer(WidgetProperties props) {
     );
   }
 
-  final offer = _offerDescription(props.get('offer'));
+  final offer = parseWebRtcOffer(props.get('offer'));
   if (offer == null) {
     return throwError(
       wrongArgumentType([
@@ -86,15 +86,4 @@ Eval<Ir> _acceptOffer(WidgetProperties props) {
       ),
     );
   });
-}
-
-RTCSessionDescription? _offerDescription(Ir? ir) {
-  if (ir case IrObject(:final properties)) {
-    final sdp = properties['sdp'];
-    final type = properties['type'];
-    if (sdp is IrString && type is IrString) {
-      return RTCSessionDescription(sdp.value, type.value);
-    }
-  }
-  return null;
 }

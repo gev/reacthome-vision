@@ -3,6 +3,7 @@ import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:glue_flutter_ui/utils/widget_properties.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vision/glue/lib/webrtc/webrtc_offer.dart';
 import 'package:vision/glue/webrtc/glue_webrtc_player.dart';
 import 'package:vision/glue/webrtc/glue_webrtc_player_pool.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
@@ -26,6 +27,7 @@ Eval<Ir> _createWebRtcVideoPlayer(WidgetProperties props) {
       key: props.key,
       playerPool: webRtcPlayerPool,
       sessionId: sessionId,
+      offer: parseWebRtcOffer(props.get('offer')),
       timeout:
           props.getValue<Duration>('timeout') ?? const Duration(seconds: 30),
       width: props.width,
