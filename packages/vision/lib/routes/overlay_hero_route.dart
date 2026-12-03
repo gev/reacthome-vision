@@ -3,7 +3,7 @@ import 'package:glue/ir.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/glue/widgets/glue_widget.dart';
 
-Route<Ir> makeOverlayRouteBuilder({
+Route<Ir> makeOverlayHeroRouteBuilder({
   required Key key,
   required Object tag,
   required Ir screen,

@@ -3,11 +3,11 @@ import 'package:glue/error.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vision/routes/overlay_route.dart';
+import 'package:vision/routes/overlay_hero_route.dart';
 
-final Ir overlayRoute = IrSpecial(overlayRouteImpl);
+final Ir overlayHeroRoute = IrSpecial(overlayHeroRouteImpl);
 
-Eval<Ir> overlayRouteImpl(List<Ir> ir) => getRuntime().bind((runtime) {
+Eval<Ir> overlayHeroRouteImpl(List<Ir> ir) => getRuntime().bind((runtime) {
   switch (ir) {
     case [IrObject(:final properties)]:
       final screen = properties['screen'];
@@ -30,7 +30,7 @@ Eval<Ir> overlayRouteImpl(List<Ir> ir) => getRuntime().bind((runtime) {
             return Eval.pure(
               IrNativeValue(
                 Value(
-                  (settings) => makeOverlayRouteBuilder(
+                  (settings) => makeOverlayHeroRouteBuilder(
                     key: GlobalKey(),
                     tag: tag,
                     screen: screen,
