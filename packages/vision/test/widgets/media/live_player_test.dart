@@ -18,6 +18,8 @@ class FakeLivePlayer extends LivePlayer {
   @override
   int? get textureId => null;
   @override
+  bool get hasAudio => false;
+  @override
   num? readProgress() => null;
   @override
   Future<void> startSession(int generation) async {
