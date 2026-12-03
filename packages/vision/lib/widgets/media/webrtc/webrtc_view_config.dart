@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
@@ -20,12 +18,11 @@ void configureWebRtcView(
     iceServers: iceServers,
     iceTransportPolicy: iceTransportPolicy,
     onStart: () {
-      if (offer != null)
-        unawaited(
-          player
-              .acceptOffer(offer)
-              .then<void>((_) {}, onError: (Object _, StackTrace __) {}),
-        );
+      if (offer != null) {
+        player
+            .acceptOffer(offer)
+            .then<void>((_) {}, onError: (Object _, StackTrace _) {});
+      }
       onStart?.call();
     },
     onPlay: onPlay,
