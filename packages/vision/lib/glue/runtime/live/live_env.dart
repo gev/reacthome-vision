@@ -19,6 +19,7 @@ import 'package:vision/glue/lib/navigation_module.dart';
 import 'package:vision/glue/lib/rate_limit_module.dart';
 import 'package:vision/glue/lib/routes_module.dart';
 import 'package:vision/glue/lib/rpc_module.dart';
+import 'package:vision/glue/lib/rtsp_module.dart';
 import 'package:vision/glue/lib/store_module.dart';
 import 'package:vision/glue/lib/util_module.dart';
 import 'package:vision/glue/lib/webrtc_module.dart';
@@ -59,6 +60,7 @@ Env makeLiveEnv({
     liveStateModule(storage),
     widgetsModule(image: liveImage(storage.assets)),
     webrtcModule,
+    rtspModule,
     moduleModule(import: liveImport(subscriber, runtime)),
     storeModule(subscriber),
     rpcModule(sink),
