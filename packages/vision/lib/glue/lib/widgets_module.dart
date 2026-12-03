@@ -11,6 +11,7 @@ import 'package:vision/glue/lib/widgets/locale.dart';
 import 'package:vision/glue/lib/widgets/logo.dart';
 import 'package:vision/glue/lib/widgets/media_query.dart';
 import 'package:vision/glue/lib/widgets/placeholder.dart';
+import 'package:vision/glue/lib/widgets/rtsp_audio_player.dart';
 import 'package:vision/glue/lib/widgets/rtsp_video_player.dart';
 import 'package:vision/glue/lib/widgets/seed_color_scheme.dart';
 import 'package:vision/glue/lib/widgets/slider/circular_slider.dart';
@@ -63,6 +64,7 @@ ModuleInfo widgetsModule({required Ir image}) {
     ('canvas', canvas),
 
     ('rtsp-video-player', rtspVideoPlayer),
+    ('rtsp-audio-player', rtspAudioPlayer),
 
     ('placeholder', placeholder),
 

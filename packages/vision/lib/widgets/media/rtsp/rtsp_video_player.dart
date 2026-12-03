@@ -10,6 +10,7 @@ import 'package:vision/widgets/media/rtsp/rtsp_player_pool.dart';
 /// paused.
 class RtspVideoPlayer extends StatefulWidget {
   final String url;
+  final bool audioOnly;
   final double? width;
   final double? height;
   final BoxFit fit;
@@ -21,6 +22,7 @@ class RtspVideoPlayer extends StatefulWidget {
   const RtspVideoPlayer({
     super.key,
     required this.url,
+    this.audioOnly = false,
     this.width,
     this.height,
     required this.fit,
@@ -80,6 +82,12 @@ class _RtspVideoPlayerState
             final textureId = _player.textureId;
             if (_player.hasError) {
               return const Center(child: Icon(Icons.videocam_off_outlined));
+            }
+            if (widget.audioOnly) {
+              if (!_player.isInitialized || !_player.hasAudio) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return const Center(child: Icon(Icons.volume_up));
             }
             if (!_player.isInitialized ||
                 videoSize == null ||

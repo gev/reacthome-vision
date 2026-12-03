@@ -11,6 +11,7 @@ import 'package:vision/widgets/media/webrtc/webrtc_player.dart';
 class WebRtcVideoPlayer<P extends WebRtcPlayer> extends StatefulWidget {
   final PlayerPool<String, P> playerPool;
   final String sessionId;
+  final bool audioOnly;
   final RTCSessionDescription? offer;
 
   /// Shared views use the longest idle grace period.
@@ -29,6 +30,7 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends StatefulWidget {
     super.key,
     required this.playerPool,
     required this.sessionId,
+    this.audioOnly = false,
     this.offer,
     this.timeout = const Duration(seconds: 30),
     this.width,
@@ -94,6 +96,12 @@ class _WebRtcVideoPlayerState<P extends WebRtcPlayer<dynamic>>
           builder: (context, _) {
             if (_player.hasError) {
               return const Center(child: Icon(Icons.videocam_off_outlined));
+            }
+            if (widget.audioOnly) {
+              if (!_player.isInitialized || !_player.hasAudio) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return const Center(child: Icon(Icons.volume_up));
             }
             if (!_player.isInitialized || _player.videoSize == null) {
               return const Center(child: CircularProgressIndicator());
