@@ -1,4 +1,3 @@
-import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/widgets/media/media_player_view.dart';
 import 'package:vision/widgets/media/player_pool.dart';
@@ -12,7 +11,6 @@ class WebRtcAudioPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
     super.key,
     required this.playerPool,
     required this.sessionId,
-    this.offer,
     super.timeout,
     super.width,
     super.height,
@@ -26,7 +24,6 @@ class WebRtcAudioPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
 
   final PlayerPool<String, P> playerPool;
   final String sessionId;
-  final RTCSessionDescription? offer;
   final List<WebRtcIceServer> iceServers;
   final WebRtcIceTransportPolicy iceTransportPolicy;
   final VoidCallback? onStart, onPlay, onPause, onStop;
@@ -39,7 +36,6 @@ class WebRtcAudioPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
     player,
     iceServers: iceServers,
     iceTransportPolicy: iceTransportPolicy,
-    offer: offer,
     onStart: onStart,
     onPlay: onPlay,
     onPause: onPause,

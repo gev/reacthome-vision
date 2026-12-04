@@ -12,7 +12,6 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
     super.key,
     required this.playerPool,
     required this.sessionId,
-    this.offer,
     super.timeout,
     super.width,
     super.height,
@@ -27,7 +26,6 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
   final BoxFit fit;
   final PlayerPool<String, P> playerPool;
   final String sessionId;
-  final RTCSessionDescription? offer;
   final List<WebRtcIceServer> iceServers;
   final WebRtcIceTransportPolicy iceTransportPolicy;
   final VoidCallback? onStart, onPlay, onPause, onStop;
@@ -40,7 +38,6 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
     player,
     iceServers: iceServers,
     iceTransportPolicy: iceTransportPolicy,
-    offer: offer,
     onStart: onStart,
     onPlay: onPlay,
     onPause: onPause,
