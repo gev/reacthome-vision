@@ -5,6 +5,8 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:vision/widgets/media/player_pool.dart';
+import 'package:vision/widgets/media/webrtc/media_facing_mode.dart';
+import 'package:vision/widgets/media/webrtc/media_track.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_player.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_video_player.dart';
@@ -40,6 +42,19 @@ class FakePeer implements RTCPeerConnection {
   bool closed = false;
   int frames = 1;
   int answers = 0;
+  final sentTracks = <MediaStreamTrack>[];
+  List<MediaStreamTrack> tracksAtAnswer = [];
+  Completer<void>? attaching;
+  @override
+  Future<RTCRtpSender> addTrack(
+    MediaStreamTrack track, [
+    MediaStream? stream,
+  ]) async {
+    await attaching?.future;
+    sentTracks.add(track);
+    return FakeSender();
+  }
+
   Completer<void>? remote;
   final candidates = <RTCIceCandidate>[];
   @override
@@ -56,6 +71,7 @@ class FakePeer implements RTCPeerConnection {
     Map<String, dynamic>? constraints,
   ]) async {
     answers++;
+    tracksAtAnswer = List.of(sentTracks);
     return RTCSessionDescription('answer', 'answer');
   }
 
@@ -87,6 +103,38 @@ class FakePeer implements RTCPeerConnection {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeSender implements RTCRtpSender {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeTrack implements MediaStreamTrack {
+  FakeTrack(this.kind);
+  @override
+  final String kind;
+  int stops = 0;
+  @override
+  Future<void> stop() async {
+    stops++;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeCaptureStream extends FakeStream {
+  FakeCaptureStream(this.tracks);
+  final List<MediaStreamTrack> tracks;
+  @override
+  List<MediaStreamTrack> getTracks() => tracks;
+  @override
+  List<MediaStreamTrack> getAudioTracks() =>
+      tracks.where((t) => t.kind == 'audio').toList();
+  @override
+  List<MediaStreamTrack> getVideoTracks() =>
+      tracks.where((t) => t.kind == 'video').toList();
 }
 
 class FakeStream implements MediaStream {
@@ -151,6 +199,132 @@ void main() {
     );
   });
   tearDown(() => pool.disposeAll());
+
+  test('capture constraints and explicit idempotent cleanup', () async {
+    final audio = FakeTrack('audio');
+    final stream = FakeCaptureStream([audio]);
+    final handle = await MediaTrack.capture(
+      video: false,
+      deviceId: 'mic',
+      getUserMedia: (constraints) async {
+        expect(constraints, {
+          'audio': {'deviceId': 'mic'},
+          'video': false,
+        });
+        return stream;
+      },
+    );
+    expect(handle.track, same(audio));
+    await Future.wait([handle.stop(), handle.stop()]);
+    expect(audio.stops, 1);
+    expect(stream.disposed, isTrue);
+    expect(handle.isStopped, isTrue);
+  });
+
+  test('video capture and invalid capture cleanup', () async {
+    final video = FakeTrack('video');
+    final stream = FakeCaptureStream([video]);
+    final handle = await MediaTrack.capture(
+      video: true,
+      facingMode: MediaFacingMode.environment,
+      getUserMedia: (constraints) async {
+        expect(constraints, {
+          'audio': false,
+          'video': {'facingMode': 'environment'},
+        });
+        return stream;
+      },
+    );
+    await handle.stop();
+    final unexpected = FakeTrack('audio');
+    final invalid = FakeCaptureStream([unexpected]);
+    await expectLater(
+      MediaTrack.capture(video: true, getUserMedia: (_) async => invalid),
+      throwsStateError,
+    );
+    expect(unexpected.stops, 1);
+    expect(invalid.disposed, isTrue);
+    await expectLater(
+      MediaTrack.capture(
+        video: false,
+        getUserMedia: (_) async => throw StateError('permission denied'),
+      ),
+      throwsStateError,
+    );
+  });
+
+  testWidgets(
+    'tracks attach before answer, deduplicate and remain caller owned',
+    (tester) async {
+      final lease = pool.acquire('call')..play();
+      await tester.pump();
+      final audio = FakeTrack('audio');
+      final video = FakeTrack('video');
+      final mic = await MediaTrack.capture(
+        video: false,
+        getUserMedia: (_) async => FakeCaptureStream([audio]),
+      );
+      final camera = await MediaTrack.capture(
+        video: true,
+        getUserMedia: (_) async => FakeCaptureStream([video]),
+      );
+      final adding = lease.player.addTracks([mic, camera, mic]);
+      final answer = lease.player.acceptOffer(
+        RTCSessionDescription('offer', 'offer'),
+      );
+      await adding;
+      await answer;
+      expect(peers, hasLength(1));
+      expect(peers.single.tracksAtAnswer, [audio, video]);
+      await lease.player.addTracks([mic]);
+      expect(peers.single.sentTracks, [audio, video]);
+      lease.player.stop();
+      await tester.pump();
+      expect(audio.stops, 0);
+      expect(video.stops, 0);
+      await mic.stop();
+      await camera.stop();
+    },
+  );
+
+  testWidgets('pending attachment cannot revive an ended session', (
+    tester,
+  ) async {
+    final lease = pool.acquire('call')..play();
+    await tester.pump();
+    final audio = FakeTrack('audio');
+    final mic = await MediaTrack.capture(
+      video: false,
+      getUserMedia: (_) async => FakeCaptureStream([audio]),
+    );
+    await lease.player.addTracks([]);
+    final peer = peers.single..attaching = Completer<void>();
+    final attaching = lease.player.addTracks([mic]);
+    final expectation = expectLater(attaching, throwsStateError);
+    await tester.pump();
+    lease.player.stop();
+    peer.attaching!.complete();
+    await expectation;
+    expect(audio.stops, 0);
+    await mic.stop();
+  });
+
+  testWidgets('inactive sessions and stopped tracks reject attachment', (
+    tester,
+  ) async {
+    final lease = pool.acquire('call');
+    final mic = await MediaTrack.capture(
+      video: false,
+      getUserMedia: (_) async => FakeCaptureStream([FakeTrack('audio')]),
+    );
+    await expectLater(lease.player.addTracks([mic]), throwsStateError);
+    lease.play();
+    await tester.pump();
+    await mic.stop();
+    await expectLater(lease.player.addTracks([mic]), throwsStateError);
+    expect(peers, isEmpty);
+    lease.player.stop();
+  });
 
   testWidgets('widget gates demand on visibility, ticker and app lifecycle', (
     tester,

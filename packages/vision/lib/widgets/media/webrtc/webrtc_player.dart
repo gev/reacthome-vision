@@ -4,6 +4,7 @@ import 'dart:ui' show Size;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:vision/widgets/media/live_player.dart';
+import 'package:vision/widgets/media/webrtc/media_track.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
 
@@ -75,6 +76,65 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     if (!_current(session)) throw StateError('WebRTC session has ended');
   }
 
+  Future<RTCPeerConnection> _ensurePeer(_Session session) async {
+    final peer = await (session.peer ??= _createPeer({
+      'iceServers': _iceServers.map((server) => server.toMap()).toList(),
+      'iceTransportPolicy': _iceTransportPolicy.name,
+    }));
+    _check(session);
+    peer.onTrack = (event) {
+      if (_current(session) && event.streams.isNotEmpty) {
+        if (event.track.kind == 'audio') {
+          session.hasAudio = true;
+          notifyListeners();
+          if (videoSize == null) markReady(session.generation);
+        }
+        unawaited(setStream(event.streams.first));
+      }
+    };
+    peer.onConnectionState = (state) {
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
+        failSession(session.generation);
+      }
+    };
+    return peer;
+  }
+
+  /// Borrows captured tracks; the caller retains ownership and must stop them.
+  /// Await this before acceptOffer so tracks participate in the answer.
+  Future<void> addTracks(Iterable<MediaTrack> tracks) async {
+    final session = _session;
+    if (session == null || isDisposed) {
+      throw StateError('WebRTC session is inactive');
+    }
+    final localTracks = tracks.toList();
+    final previous = session.signaling;
+    final done = Completer<void>();
+    session.signaling = done.future;
+    try {
+      await previous;
+      _check(session);
+      for (final track in localTracks) {
+        if (track.isStopped) throw StateError('Media track has stopped');
+      }
+      final peer = await _ensurePeer(session);
+      for (final track in localTracks) {
+        _check(session);
+        if (track.isStopped) throw StateError('Media track has stopped');
+        if (session.localTracks.contains(track)) continue;
+        await peer.addTrack(track.track, track.stream);
+        _check(session);
+        session.localTracks.add(track);
+      }
+    } catch (error) {
+      failSession(session.generation);
+      rethrow;
+    } finally {
+      done.complete();
+    }
+  }
+
   /// Serializes offers so renegotiation cannot race remote descriptions.
   Future<C> acceptOffer(
     RTCSessionDescription offer, {
@@ -97,29 +157,10 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
       _check(session);
       session.heartbeat?.cancel();
       session.hasRemoteDescription = false;
-      final peer = await (session.peer ??= _createPeer({
-        'iceServers': _iceServers.map((server) => server.toMap()).toList(),
-        'iceTransportPolicy': _iceTransportPolicy.name,
-      }));
+      final peer = await _ensurePeer(session);
       _check(session);
       peer.onIceCandidate = (candidate) {
         if (_current(session)) onCandidate?.call(convertCandidate(candidate));
-      };
-      peer.onTrack = (event) {
-        if (_current(session) && event.streams.isNotEmpty) {
-          if (event.track.kind == 'audio') {
-            session.hasAudio = true;
-            notifyListeners();
-            if (videoSize == null) markReady(session.generation);
-          }
-          unawaited(setStream(event.streams.first));
-        }
-      };
-      peer.onConnectionState = (state) {
-        if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
-            state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
-          failSession(session.generation);
-        }
       };
       await peer.setRemoteDescription(offer);
       _check(session);
@@ -288,6 +329,7 @@ class _Session {
   Future<void> signaling = Future<void>.value();
   Future<RTCPeerConnection>? peer;
   final candidates = <RTCIceCandidate>[];
+  final localTracks = <MediaTrack>{};
   MediaStream? stream;
   bool hasRemoteDescription = false;
   bool hasAudio = false;
