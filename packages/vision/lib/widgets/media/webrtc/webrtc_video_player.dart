@@ -11,7 +11,7 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
   const WebRtcVideoPlayer({
     super.key,
     required this.playerPool,
-    required this.sessionId,
+    required this.session,
     super.timeout,
     super.width,
     super.height,
@@ -25,14 +25,14 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
   });
   final BoxFit fit;
   final PlayerPool<String, P> playerPool;
-  final String sessionId;
+  final String session;
   final List<WebRtcIceServer> iceServers;
   final WebRtcIceTransportPolicy iceTransportPolicy;
   final VoidCallback? onStart, onPlay, onPause, onStop;
   @override
   PlayerPool<String, P> get pool => playerPool;
   @override
-  String get playerKey => sessionId;
+  String get playerKey => session;
   @override
   void configure(P player) => configureWebRtcView(
     player,

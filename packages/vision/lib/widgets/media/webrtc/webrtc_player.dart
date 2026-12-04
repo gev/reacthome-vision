@@ -11,7 +11,7 @@ import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
 /// Signaling is supplied by the caller through the lifecycle callbacks.
 abstract class WebRtcPlayer<C> extends LivePlayer {
   WebRtcPlayer(
-    this.sessionId, {
+    this.session, {
     super.timeout,
     super.onIdle,
     RTCVideoRenderer Function()? createRenderer,
@@ -19,7 +19,7 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
   }) : _createRenderer = createRenderer ?? RTCVideoRenderer.new,
        _createPeer = createPeer ?? ((config) => createPeerConnection(config));
 
-  final String sessionId;
+  final String session;
   final RTCVideoRenderer Function() _createRenderer;
   final Future<RTCPeerConnection> Function(Map<String, dynamic>) _createPeer;
   VoidCallback? _onStart;

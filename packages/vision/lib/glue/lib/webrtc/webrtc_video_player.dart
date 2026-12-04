@@ -14,10 +14,10 @@ Ir webRtcVideoPlayer = IrNativeFunc(
 );
 
 Eval<Ir> _createWebRtcVideoPlayer(WidgetProperties props) {
-  final sessionId = props.getString('session-id');
-  if (sessionId == null) {
+  final session = props.getString('session');
+  if (session == null) {
     return throwError(
-      wrongArgumentType(['Property `session-id` required for WebRTC player']),
+      wrongArgumentType(['Property `session` required for WebRTC player']),
     );
   }
 
@@ -25,7 +25,7 @@ Eval<Ir> _createWebRtcVideoPlayer(WidgetProperties props) {
     final widget = WebRtcVideoPlayer<GlueWebRtcPlayer>(
       key: props.key,
       playerPool: webRtcPlayerPool,
-      sessionId: sessionId,
+      session: session,
       timeout:
           props.getValue<Duration>('timeout') ?? const Duration(seconds: 30),
       width: props.width,

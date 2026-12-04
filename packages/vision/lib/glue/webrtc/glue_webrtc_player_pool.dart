@@ -7,9 +7,9 @@ final PlayerPool<String, GlueWebRtcPlayer> webRtcPlayerPool = _createPool();
 PlayerPool<String, GlueWebRtcPlayer> _createPool() {
   late final PlayerPool<String, GlueWebRtcPlayer> pool;
   pool = PlayerPool(
-    createPlayer: (sessionId) => GlueWebRtcPlayer(
-      sessionId,
-      onIdle: () => pool.evictIfUnleased(sessionId),
+    createPlayer: (session) => GlueWebRtcPlayer(
+      session,
+      onIdle: () => pool.evictIfUnleased(session),
     ),
   );
   return pool;

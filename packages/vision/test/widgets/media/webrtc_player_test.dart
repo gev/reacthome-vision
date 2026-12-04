@@ -104,7 +104,7 @@ class FakeStream implements MediaStream {
 
 class TestPlayer extends WebRtcPlayer<String> {
   TestPlayer(
-    super.sessionId, {
+    super.session, {
     super.onIdle,
     super.createRenderer,
     super.createPeer,
@@ -172,7 +172,7 @@ void main() {
           offstage: hidden,
           child: WebRtcVideoPlayer<TestPlayer>(
             playerPool: pool,
-            sessionId: id,
+            session: id,
             onStart: () => events.add('start'),
             onPlay: () => events.add('play'),
             onPause: () => events.add('pause'),
