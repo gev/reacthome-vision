@@ -5,14 +5,14 @@ import 'package:vision/media/media_player.dart';
 class VideoPlayer extends StatelessWidget {
   const VideoPlayer({super.key, required this.player, this.fit = BoxFit.contain});
 
-  final MediaPlayer player;
+  final MediaPlayer<dynamic> player;
   final BoxFit fit;
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: player,
     builder: (context, _) {
-      final state = player.value;
+      final state = player.currentState;
       final textureId = state.textureId;
       final size = state.videoSize;
       if (textureId == null || size == null || size.height == 0) {

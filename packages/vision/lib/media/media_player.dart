@@ -51,27 +51,44 @@ class MediaPlayerState {
   );
 }
 
-/// FVP-backed playback controller and observable state for file and asset media.
-class MediaPlayer extends ValueNotifier<MediaPlayerState> {
-  MediaPlayer({MediaProvider? provider, fvp.Player Function()? createPlayer})
-    : _player = (createPlayer ?? fvp.Player.new)(),
-      super(const MediaPlayerState()) {
+/// Playback controls and observable state shared by media backends.
+abstract class MediaPlayer<T> extends ValueNotifier<T> {
+  MediaPlayer(super.initialValue);
+
+  T mapState(MediaPlayerState state);
+  MediaPlayerState get currentState;
+  Future<void> open(MediaProvider provider);
+  Future<void> play();
+  void pause();
+  void stop();
+  Future<void> disposePlayer();
+}
+
+/// FVP implementation of the common media player contract.
+abstract class FvpMediaPlayer<T> extends MediaPlayer<T> {
+  FvpMediaPlayer({
+    required T initialValue,
+    MediaProvider? provider,
+    fvp.Player Function()? createPlayer,
+  }) : _player = (createPlayer ?? fvp.Player.new)(),
+       _currentState = const MediaPlayerState(),
+       super(initialValue) {
     _subscriptions.add(
       _player.onStateChanged.listen((event) {
         final status = switch (event.newValue) {
           fvp.PlaybackState.playing => MediaPlaybackStatus.playing,
           fvp.PlaybackState.paused => MediaPlaybackStatus.paused,
           fvp.PlaybackState.stopped => MediaPlaybackStatus.stopped,
-          _ => value.status,
+          _ => _currentState.status,
         };
-        _set(value.copyWith(status: status));
+        _set(_currentState.copyWith(status: status));
       }),
     );
     _subscriptions.add(
       _player.onEvent.listen((event) {
         if (event.error != 0) {
           _set(
-            value.copyWith(
+            _currentState.copyWith(
               status: MediaPlaybackStatus.error,
               error: StateError('${event.category}: ${event.detail}'),
             ),
@@ -85,12 +102,22 @@ class MediaPlayer extends ValueNotifier<MediaPlayerState> {
   final fvp.Player _player;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   Future<void>? _opening;
+  MediaPlayerState _currentState;
   bool _disposed = false;
 
+  @override
+  MediaPlayerState get currentState => _currentState;
+
+  @override
   Future<void> open(MediaProvider provider) => _opening ??= _open(provider);
 
   Future<void> _open(MediaProvider provider) async {
-    _set(value.copyWith(status: MediaPlaybackStatus.loading, clearError: true));
+    _set(
+      _currentState.copyWith(
+        status: MediaPlaybackStatus.loading,
+        clearError: true,
+      ),
+    );
     try {
       await provider.setSource(_player);
       final result = await _player.prepare();
@@ -108,7 +135,7 @@ class MediaPlayer extends ValueNotifier<MediaPlayerState> {
         if (id >= 0) textureId = id;
       }
       _set(
-        value.copyWith(
+        _currentState.copyWith(
           status: MediaPlaybackStatus.ready,
           hasAudio: hasAudio,
           hasVideo: hasVideo,
@@ -118,34 +145,45 @@ class MediaPlayer extends ValueNotifier<MediaPlayerState> {
       );
     } catch (error) {
       if (!_disposed) {
-        _set(value.copyWith(status: MediaPlaybackStatus.error, error: error));
+        _set(
+          _currentState.copyWith(
+            status: MediaPlaybackStatus.error,
+            error: error,
+          ),
+        );
       }
     }
   }
 
+  @override
   Future<void> play() async {
     await _opening;
-    if (_disposed || value.status == MediaPlaybackStatus.error) return;
+    if (_disposed || _currentState.status == MediaPlaybackStatus.error) return;
     _player.state = fvp.PlaybackState.playing;
-    _set(value.copyWith(status: MediaPlaybackStatus.playing));
+    _set(_currentState.copyWith(status: MediaPlaybackStatus.playing));
   }
 
+  @override
   void pause() {
     if (_disposed) return;
     _player.state = fvp.PlaybackState.paused;
-    _set(value.copyWith(status: MediaPlaybackStatus.paused));
+    _set(_currentState.copyWith(status: MediaPlaybackStatus.paused));
   }
 
+  @override
   void stop() {
     if (_disposed) return;
     _player.state = fvp.PlaybackState.stopped;
-    _set(value.copyWith(status: MediaPlaybackStatus.stopped));
+    _set(_currentState.copyWith(status: MediaPlaybackStatus.stopped));
   }
 
   void _set(MediaPlayerState next) {
-    if (!_disposed) value = next;
+    if (_disposed) return;
+    _currentState = next;
+    value = mapState(next);
   }
 
+  @override
   Future<void> disposePlayer() async {
     if (_disposed) return;
     _disposed = true;

@@ -10,9 +10,8 @@ ModuleInfo mediaModule({required Ir media}) =>
       ('media-asset', mediaAsset),
       ('load-media', media),
       ('media-player', mediaPlayer),
-      ('media-player-play', mediaPlayerPlay),
-      ('media-player-pause', mediaPlayerPause),
-      ('media-player-stop', mediaPlayerStop),
-      ('media-player-snapshot', mediaPlayerSnapshot),
+      ('media-play', mediaPlay),
+      ('media-pause', mediaPause),
+      ('media-stop', mediaStop),
       ('media-video-player', mediaVideoPlayer),
     ]);
