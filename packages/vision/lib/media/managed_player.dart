@@ -4,11 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:vision/widgets/media/player.dart';
 import 'package:vision/widgets/media/player_lease.dart';
 
-/// Lifecycle policy for a shared live stream. Pausing removes playback demand
-/// but keeps native resources alive until the idle grace period expires.
-/// Subclasses own native resources and report readiness for each generation.
-abstract class LivePlayer extends Player {
-  LivePlayer({this.timeout = const Duration(seconds: 30), this.onIdle});
+/// Shared playback lifecycle with lease-aware idle cleanup and retry handling.
+/// Pausing removes playback demand but keeps native resources alive until the
+/// idle grace period expires. Subclasses own native resources and report
+/// readiness for each generation.
+abstract class ManagedPlayer extends Player {
+  ManagedPlayer({this.timeout = const Duration(seconds: 30), this.onIdle});
 
   /// Default grace period when no lease supplies a timeout preference.
   final Duration timeout;

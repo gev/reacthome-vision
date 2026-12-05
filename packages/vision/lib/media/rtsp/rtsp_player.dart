@@ -3,10 +3,10 @@ import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:fvp/mdk.dart' as fvp;
-import 'package:vision/media/live_player.dart';
+import 'package:vision/media/managed_player.dart';
 
 /// A shared playback surface with delayed release while paused.
-class RtspPlayer extends LivePlayer {
+class RtspPlayer extends ManagedPlayer {
   /// [timeout] controls how long native resources are kept after the last
   /// active view pauses. [createPlayer] lets tests supply a fake native player.
   RtspPlayer(

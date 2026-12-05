@@ -3,13 +3,13 @@ import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
-import 'package:vision/media/live_player.dart';
+import 'package:vision/media/managed_player.dart';
 import 'package:vision/widgets/media/webrtc/media_track.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
 
 /// Shared WebRTC operations and resources for live and simple players.
-abstract class WebRtcPlayer<C> extends LivePlayer {
+abstract class WebRtcPlayer<C> extends ManagedPlayer {
   WebRtcPlayer(
     this.session, {
     super.timeout,

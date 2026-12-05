@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vision/media/live_player.dart';
+import 'package:vision/media/managed_player.dart';
 import 'package:vision/media/webrtc/player_pool.dart';
 import 'package:vision/widgets/media/player_lease.dart';
 import 'package:vision/widgets/media/player_view_state.dart';
 
-abstract class MediaPlayerView<P extends LivePlayer> extends StatefulWidget {
+abstract class MediaPlayerView<P extends ManagedPlayer> extends StatefulWidget {
   const MediaPlayerView({
     super.key,
     this.width,
@@ -28,7 +28,7 @@ abstract class MediaPlayerView<P extends LivePlayer> extends StatefulWidget {
   State<MediaPlayerView<P>> createState() => _MediaPlayerViewState<P>();
 }
 
-class _MediaPlayerViewState<P extends LivePlayer>
+class _MediaPlayerViewState<P extends ManagedPlayer>
     extends PlayerViewState<MediaPlayerView<P>, P> {
   late PlayerLease<String, P> _lease;
   P get _player => _lease.player;

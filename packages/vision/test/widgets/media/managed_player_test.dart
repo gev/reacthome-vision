@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vision/media/live_player.dart';
+import 'package:vision/media/managed_player.dart';
 import 'package:vision/media/webrtc/player_pool.dart';
 
-class FakeLivePlayer extends LivePlayer {
-  FakeLivePlayer({super.onIdle});
+class FakeManagedPlayer extends ManagedPlayer {
+  FakeManagedPlayer({super.onIdle});
 
   final sessions = <int>[];
   int releases = 0;
@@ -39,11 +39,11 @@ class FakeLivePlayer extends LivePlayer {
 }
 
 void main() {
-  late PlayerPool<String, FakeLivePlayer> pool;
+  late PlayerPool<String, FakeManagedPlayer> pool;
   setUp(() {
     pool = PlayerPool(
       createPlayer: (key) =>
-          FakeLivePlayer(onIdle: () => pool.evictIfUnleased(key)),
+          FakeManagedPlayer(onIdle: () => pool.evictIfUnleased(key)),
     );
   });
   tearDown(() => pool.disposeAll());

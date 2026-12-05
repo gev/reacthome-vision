@@ -3,14 +3,14 @@ import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
-import 'package:vision/media/live_player.dart';
+import 'package:vision/media/managed_player.dart';
 import 'package:vision/widgets/media/webrtc/media_track.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
 
 /// Shared live session with demand-driven startup and delayed native teardown.
 /// Signaling is supplied by the caller through the lifecycle callbacks.
-abstract class WebRtcPlayer<C> extends LivePlayer {
+abstract class WebRtcPlayer<C> extends ManagedPlayer {
   WebRtcPlayer(
     this.session, {
     super.timeout,
