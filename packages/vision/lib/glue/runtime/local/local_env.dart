@@ -12,6 +12,7 @@ import 'package:glue_flutter_ui/ui.dart';
 import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/lib/applets_module.dart';
 import 'package:vision/glue/lib/canvas_module.dart';
+import 'package:vision/glue/lib/media_module.dart';
 import 'package:vision/glue/lib/module_module.dart';
 import 'package:vision/glue/lib/navigation_module.dart';
 import 'package:vision/glue/lib/rate_limit_module.dart';
@@ -25,6 +26,7 @@ import 'package:vision/glue/lib/widgets_module.dart';
 import 'package:vision/glue/runtime/local/lib/local_discovery_module.dart';
 import 'package:vision/glue/runtime/local/lib/module/local_import.dart';
 import 'package:vision/glue/runtime/local/lib/widgets/local_image.dart';
+import 'package:vision/glue/runtime/local/lib/widgets/local_media.dart';
 import 'package:vision/glue/runtime/local/local_reactive_runtime.dart';
 import 'package:vision/glue/runtime/local/local_storage.dart';
 import 'package:vision/util/logger.dart';
@@ -54,6 +56,7 @@ Env makeLocalEnv({
     rateLimitModule(log),
     localStateModule(storage),
     widgetsModule(image: localImage),
+    mediaModule(media: localMedia),
     weatherModule,
     webrtcModule,
     rtspModule,
