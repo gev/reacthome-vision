@@ -87,7 +87,6 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         if (event.track.kind == 'audio') {
           session.hasAudio = true;
           notifyListeners();
-          if (videoSize == null) markReady(session.generation);
         }
         unawaited(setStream(event.streams.first));
       }
@@ -220,8 +219,8 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
   Future<void> startSession(int generation) async {
     final session = _Session(_createRenderer(), generation);
     _session = session;
-    session.renderer.onResize = () => _handleFrame(session);
-    session.renderer.onFirstFrameRendered = () => _handleFrame(session);
+    session.renderer.onResize = () => _updateReadiness(session);
+    session.renderer.onFirstFrameRendered = () => _updateReadiness(session);
     session.ready = session.renderer.initialize();
     await session.ready;
     if (!_current(session)) return;
@@ -244,7 +243,7 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
             trackId: stream?.getVideoTracks().firstOrNull?.id,
           );
           if (_current(session) && identical(session.stream, stream)) {
-            _handleFrame(session);
+            _updateReadiness(session);
           }
         })
         .catchError((Object error) {
@@ -254,11 +253,13 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     await session.binding;
   }
 
-  void _handleFrame(_Session session) {
-    if (!_current(session) || session.stream == null || videoSize == null) {
-      return;
-    }
-    markReady(session.generation);
+  void _updateReadiness(_Session session) {
+    if (!_current(session) || session.stream == null) return;
+    // Audio-only streams never produce a video frame. Mark them ready after
+    // binding, so setStream's loading state cannot undo audio readiness.
+    final audioOnly =
+        session.hasAudio && session.stream!.getVideoTracks().isEmpty;
+    if (audioOnly || videoSize != null) markReady(session.generation);
   }
 
   @override

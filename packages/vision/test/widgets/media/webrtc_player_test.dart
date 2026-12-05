@@ -14,20 +14,22 @@ import 'package:vision/widgets/media/webrtc/webrtc_video_player.dart';
 class FakeRenderer implements RTCVideoRenderer {
   bool disposed = false;
   Completer<void>? initialization;
+  Completer<void>? binding;
   @override
   Function? onResize;
   @override
   Function? onFirstFrameRendered;
   @override
-  int get videoWidth => 640;
+  int videoWidth = 640;
   @override
-  int get videoHeight => 480;
+  int videoHeight = 480;
   @override
   int? get textureId => disposed ? null : 1;
   @override
   Future<void> initialize() async => await initialization?.future;
   @override
-  Future<void> setSrcObject({MediaStream? stream, String? trackId}) async {}
+  Future<void> setSrcObject({MediaStream? stream, String? trackId}) async =>
+      await binding?.future;
   @override
   Future<void> dispose() async {
     disposed = true;
@@ -41,6 +43,7 @@ class FakePeer implements RTCPeerConnection {
   bool disposed = false;
   bool closed = false;
   int frames = 1;
+  bool audioOnly = false;
   int answers = 0;
   final sentTracks = <MediaStreamTrack>[];
   List<MediaStreamTrack> tracksAtAnswer = [];
@@ -86,10 +89,16 @@ class FakePeer implements RTCPeerConnection {
 
   @override
   Future<List<StatsReport>> getStats([MediaStreamTrack? track]) async => [
-    StatsReport('video', 'inbound-rtp', 0, {
-      'kind': 'video',
-      'framesDecoded': frames,
-    }),
+    if (audioOnly)
+      StatsReport('audio', 'inbound-rtp', 0, {
+        'kind': 'audio',
+        'packetsReceived': 100,
+      })
+    else
+      StatsReport('video', 'inbound-rtp', 0, {
+        'kind': 'video',
+        'framesDecoded': frames,
+      }),
   ];
   @override
   Future<void> close() async {
@@ -114,6 +123,8 @@ class FakeTrack implements MediaStreamTrack {
   FakeTrack(this.kind);
   @override
   final String kind;
+  @override
+  String get id => kind;
   int stops = 0;
   @override
   Future<void> stop() async {
@@ -530,6 +541,76 @@ void main() {
     lease.release();
     await tester.pump(const Duration(seconds: 30));
   });
+
+  testWidgets('audio-only readiness survives binding, playback and resume', (
+    tester,
+  ) async {
+    final lease = pool.acquire('audio')..play();
+    await tester.pump();
+    final renderer = renderers.single
+      ..videoWidth = 0
+      ..videoHeight = 0
+      ..binding = Completer<void>();
+    await lease.player.acceptOffer(RTCSessionDescription('offer', 'offer'));
+    final peer = peers.single..audioOnly = true;
+    final audio = FakeTrack('audio');
+    peer.onTrack!(
+      RTCTrackEvent(
+        streams: [
+          FakeCaptureStream([audio]),
+        ],
+        track: audio,
+      ),
+    );
+    await tester.pump();
+    expect(lease.player.hasAudio, isTrue);
+    expect(lease.player.isInitialized, isFalse);
+    renderer.binding!.complete();
+    await tester.pump();
+    expect(lease.player.isInitialized, isTrue);
+    expect(lease.player.videoSize, isNull);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(seconds: 5));
+    }
+    expect(lease.player.hasError, isFalse);
+    expect(peer.closed, isFalse);
+    expect(events, ['start', 'play']);
+    lease.pause();
+    await tester.pump(const Duration(seconds: 5));
+    lease.play();
+    await tester.pump(const Duration(seconds: 10));
+    expect(lease.player.isInitialized, isTrue);
+    expect(renderers, hasLength(1));
+    lease.release();
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets(
+    'audio arrival does not bypass video readiness in mixed streams',
+    (tester) async {
+      final lease = pool.acquire('camera')..play();
+      await tester.pump();
+      renderers.single
+        ..videoWidth = 0
+        ..videoHeight = 0;
+      await lease.player.acceptOffer(RTCSessionDescription('offer', 'offer'));
+      final audio = FakeTrack('audio');
+      peers.single.onTrack!(
+        RTCTrackEvent(
+          streams: [
+            FakeCaptureStream([audio, FakeTrack('video')]),
+          ],
+          track: audio,
+        ),
+      );
+      await tester.pump();
+      expect(lease.player.isInitialized, isFalse);
+      await tester.pump(const Duration(seconds: 10));
+      expect(lease.player.hasError, isTrue);
+      lease.release();
+      await tester.pump(const Duration(seconds: 30));
+    },
+  );
 
   testWidgets('stalled video reconnects and old callbacks are ignored', (
     tester,
