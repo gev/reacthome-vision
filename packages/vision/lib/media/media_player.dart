@@ -5,7 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:fvp/mdk.dart' as fvp;
 import 'package:vision/media/media_provider.dart';
 
-enum MediaPlaybackStatus { idle, loading, ready, playing, paused, stopped, error }
+enum MediaPlaybackStatus {
+  idle,
+  loading,
+  ready,
+  playing,
+  paused,
+  stopped,
+  error,
+}
 
 @immutable
 class MediaPlayerState {
@@ -33,15 +41,14 @@ class MediaPlayerState {
     int? textureId,
     Object? error,
     bool clearError = false,
-  }) =>
-      MediaPlayerState(
-        status: status ?? this.status,
-        hasAudio: hasAudio ?? this.hasAudio,
-        hasVideo: hasVideo ?? this.hasVideo,
-        videoSize: videoSize ?? this.videoSize,
-        textureId: textureId ?? this.textureId,
-        error: clearError ? null : error ?? this.error,
-      );
+  }) => MediaPlayerState(
+    status: status ?? this.status,
+    hasAudio: hasAudio ?? this.hasAudio,
+    hasVideo: hasVideo ?? this.hasVideo,
+    videoSize: videoSize ?? this.videoSize,
+    textureId: textureId ?? this.textureId,
+    error: clearError ? null : error ?? this.error,
+  );
 }
 
 /// FVP-backed playback controller and observable state for file and asset media.
@@ -63,10 +70,12 @@ class MediaPlayer extends ValueNotifier<MediaPlayerState> {
     _subscriptions.add(
       _player.onEvent.listen((event) {
         if (event.error != 0) {
-          _set(value.copyWith(
-            status: MediaPlaybackStatus.error,
-            error: StateError('${event.category}: ${event.detail}'),
-          ));
+          _set(
+            value.copyWith(
+              status: MediaPlaybackStatus.error,
+              error: StateError('${event.category}: ${event.detail}'),
+            ),
+          );
         }
       }),
     );
@@ -98,13 +107,15 @@ class MediaPlayer extends ValueNotifier<MediaPlayerState> {
         final id = await _player.updateTexture();
         if (id >= 0) textureId = id;
       }
-      _set(value.copyWith(
-        status: MediaPlaybackStatus.ready,
-        hasAudio: hasAudio,
-        hasVideo: hasVideo,
-        videoSize: size,
-        textureId: textureId,
-      ));
+      _set(
+        value.copyWith(
+          status: MediaPlaybackStatus.ready,
+          hasAudio: hasAudio,
+          hasVideo: hasVideo,
+          videoSize: size,
+          textureId: textureId,
+        ),
+      );
     } catch (error) {
       if (!_disposed) {
         _set(value.copyWith(status: MediaPlaybackStatus.error, error: error));
@@ -147,6 +158,7 @@ class MediaPlayer extends ValueNotifier<MediaPlayerState> {
 
   @override
   void dispose() {
+    super.dispose();
     unawaited(disposePlayer());
   }
 }
