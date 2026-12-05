@@ -13,13 +13,19 @@ abstract class PlayerViewState<W extends StatefulWidget, P extends Player>
   bool _isVisible = false;
   bool _tickerEnabled = true;
   bool _appActive = true;
+  bool _foregroundPlayback = false;
+
+  @protected
+  bool get playInBackground => false;
 
   @protected
   PlayerLease<String, P> get playbackLease;
 
   @protected
   void syncPlayback() {
-    if (_isVisible && _tickerEnabled && _appActive) {
+    // Retain foreground demand while hidden by the app lifecycle itself.
+    if (_appActive) _foregroundPlayback = _isVisible && _tickerEnabled;
+    if (_foregroundPlayback && (_appActive || playInBackground)) {
       playbackLease.play();
     } else {
       playbackLease.pause();

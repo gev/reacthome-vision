@@ -13,6 +13,7 @@ class WebRtcVideoPlayer<P extends WebRtcPlayer> extends MediaPlayerView<P> {
     required this.session,
     super.createPlayer,
     super.timeout,
+    super.playInBackground,
     super.width,
     super.height,
     this.fit = BoxFit.contain,

@@ -15,8 +15,10 @@ final Ir webRtcLiveVideoPlayer = IrNativeFunc(
 );
 
 final Ir webRtcSimpleVideoPlayer = IrNativeFunc(
-  (Ir props) =>
-      _createWebRtcVideoPlayer(WidgetProperties(props), createWebRtcSimplePlayer),
+  (Ir props) => _createWebRtcVideoPlayer(
+    WidgetProperties(props),
+    createWebRtcSimplePlayer,
+  ),
 );
 
 Eval<Ir> _createWebRtcVideoPlayer(
@@ -36,6 +38,7 @@ Eval<Ir> _createWebRtcVideoPlayer(
         ?.call(runtime);
     final widget = WebRtcVideoPlayer<WebRtcPlayer<Ir>>(
       key: props.key,
+      playInBackground: props.getBool('play-in-background') ?? false,
       playerPool: webRtcPlayerPool,
       createPlayer: createPlayer,
       session: session,

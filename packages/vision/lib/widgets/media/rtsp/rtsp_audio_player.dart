@@ -9,6 +9,7 @@ class RtspAudioPlayer extends MediaPlayerView<RtspPlayer> {
     super.key,
     required this.url,
     super.timeout,
+    super.playInBackground,
     super.width,
     super.height,
   });

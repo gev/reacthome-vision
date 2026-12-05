@@ -19,8 +19,10 @@ Eval<Ir> _createRtspAudioPlayer(WidgetProperties props) {
   return getRuntime().map((runtime) {
     final widget = RtspAudioPlayer(
       key: props.key,
+      playInBackground: props.getBool('play-in-background') ?? false,
       url: url,
-      timeout: props.getValue<Duration>('timeout') ?? const Duration(seconds: 30),
+      timeout:
+          props.getValue<Duration>('timeout') ?? const Duration(seconds: 30),
       width: props.width,
       height: props.height,
     );

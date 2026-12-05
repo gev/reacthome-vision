@@ -14,8 +14,10 @@ final Ir webRtcLiveAudioPlayer = IrNativeFunc(
 );
 
 final Ir webRtcSimpleAudioPlayer = IrNativeFunc(
-  (Ir props) =>
-      _createWebRtcAudioPlayer(WidgetProperties(props), createWebRtcSimplePlayer),
+  (Ir props) => _createWebRtcAudioPlayer(
+    WidgetProperties(props),
+    createWebRtcSimplePlayer,
+  ),
 );
 
 Eval<Ir> _createWebRtcAudioPlayer(
@@ -35,6 +37,7 @@ Eval<Ir> _createWebRtcAudioPlayer(
         ?.call(runtime);
     final widget = WebRtcAudioPlayer<WebRtcPlayer<Ir>>(
       key: props.key,
+      playInBackground: props.getBool('play-in-background') ?? false,
       playerPool: webRtcPlayerPool,
       createPlayer: createPlayer,
       session: session,

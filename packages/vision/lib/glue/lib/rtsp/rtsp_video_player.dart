@@ -20,8 +20,10 @@ Eval<Ir> _createRtspVideoPlayer(WidgetProperties props) {
   return getRuntime().map((runtime) {
     final widget = RtspVideoPlayer(
       key: props.key,
+      playInBackground: props.getBool('play-in-background') ?? false,
       url: url,
-      timeout: props.getValue<Duration>('timeout') ?? const Duration(seconds: 30),
+      timeout:
+          props.getValue<Duration>('timeout') ?? const Duration(seconds: 30),
       width: props.width,
       height: props.height,
       fit: props.getValue<BoxFit>('fit') ?? BoxFit.contain,

@@ -10,11 +10,15 @@ abstract class MediaPlayerView<P extends LivePlayer> extends StatefulWidget {
     this.width,
     this.height,
     this.createPlayer,
+    this.playInBackground = false,
     this.timeout = const Duration(seconds: 30),
   });
   final double? width;
   final double? height;
   final Duration timeout;
+
+  /// Keeps an active view playing when the app leaves the foreground.
+  final bool playInBackground;
   final P Function(String)? createPlayer;
   PlayerPool<String, P> get pool;
   String get playerKey;
@@ -28,6 +32,8 @@ class _MediaPlayerViewState<P extends LivePlayer>
     extends PlayerViewState<MediaPlayerView<P>, P> {
   late PlayerLease<String, P> _lease;
   P get _player => _lease.player;
+  @override
+  bool get playInBackground => widget.playInBackground;
   @override
   PlayerLease<String, P> get playbackLease => _lease;
   void _acquire() {
@@ -57,6 +63,11 @@ class _MediaPlayerViewState<P extends LivePlayer>
     } else {
       _player.setLeaseTimeout(_lease, widget.timeout);
       widget.configure(_player);
+      if (oldWidget.playInBackground != widget.playInBackground) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) syncPlayback();
+        });
+      }
     }
   }
 

@@ -11,6 +11,7 @@ class RtspVideoPlayer extends MediaPlayerView<RtspPlayer> {
     super.width,
     super.height,
     super.timeout,
+    super.playInBackground,
     required this.fit,
   });
   final BoxFit fit;
