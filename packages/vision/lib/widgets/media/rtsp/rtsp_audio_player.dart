@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vision/media/rtsp/rtsp_player.dart';
+import 'package:vision/media/rtsp/rtsp_player_pool.dart';
+import 'package:vision/media/webrtc/player_pool.dart';
 import 'package:vision/widgets/media/media_player_view.dart';
-import 'package:vision/widgets/media/player_pool.dart';
-import 'package:vision/widgets/media/rtsp/rtsp_player.dart';
-import 'package:vision/widgets/media/rtsp/rtsp_player_pool.dart';
 
 class RtspAudioPlayer extends MediaPlayerView<RtspPlayer> {
   const RtspAudioPlayer({

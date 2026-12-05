@@ -4,8 +4,8 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fvp/mdk.dart' as fvp;
-import 'package:vision/widgets/media/player_pool.dart';
-import 'package:vision/widgets/media/rtsp/rtsp_player.dart';
+import 'package:vision/media/rtsp/rtsp_player.dart';
+import 'package:vision/media/webrtc/player_pool.dart';
 
 class FakeNativePlayer implements fvp.Player {
   final status =

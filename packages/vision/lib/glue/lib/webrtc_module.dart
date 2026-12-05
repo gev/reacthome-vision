@@ -11,8 +11,10 @@ import 'package:vision/glue/lib/webrtc/webrtc_ice_transport_policy.dart';
 import 'package:vision/glue/lib/webrtc/webrtc_video_player.dart';
 
 final ModuleInfo webrtcModule = nativeModule('ffi.vision.webrtc', [
-  ('webrtc-video-player', webRtcVideoPlayer),
-  ('webrtc-audio-player', webRtcAudioPlayer),
+  ('webrtc-live-video-player', webRtcLiveVideoPlayer),
+  ('webrtc-live-audio-player', webRtcLiveAudioPlayer),
+  ('webrtc-simple-video-player', webRtcSimpleVideoPlayer),
+  ('webrtc-simple-audio-player', webRtcSimpleAudioPlayer),
   ('webrtc-add-track', webRtcAddTrack),
   ('webrtc-add-tracks', webRtcAddTracks),
   ('webrtc-accept', webRtcAccept),

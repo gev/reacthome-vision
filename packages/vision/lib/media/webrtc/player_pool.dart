@@ -21,10 +21,15 @@ class PlayerPool<K, P extends Player> implements PlayerLeaseOwner<K, P> {
   final Map<K, _PooledPlayer<K, P>> _players = {};
   int _nextLeaseId = 0;
 
-  PlayerLease<K, P> acquire(K key, {void Function(P player)? configurePlayer}) {
+  /// Uses [createPlayer] only when the key has no cached player.
+  PlayerLease<K, P> acquire(
+    K key, {
+    P Function(K key)? createPlayer,
+    void Function(P player)? configurePlayer,
+  }) {
     final entry = _players.putIfAbsent(
       key,
-      () => _PooledPlayer<K, P>(_createPlayer(key)),
+      () => _PooledPlayer<K, P>((createPlayer ?? _createPlayer)(key)),
     );
     configurePlayer?.call(entry.player);
     final isFirstLease = entry.leases.isEmpty;

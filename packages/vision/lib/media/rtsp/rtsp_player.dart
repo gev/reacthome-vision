@@ -3,7 +3,7 @@ import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:fvp/mdk.dart' as fvp;
-import 'package:vision/widgets/media/live_player.dart';
+import 'package:vision/media/live_player.dart';
 
 /// A shared playback surface with delayed release while paused.
 class RtspPlayer extends LivePlayer {

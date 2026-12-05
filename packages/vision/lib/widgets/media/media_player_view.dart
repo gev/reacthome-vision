@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vision/widgets/media/live_player.dart';
+import 'package:vision/media/live_player.dart';
+import 'package:vision/media/webrtc/player_pool.dart';
 import 'package:vision/widgets/media/player_lease.dart';
-import 'package:vision/widgets/media/player_pool.dart';
 import 'package:vision/widgets/media/player_view_state.dart';
 
 abstract class MediaPlayerView<P extends LivePlayer> extends StatefulWidget {
@@ -9,11 +9,13 @@ abstract class MediaPlayerView<P extends LivePlayer> extends StatefulWidget {
     super.key,
     this.width,
     this.height,
+    this.createPlayer,
     this.timeout = const Duration(seconds: 30),
   });
   final double? width;
   final double? height;
   final Duration timeout;
+  final P Function(String)? createPlayer;
   PlayerPool<String, P> get pool;
   String get playerKey;
   void configure(P player) {}
@@ -31,6 +33,7 @@ class _MediaPlayerViewState<P extends LivePlayer>
   void _acquire() {
     _lease = widget.pool.acquire(
       widget.playerKey,
+      createPlayer: widget.createPlayer,
       configurePlayer: widget.configure,
     );
     _player.setLeaseTimeout(_lease, widget.timeout);

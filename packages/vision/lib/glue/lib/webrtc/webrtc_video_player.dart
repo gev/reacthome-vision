@@ -3,17 +3,26 @@ import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:glue_flutter_ui/utils/widget_properties.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vision/glue/webrtc/glue_webrtc_player.dart';
 import 'package:vision/glue/webrtc/glue_webrtc_player_pool.dart';
+import 'package:vision/media/webrtc/webrtc_player.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_video_player.dart';
 
-Ir webRtcVideoPlayer = IrNativeFunc(
-  (Ir props) => _createWebRtcVideoPlayer(WidgetProperties(props)),
+final Ir webRtcLiveVideoPlayer = IrNativeFunc(
+  (Ir props) =>
+      _createWebRtcVideoPlayer(WidgetProperties(props), createWebRtcLivePlayer),
 );
 
-Eval<Ir> _createWebRtcVideoPlayer(WidgetProperties props) {
+final Ir webRtcSimpleVideoPlayer = IrNativeFunc(
+  (Ir props) =>
+      _createWebRtcVideoPlayer(WidgetProperties(props), createWebRtcSimplePlayer),
+);
+
+Eval<Ir> _createWebRtcVideoPlayer(
+  WidgetProperties props,
+  WebRtcPlayer<Ir> Function(String) createPlayer,
+) {
   final session = props.getString('session');
   if (session == null) {
     return throwError(
@@ -22,9 +31,13 @@ Eval<Ir> _createWebRtcVideoPlayer(WidgetProperties props) {
   }
 
   return getRuntime().bind((runtime) {
-    final widget = WebRtcVideoPlayer<GlueWebRtcPlayer>(
+    final onConnectionState = props
+        .getCallback<Ir>('on-connection-state')
+        ?.call(runtime);
+    final widget = WebRtcVideoPlayer<WebRtcPlayer<Ir>>(
       key: props.key,
       playerPool: webRtcPlayerPool,
+      createPlayer: createPlayer,
       session: session,
       timeout:
           props.getValue<Duration>('timeout') ?? const Duration(seconds: 30),
@@ -39,6 +52,10 @@ Eval<Ir> _createWebRtcVideoPlayer(WidgetProperties props) {
       onPlay: props.getVoidCallback('on-play')?.call(runtime),
       onPause: props.getVoidCallback('on-pause')?.call(runtime),
       onStop: props.getVoidCallback('on-stop')?.call(runtime),
+      onError: props.getVoidCallback('on-error')?.call(runtime),
+      onConnectionState: onConnectionState == null
+          ? null
+          : (state) => onConnectionState(IrString(state.name)),
     );
 
     return Eval.pure(IrNativeValue(Value(widget)));

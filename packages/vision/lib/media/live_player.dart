@@ -59,6 +59,18 @@ abstract class LivePlayer extends Player {
   @protected
   bool get watchPlaybackProgress => true;
 
+  /// Backends with their own connection watchdog can keep readiness UI-only.
+  @protected
+  bool get watchStartupReadiness => true;
+
+  @protected
+  bool get reconnectOnFailure => true;
+
+  @protected
+  void resetRetryBackoff(int generation) {
+    if (isCurrent(generation)) _retryAttempt = 0;
+  }
+
   @protected
   Duration get startupTimeout => const Duration(seconds: 10);
 
@@ -127,7 +139,7 @@ abstract class LivePlayer extends Player {
 
   void _watchStartup() {
     _watchdog?.cancel();
-    if (!_shouldPlay || !_sessionActive) return;
+    if (!watchStartupReadiness || !_shouldPlay || !_sessionActive) return;
     final current = _generation;
     _watchdog = Timer(startupTimeout, () {
       debugPrint('[$runtimeType] Startup timed out waiting for video');
@@ -173,7 +185,7 @@ abstract class LivePlayer extends Player {
     if (!isCurrent(generation)) return;
     _stopSession();
     _hasError = _shouldPlay;
-    if (_shouldPlay) {
+    if (_shouldPlay && reconnectOnFailure) {
       final delay = 1 << _retryAttempt.clamp(0, 3);
       _retryAttempt++;
       _retryTimer = Timer(Duration(seconds: delay), () => unawaited(_start()));

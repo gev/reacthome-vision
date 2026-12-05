@@ -3,7 +3,7 @@ import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
-import 'package:vision/widgets/media/live_player.dart';
+import 'package:vision/media/live_player.dart';
 import 'package:vision/widgets/media/webrtc/media_track.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
@@ -16,11 +16,20 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     super.timeout,
     super.onIdle,
     RTCVideoRenderer Function()? createRenderer,
+    Future<MediaStream> Function()? createRemoteStream,
     Future<RTCPeerConnection> Function(Map<String, dynamic>)? createPeer,
-  }) : _createRenderer = createRenderer ?? RTCVideoRenderer.new,
+  }) : _createRemoteStream =
+           createRemoteStream ??
+           (() => createLocalMediaStream('remote-playback')),
+       _createRenderer = createRenderer ?? RTCVideoRenderer.new,
        _createPeer = createPeer ?? ((config) => createPeerConnection(config));
 
   final String session;
+  final Future<MediaStream> Function() _createRemoteStream;
+  bool _signalingConfigured = false;
+
+  @protected
+  Duration get teardownTimeout => const Duration(seconds: 5);
   final RTCVideoRenderer Function() _createRenderer;
   final Future<RTCPeerConnection> Function(Map<String, dynamic>) _createPeer;
   VoidCallback? _onStart;
@@ -53,6 +62,8 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     );
   }
 
+  /// The first signaling configuration belongs to this pooled session.
+  /// Additional views and rebuilds must not replace its callbacks.
   void configure({
     required List<WebRtcIceServer> iceServers,
     required WebRtcIceTransportPolicy iceTransportPolicy,
@@ -61,12 +72,15 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     VoidCallback? onPause,
     VoidCallback? onStop,
   }) {
+    if (_signalingConfigured) return;
     _iceServers = List.unmodifiable(iceServers);
     _iceTransportPolicy = iceTransportPolicy;
     _onStart = onStart;
     _onPlay = onPlay;
     _onPause = onPause;
     _onStop = onStop;
+    _signalingConfigured =
+        onStart != null || onPlay != null || onPause != null || onStop != null;
   }
 
   bool _current(_Session session) =>
@@ -83,15 +97,45 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     }));
     _check(session);
     peer.onTrack = (event) {
-      if (_current(session) && event.streams.isNotEmpty) {
-        if (event.track.kind == 'audio') {
-          session.hasAudio = true;
-          notifyListeners();
-        }
-        unawaited(setStream(event.streams.first));
-      }
+      if (!_current(session)) return;
+      // Preserve native stream ownership where available. In particular, do
+      // not look up an already-associated remote track by a globally shared ID.
+      // Web playback and streamless tracks need an owned receiving container.
+      unawaited(
+        _run((session) async {
+          final MediaStream stream;
+          if (!kIsWeb && event.streams.isNotEmpty) {
+            stream = event.streams.first;
+          } else {
+            stream = await (session.remoteStream ??= _createRemoteStream());
+            _check(session);
+            if (!session.remoteTrackIds.add(event.track.id)) return;
+            await stream.addTrack(event.track);
+            _check(session);
+          }
+          if (event.track.kind == 'audio') session.hasAudio = true;
+          if (stream.getVideoTracks().isNotEmpty ||
+              session.stream == null ||
+              session.stream!.getVideoTracks().isEmpty) {
+            await _bindStream(session, stream);
+          } else {
+            notifyListeners();
+          }
+        }).catchError((Object _) {
+          // _run has already reported the error and failed the session.
+        }),
+      );
     };
     peer.onConnectionState = (state) {
+      if (!_current(session)) return;
+      session.connectionState = state;
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+        session.connectionTimer?.cancel();
+        resetRetryBackoff(session.generation);
+      } else if (state ==
+          RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
+        _watchConnection(session);
+      }
       if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
           state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
         failSession(session.generation);
@@ -100,20 +144,27 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     return peer;
   }
 
+  // Both initial connection and transient disconnection get a grace period.
+  // Media arrival and renderer readiness never restart this timer.
+  void _watchConnection(_Session session) {
+    if (!_current(session) ||
+        !shouldPlay ||
+        (session.connectionTimer?.isActive ?? false)) {
+      return;
+    }
+    session.connectionTimer = Timer(startupTimeout, () {
+      if (_current(session) && shouldPlay) {
+        debugPrint('[WebRtcPlayer] Connection timed out');
+        failSession(session.generation);
+      }
+    });
+  }
+
   /// Borrows captured tracks; the caller retains ownership and must stop them.
   /// Await this before acceptOffer so tracks participate in the answer.
   Future<void> addTracks(Iterable<MediaTrack> tracks) async {
-    final session = _session;
-    if (session == null || isDisposed) {
-      throw StateError('WebRTC session is inactive');
-    }
     final localTracks = tracks.toList();
-    final previous = session.signaling;
-    final done = Completer<void>();
-    session.signaling = done.future;
-    try {
-      await previous;
-      _check(session);
+    return _run((session) async {
       for (final track in localTracks) {
         if (track.isStopped) throw StateError('Media track has stopped');
       }
@@ -126,12 +177,7 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         _check(session);
         session.localTracks.add(track);
       }
-    } catch (error) {
-      failSession(session.generation);
-      rethrow;
-    } finally {
-      done.complete();
-    }
+    });
   }
 
   /// Serializes offers so renegotiation cannot race remote descriptions.
@@ -141,19 +187,10 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     Duration heartbeatInterval = const Duration(seconds: 30),
     VoidCallback? onHeartbeat,
   }) async {
-    final session = _session;
-    if (session == null || isDisposed) {
-      throw StateError('WebRTC session is inactive');
-    }
     if (onHeartbeat != null && heartbeatInterval <= Duration.zero) {
       throw ArgumentError.value(heartbeatInterval, 'heartbeatInterval');
     }
-    final previous = session.signaling;
-    final done = Completer<void>();
-    session.signaling = done.future;
-    try {
-      await previous;
-      _check(session);
+    return _run((session) async {
       session.heartbeat?.cancel();
       session.hasRemoteDescription = false;
       final peer = await _ensurePeer(session);
@@ -180,8 +217,24 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
         });
       }
       return convertDescription(local ?? answer);
+    });
+  }
+
+  // Native operations run in order; teardown waits for the current operation.
+  Future<T> _run<T>(Future<T> Function(_Session) action) async {
+    final session = _session;
+    if (session == null || isDisposed) {
+      throw StateError('WebRTC session is inactive');
+    }
+    final previous = session.pending;
+    final done = Completer<void>();
+    session.pending = done.future;
+    try {
+      await previous;
+      _check(session);
+      return await action(session);
     } catch (error) {
-      debugPrint('[WebRtcPlayer] Offer failed: $error');
+      debugPrint('[WebRtcPlayer] Operation failed: $error');
       failSession(session.generation);
       rethrow;
     } finally {
@@ -219,38 +272,30 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
   Future<void> startSession(int generation) async {
     final session = _Session(_createRenderer(), generation);
     _session = session;
+    _watchConnection(session);
     session.renderer.onResize = () => _updateReadiness(session);
     session.renderer.onFirstFrameRendered = () => _updateReadiness(session);
-    session.ready = session.renderer.initialize();
-    await session.ready;
-    if (!_current(session)) return;
-    _onStart?.call();
-    if (_current(session) && shouldPlay) _onPlay?.call();
+    await _run((session) async {
+      await session.renderer.initialize();
+      if (!_current(session)) return;
+      _onStart?.call();
+      if (_current(session) && shouldPlay) _onPlay?.call();
+    });
   }
 
   Future<void> setStream(MediaStream? stream) async {
-    final session = _session;
-    if (session == null || !_current(session)) return;
+    if (_session == null || isDisposed) return;
+    await _run((session) => _bindStream(session, stream));
+  }
+
+  Future<void> _bindStream(_Session session, MediaStream? stream) async {
     session.stream = stream;
     markLoading(session.generation);
-    // Serialize bindings and wait for them before disposing the texture.
-    session.binding = session.binding
-        .then((_) async {
-          await session.ready;
-          if (!_current(session)) return;
-          await session.renderer.setSrcObject(
-            stream: stream,
-            trackId: stream?.getVideoTracks().firstOrNull?.id,
-          );
-          if (_current(session) && identical(session.stream, stream)) {
-            _updateReadiness(session);
-          }
-        })
-        .catchError((Object error) {
-          debugPrint('[WebRtcPlayer] Binding stream failed: $error');
-          failSession(session.generation);
-        });
-    await session.binding;
+    await session.renderer.setSrcObject(
+      stream: stream,
+      trackId: stream?.getVideoTracks().firstOrNull?.id,
+    );
+    _updateReadiness(session);
   }
 
   void _updateReadiness(_Session session) {
@@ -259,32 +304,36 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     // binding, so setStream's loading state cannot undo audio readiness.
     final audioOnly =
         session.hasAudio && session.stream!.getVideoTracks().isEmpty;
-    if (audioOnly || videoSize != null) markReady(session.generation);
-  }
-
-  @override
-  Future<num?> readProgress() async {
-    final session = _session;
-    if (session == null) return null;
-    final peer = await session.peer;
-    if (peer == null || !_current(session)) return null;
-    final stats = await peer.getStats();
-    num? frames;
-    for (final report in stats) {
-      if (report.type != 'inbound-rtp') continue;
-      final values = report.values;
-      if (values['kind'] != 'video' && values['mediaType'] != 'video') continue;
-      final count = values['framesDecoded'] ?? values['framesReceived'];
-      if (count is num) frames = (frames ?? 0) + count;
+    if (audioOnly || videoSize != null) {
+      markReady(session.generation);
     }
-    return frames;
   }
 
   @override
-  void onPlaybackResumed() => _onPlay?.call();
+  bool get watchStartupReadiness => false;
 
   @override
-  void onPlaybackPaused() => _onPause?.call();
+  bool get watchPlaybackProgress => false;
+
+  @override
+  num? readProgress() => null;
+
+  @override
+  void onPlaybackResumed() {
+    final session = _session;
+    if (session != null &&
+        session.connectionState !=
+            RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+      _watchConnection(session);
+    }
+    _onPlay?.call();
+  }
+
+  @override
+  void onPlaybackPaused() {
+    _session?.connectionTimer?.cancel();
+    _onPause?.call();
+  }
 
   @override
   Future<void> releaseSession() {
@@ -292,8 +341,13 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
     _session = null;
     if (session == null) return Future<void>.value();
     session.heartbeat?.cancel();
+    session.connectionTimer?.cancel();
     final teardown = _release(session);
-    _onStop?.call();
+    try {
+      _onStop?.call();
+    } catch (error) {
+      debugPrint('[WebRtcPlayer] Stop callback failed: $error');
+    }
     return teardown;
   }
 
@@ -306,18 +360,41 @@ abstract class WebRtcPlayer<C> extends LivePlayer {
       }
     }
 
-    await cleanup(() async {
-      final peer = await session.peer;
-      if (peer != null) {
-        await cleanup(peer.close);
-        await cleanup(peer.dispose);
-      }
-    });
-    await cleanup(() => session.ready);
-    await cleanup(() => session.binding);
-    await cleanup(session.renderer.dispose);
-    // Remote streams are owned by the peer connection. Closing it removes
-    // their native registrations, so disposing them separately can fail.
+    session.renderer.onResize = null;
+    session.renderer.onFirstFrameRendered = null;
+    // Independent resource lanes: a stuck peer must not prevent renderer cleanup.
+    // Do not dispose a renderer while initialization/binding can still mutate it.
+    // After the deadline, these old-generation tasks remain responsible for
+    // their resources and finish cleanup if the native operation returns later.
+    final cleanupTasks = Future.wait([
+      cleanup(() async {
+        final peer = await session.peer;
+        if (peer != null) {
+          await cleanup(peer.close);
+          await cleanup(peer.dispose);
+        }
+      }),
+      cleanup(() async {
+        await cleanup(() async => await session.pending);
+        await cleanup(session.renderer.dispose);
+        final stream = await session.remoteStream;
+        if (stream != null) {
+          // These tracks belong to the peer. Empty our container before
+          // disposal so platform cleanup cannot stop/detach borrowed tracks.
+          for (final track in stream.getTracks()) {
+            await stream.removeTrack(track);
+          }
+          await cleanup(stream.dispose);
+        }
+      }),
+    ]);
+    try {
+      await cleanupTasks.timeout(teardownTimeout);
+    } on TimeoutException {
+      debugPrint(
+        '[WebRtcPlayer] Cleanup timed out; retaining late cleanup for retired session',
+      );
+    }
   }
 }
 
@@ -325,9 +402,9 @@ class _Session {
   _Session(this.renderer, this.generation);
   final int generation;
   final RTCVideoRenderer renderer;
-  Future<void> ready = Future<void>.value();
-  Future<void> binding = Future<void>.value();
-  Future<void> signaling = Future<void>.value();
+  Future<void>? pending;
+  Future<MediaStream>? remoteStream;
+  final remoteTrackIds = <String?>{};
   Future<RTCPeerConnection>? peer;
   final candidates = <RTCIceCandidate>[];
   final localTracks = <MediaTrack>{};
@@ -335,4 +412,7 @@ class _Session {
   bool hasRemoteDescription = false;
   bool hasAudio = false;
   Timer? heartbeat;
+  Timer? connectionTimer;
+  RTCPeerConnectionState connectionState =
+      RTCPeerConnectionState.RTCPeerConnectionStateNew;
 }

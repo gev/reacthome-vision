@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vision/widgets/media/live_player.dart';
-import 'package:vision/widgets/media/player_pool.dart';
+import 'package:vision/media/live_player.dart';
+import 'package:vision/media/webrtc/player_pool.dart';
 
 class FakeLivePlayer extends LivePlayer {
   FakeLivePlayer({super.onIdle});

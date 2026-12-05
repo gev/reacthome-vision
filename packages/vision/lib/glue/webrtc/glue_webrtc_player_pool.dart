@@ -1,16 +1,20 @@
+import 'package:glue/ir.dart';
 import 'package:vision/glue/webrtc/glue_webrtc_player.dart';
-import 'package:vision/widgets/media/player_pool.dart';
+import 'package:vision/media/webrtc/player_pool.dart';
+import 'package:vision/media/webrtc/webrtc_player.dart';
 
-/// Shared signaling sessions, evicted after their idle grace period.
-final PlayerPool<String, GlueWebRtcPlayer> webRtcPlayerPool = _createPool();
+final webRtcPlayerPool = PlayerPool<String, WebRtcPlayer<Ir>>(
+  createPlayer: createWebRtcSimplePlayer,
+);
 
-PlayerPool<String, GlueWebRtcPlayer> _createPool() {
-  late final PlayerPool<String, GlueWebRtcPlayer> pool;
-  pool = PlayerPool(
-    createPlayer: (session) => GlueWebRtcPlayer(
+GlueWebRtcSimplePlayer createWebRtcSimplePlayer(String session) =>
+    GlueWebRtcSimplePlayer(
       session,
-      onIdle: () => pool.evictIfUnleased(session),
-    ),
-  );
-  return pool;
-}
+      onIdle: () => webRtcPlayerPool.evictIfUnleased(session),
+    );
+
+GlueWebRtcLivePlayer createWebRtcLivePlayer(String session) =>
+    GlueWebRtcLivePlayer(
+      session,
+      onIdle: () => webRtcPlayerPool.evictIfUnleased(session),
+    );
