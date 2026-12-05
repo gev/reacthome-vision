@@ -3,9 +3,13 @@ import 'package:vision/media/media_player.dart';
 
 /// Renders video from an independently controlled [MediaPlayer].
 class VideoPlayer extends StatelessWidget {
-  const VideoPlayer({super.key, required this.player, this.fit = BoxFit.contain});
+  const VideoPlayer({
+    super.key,
+    required this.player,
+    this.fit = BoxFit.contain,
+  });
 
-  final MediaPlayer<dynamic> player;
+  final MediaPlayer player;
   final BoxFit fit;
 
   @override
