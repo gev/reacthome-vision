@@ -8,10 +8,12 @@ Eval<Ir> Function(Ir props) mediaProviderImpl(
   MediaProvider Function(String src) createProvider,
 ) =>
     (Ir props) {
-      final src = WidgetProperties(props).getString('src');
+      final src = _source(WidgetProperties(props).get('src'));
       if (src == null) {
         return throwError(
-          wrongArgumentType(['Property `src` required for media provider']),
+          wrongArgumentType([
+            'Property `src` should be a `String`, `Symbol` or `DottedSymbol`',
+          ]),
         );
       }
       return Eval.pure(IrNativeValue(Value(createProvider(src))));
@@ -24,10 +26,12 @@ final Ir mediaNetwork = IrNativeFunc(
 
 final Ir mediaAsset = IrNativeFunc((Ir ir) {
   final props = WidgetProperties(ir);
-  final src = props.getString('src');
+  final src = _source(props.get('src'));
   if (src == null) {
     return throwError(
-      wrongArgumentType(['Property `src` required for media asset']),
+      wrongArgumentType([
+        'Property `src` should be a `String`, `Symbol` or `DottedSymbol`',
+      ]),
     );
   }
   return Eval.pure(
@@ -36,3 +40,10 @@ final Ir mediaAsset = IrNativeFunc((Ir ir) {
     ),
   );
 });
+
+String? _source(Ir? value) => switch (value) {
+  IrString(:final value) ||
+  IrSymbol(:final value) ||
+  IrDottedSymbol(:final value) => value,
+  _ => null,
+};
