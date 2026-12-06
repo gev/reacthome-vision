@@ -1,0 +1,30 @@
+import 'package:flutter/widgets.dart';
+import 'package:glue/context.dart';
+import 'package:glue/eval.dart';
+import 'package:glue/ir.dart';
+import 'package:vision/glue/app.dart';
+import 'package:vision/glue/lib/navigation/find_navigator.dart';
+import 'package:vision/navigation/multi_navigator_tracker.dart';
+
+Ir currentRoute(bool rootNavigator) => IrNativeFunc((Ir ir) {
+  return getRuntime().bind((runtime) {
+    final context = getFromContext<BuildContext>(runtime.context);
+    return evalRoute(ir).bind((entry) {
+      final navigator = findNavigator(
+        context,
+        rootNavigator,
+        entry.targetNavigator,
+      );
+      if (navigator == null) {
+        return Eval.pure(IrBool(false));
+      }
+
+      final isCurrent = MultiNavigatorTracker.currentRouteMatchesNameAndParams(
+        navigator,
+        entry.route,
+        entry.args,
+      );
+      return Eval.pure(IrBool(isCurrent));
+    });
+  });
+});

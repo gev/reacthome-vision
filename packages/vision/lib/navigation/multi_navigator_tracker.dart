@@ -55,4 +55,61 @@ class MultiNavigatorTracker extends NavigatorObserver {
     }
     return null;
   }
+
+  /// Finds active routes with [name] whose arguments contain [params].
+  /// Nested objects are matched recursively; every matching route is returned
+  /// in navigator history order.
+  static List<Route> findRoutesByNameAndParams(
+    NavigatorState navigator,
+    String name,
+    IrObject? params,
+  ) {
+    final history = _histories[navigator];
+    if (history == null) return [];
+
+    return history
+        .where(
+          (route) =>
+              route.isActive &&
+              route.settings.name == name &&
+              _matchesParams(route.settings.arguments, params),
+        )
+        .toList();
+  }
+
+  static bool currentRouteMatchesNameAndParams(
+    NavigatorState navigator,
+    String name,
+    IrObject? params,
+  ) {
+    final history = _histories[navigator];
+    if (history == null || history.isEmpty) return false;
+
+    final route = history.last;
+    return route.settings.name == name &&
+        _matchesParams(route.settings.arguments, params);
+  }
+
+  static bool _matchesParams(Object? actual, IrObject? params) {
+    if (params == null) return true;
+
+    if (params.properties.isEmpty) return true;
+    if (actual is! IrObject) return false;
+
+    return params.properties.entries.every((entry) {
+      return actual.properties.containsKey(entry.key) &&
+          _matchesParamValue(actual.properties[entry.key], entry.value);
+    });
+  }
+
+  static bool _matchesParamValue(Object? actual, Ir expected) {
+    if (expected is IrObject) {
+      if (actual is! IrObject) return false;
+      return expected.properties.entries.every((entry) {
+        return actual.properties.containsKey(entry.key) &&
+            _matchesParamValue(actual.properties[entry.key], entry.value);
+      });
+    }
+    return actual == expected;
+  }
 }
