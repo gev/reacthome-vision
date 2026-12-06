@@ -1,10 +1,9 @@
 import 'package:glue/ir.dart';
 import 'package:vision/media/media_player.dart';
-import 'package:vision/media/media_provider.dart';
 
 class GlueMediaPlayer extends FvpMediaPlayer<Ir> {
-  GlueMediaPlayer(MediaProvider provider)
-    : super(provider: provider, initialValue: IrVoid());
+  GlueMediaPlayer({required super.provider, super.loop})
+    : super(initialValue: IrVoid());
 
   @override
   Ir mapState(MediaPlayerState state) {

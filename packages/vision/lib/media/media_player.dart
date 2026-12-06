@@ -69,10 +69,12 @@ abstract class FvpMediaPlayer<T> extends MediaPlayer<T> {
   FvpMediaPlayer({
     required T initialValue,
     MediaProvider? provider,
+    bool loop = false,
     fvp.Player Function()? createPlayer,
   }) : _player = (createPlayer ?? fvp.Player.new)(),
        _currentState = const MediaPlayerState(),
        super(initialValue) {
+    _player.loop = loop ? -1 : 0;
     _subscriptions.add(
       _player.onStateChanged.listen((event) {
         final status = switch (event.newValue) {

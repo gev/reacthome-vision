@@ -13,13 +13,17 @@ final Ir mediaStop = IrNativeFunc(_playerAction((player) => player.stop()));
 final Ir mediaVideoPlayer = IrNativeFunc(_videoPlayer);
 
 Eval<Ir> _createPlayer(Ir ir) {
-  final provider = WidgetProperties(ir).getValue<MediaProvider>('media');
+  final properties = WidgetProperties(ir);
+  final provider = properties.getValue<MediaProvider>('media');
   if (provider == null) {
     return throwError(
       wrongArgumentType(['Property `media` required for media player']),
     );
   }
-  return Eval.pure(IrNativeValue(Value(GlueMediaPlayer(provider))));
+  final loop = properties.getBool('loop') ?? false;
+  return Eval.pure(
+    IrNativeValue(Value(GlueMediaPlayer(provider: provider, loop: loop))),
+  );
 }
 
 Eval<Ir> Function(Ir) _playerAction(void Function(GlueMediaPlayer) action) =>
