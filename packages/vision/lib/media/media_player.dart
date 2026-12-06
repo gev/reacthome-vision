@@ -59,6 +59,7 @@ abstract class MediaPlayer<T> extends ValueNotifier<T> {
   MediaPlayerState get currentState;
   Future<void> open(MediaProvider provider);
   Future<void> play();
+  void setLoop(bool loop);
   void setVolume(double volume);
   void pause();
   void stop();
@@ -166,6 +167,12 @@ abstract class FvpMediaPlayer<T> extends MediaPlayer<T> {
     if (_disposed || _currentState.status == MediaPlaybackStatus.error) return;
     _player.state = fvp.PlaybackState.playing;
     _set(_currentState.copyWith(status: MediaPlaybackStatus.playing));
+  }
+
+  @override
+  void setLoop(bool loop) {
+    if (_disposed) return;
+    _player.loop = loop ? -1 : 0;
   }
 
   @override

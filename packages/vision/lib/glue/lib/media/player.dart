@@ -10,6 +10,7 @@ final Ir mediaPlayer = IrNativeFunc(_createPlayer);
 final Ir mediaPlay = IrNativeFunc(_playerAction((player) => player.play()));
 final Ir mediaPause = IrNativeFunc(_playerAction((player) => player.pause()));
 final Ir mediaStop = IrNativeFunc(_playerAction((player) => player.stop()));
+final Ir mediaLoop = IrNativeFunc(_setPlayerLoop);
 final Ir mediaVolume = IrNativeFunc(_setPlayerVolume);
 final Ir mediaVideoPlayer = IrNativeFunc(_videoPlayer);
 
@@ -45,6 +46,20 @@ Eval<Ir> _setPlayerVolume(Ir ir) {
     return throwError(wrongArgumentType(['Volume must be between 0 and 1']));
   }
   player.setVolume(volume);
+  return Eval.pure(IrVoid());
+}
+
+Eval<Ir> _setPlayerLoop(Ir ir) {
+  final properties = WidgetProperties(ir);
+  final player = properties.getValue<GlueMediaPlayer>('player');
+  if (player == null) {
+    return throwError(wrongArgumentType(['Property `player` required']));
+  }
+  final loop = properties.getBool('loop');
+  if (loop == null) {
+    return throwError(wrongArgumentType(['Property `loop` must be a boolean']));
+  }
+  player.setLoop(loop);
   return Eval.pure(IrVoid());
 }
 
