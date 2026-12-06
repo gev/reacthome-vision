@@ -1,6 +1,7 @@
 import 'package:glue/error.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
+import 'package:glue_flutter_ui/utils/widget_properties.dart';
 import 'package:vision/glue/media/glue_media_player.dart';
 import 'package:vision/media/media_provider.dart';
 import 'package:vision/widgets/media/video_player.dart';
@@ -12,10 +13,10 @@ final Ir mediaStop = IrNativeFunc(_playerAction((player) => player.stop()));
 final Ir mediaVideoPlayer = IrNativeFunc(_videoPlayer);
 
 Eval<Ir> _createPlayer(Ir ir) {
-  final provider = to<MediaProvider>(ir);
+  final provider = WidgetProperties(ir).getValue<MediaProvider>('media');
   if (provider == null) {
     return throwError(
-      wrongArgumentType(['MediaProvider required for media player']),
+      wrongArgumentType(['Property `media` required for media player']),
     );
   }
   return Eval.pure(IrNativeValue(Value(GlueMediaPlayer(provider))));
