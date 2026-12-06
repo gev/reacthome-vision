@@ -13,5 +13,6 @@ ModuleInfo mediaModule({required Ir media}) =>
       ('media-play', mediaPlay),
       ('media-pause', mediaPause),
       ('media-stop', mediaStop),
+      ('media-volume', mediaVolume),
       ('media-video-player', mediaVideoPlayer),
     ]);

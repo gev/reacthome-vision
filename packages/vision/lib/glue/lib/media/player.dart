@@ -10,6 +10,7 @@ final Ir mediaPlayer = IrNativeFunc(_createPlayer);
 final Ir mediaPlay = IrNativeFunc(_playerAction((player) => player.play()));
 final Ir mediaPause = IrNativeFunc(_playerAction((player) => player.pause()));
 final Ir mediaStop = IrNativeFunc(_playerAction((player) => player.stop()));
+final Ir mediaVolume = IrNativeFunc(_setPlayerVolume);
 final Ir mediaVideoPlayer = IrNativeFunc(_videoPlayer);
 
 Eval<Ir> _createPlayer(Ir ir) {
@@ -21,10 +22,34 @@ Eval<Ir> _createPlayer(Ir ir) {
     );
   }
   final loop = properties.getBool('loop') ?? false;
+  final volumeValue = properties.get('volume');
+  final volume = volumeValue == null ? 1.0 : properties.getDouble('volume');
+  if (volume == null || !_isValidVolume(volume)) {
+    return throwError(wrongArgumentType(['Volume must be between 0 and 1']));
+  }
   return Eval.pure(
-    IrNativeValue(Value(GlueMediaPlayer(provider: provider, loop: loop))),
+    IrNativeValue(
+      Value(GlueMediaPlayer(provider: provider, loop: loop, volume: volume)),
+    ),
   );
 }
+
+Eval<Ir> _setPlayerVolume(Ir ir) {
+  final properties = WidgetProperties(ir);
+  final player = properties.getValue<GlueMediaPlayer>('player');
+  if (player == null) {
+    return throwError(wrongArgumentType(['Property `player` required']));
+  }
+  final volume = properties.getDouble('volume');
+  if (volume == null || !_isValidVolume(volume)) {
+    return throwError(wrongArgumentType(['Volume must be between 0 and 1']));
+  }
+  player.setVolume(volume);
+  return Eval.pure(IrVoid());
+}
+
+bool _isValidVolume(double volume) =>
+    volume.isFinite && volume >= 0 && volume <= 1;
 
 Eval<Ir> Function(Ir) _playerAction(void Function(GlueMediaPlayer) action) =>
     (Ir ir) {

@@ -59,6 +59,7 @@ abstract class MediaPlayer<T> extends ValueNotifier<T> {
   MediaPlayerState get currentState;
   Future<void> open(MediaProvider provider);
   Future<void> play();
+  void setVolume(double volume);
   void pause();
   void stop();
   Future<void> disposePlayer();
@@ -70,11 +71,13 @@ abstract class FvpMediaPlayer<T> extends MediaPlayer<T> {
     required T initialValue,
     MediaProvider? provider,
     bool loop = false,
+    double volume = 1.0,
     fvp.Player Function()? createPlayer,
   }) : _player = (createPlayer ?? fvp.Player.new)(),
        _currentState = const MediaPlayerState(),
        super(initialValue) {
     _player.loop = loop ? -1 : 0;
+    setVolume(volume);
     _subscriptions.add(
       _player.onStateChanged.listen((event) {
         final status = switch (event.newValue) {
@@ -163,6 +166,15 @@ abstract class FvpMediaPlayer<T> extends MediaPlayer<T> {
     if (_disposed || _currentState.status == MediaPlaybackStatus.error) return;
     _player.state = fvp.PlaybackState.playing;
     _set(_currentState.copyWith(status: MediaPlaybackStatus.playing));
+  }
+
+  @override
+  void setVolume(double volume) {
+    if (!volume.isFinite || volume < 0 || volume > 1) {
+      throw ArgumentError.value(volume, 'volume', 'must be between 0 and 1');
+    }
+    if (_disposed) return;
+    _player.volume = volume;
   }
 
   @override
