@@ -87,12 +87,23 @@ abstract class FvpMediaPlayer<T> extends MediaPlayer<T> {
           fvp.PlaybackState.stopped => MediaPlaybackStatus.stopped,
           _ => _currentState.status,
         };
-        _set(_currentState.copyWith(status: status));
+        _set(
+          _currentState.copyWith(
+            status: status,
+            clearError: status == MediaPlaybackStatus.playing,
+          ),
+        );
       }),
     );
     _subscriptions.add(
       _player.onEvent.listen((event) {
-        if (event.error != 0) {
+        // For this category, `error` is a buffering progress value [0, 100].
+        final audioIsPlaying =
+            event.category == 'thread.audio' &&
+            _currentState.status == MediaPlaybackStatus.playing;
+        if (event.error != 0 &&
+            event.category != 'reader.buffering' &&
+            !audioIsPlaying) {
           _set(
             _currentState.copyWith(
               status: MediaPlaybackStatus.error,
@@ -164,9 +175,14 @@ abstract class FvpMediaPlayer<T> extends MediaPlayer<T> {
   @override
   Future<void> play() async {
     await _opening;
-    if (_disposed || _currentState.status == MediaPlaybackStatus.error) return;
+    if (_disposed) return;
     _player.state = fvp.PlaybackState.playing;
-    _set(_currentState.copyWith(status: MediaPlaybackStatus.playing));
+    _set(
+      _currentState.copyWith(
+        status: MediaPlaybackStatus.playing,
+        clearError: true,
+      ),
+    );
   }
 
   @override
