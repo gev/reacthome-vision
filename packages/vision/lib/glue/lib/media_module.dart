@@ -2,6 +2,7 @@ import 'package:glue/ir.dart';
 import 'package:glue/module.dart';
 import 'package:vision/glue/lib/media/player.dart';
 import 'package:vision/glue/lib/media/provider.dart';
+import 'package:vision/glue/lib/media/status.dart';
 
 ModuleInfo mediaModule({required Ir media}) =>
     nativeModule('ffi.vision.media', [
@@ -9,6 +10,7 @@ ModuleInfo mediaModule({required Ir media}) =>
       ('media-network', mediaNetwork),
       ('media-asset', mediaAsset),
       ('load-media', media),
+      ('media-status', mediaStatus),
       ('media-player', mediaPlayer),
       ('media-play', mediaPlay),
       ('media-pause', mediaPause),

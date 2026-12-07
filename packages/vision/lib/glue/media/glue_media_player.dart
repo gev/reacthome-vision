@@ -9,7 +9,7 @@ class GlueMediaPlayer extends FvpMediaPlayer<Ir> {
   Ir mapState(MediaPlayerState state) {
     final size = state.videoSize;
     return IrObject({
-      'status': toIr(state.status.name),
+      'status': IrNativeValue(Value(state.status)),
       'has-audio': toIr(state.hasAudio),
       'has-video': toIr(state.hasVideo),
       'video-size': size == null
