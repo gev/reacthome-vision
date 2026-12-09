@@ -1,0 +1,17 @@
+[Unit]
+Description=ReactHome Flow
+Wants=pipewire-pulse.socket
+After=pipewire-pulse.socket
+
+[Service]
+Type=simple
+WorkingDirectory=/home/pi/reacthome-flow
+Environment=FLUTTER_DRM_DEVICE=/dev/dri/display
+ExecStartPre=/usr/bin/udevadm wait --timeout=60 /dev/dri/display
+TimeoutStartSec=75
+ExecStart=/home/pi/reacthome-flow/flow -s 1.333 -v -b .
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=default.target
