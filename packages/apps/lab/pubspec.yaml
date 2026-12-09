@@ -1,6 +1,6 @@
 name: lab
 description: "Reacthome Lab"
-version: 0.0.1
+version: 1.0.0
 publish_to: none
 resolution: workspace
 
@@ -10,8 +10,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
-  vision:
 
   material_ui: any
   
