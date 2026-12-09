@@ -23,7 +23,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _loop() {
-    _splashTimer = Timer(const Duration(seconds: 1), () {
+    _splashTimer = Timer(const Duration(milliseconds: 100), () {
       if (mounted) {
         try {
           Navigator.of(context).pushReplacementNamed(widget._route);
