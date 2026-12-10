@@ -234,7 +234,7 @@ packages:
     description:
       path: "dart/glue"
       ref: HEAD
-      resolved-ref: a9d1c382633bb2f587ea9b851c00200316ff1ce1
+      resolved-ref: "169413d5536a35b6abc7d98a930eaff24d16c323"
       url: "https://github.com/gev/glue.git"
     source: git
     version: "0.1.0"
@@ -243,7 +243,7 @@ packages:
     description:
       path: "flutter/glue_flutter_material_ui"
       ref: HEAD
-      resolved-ref: a9d1c382633bb2f587ea9b851c00200316ff1ce1
+      resolved-ref: "169413d5536a35b6abc7d98a930eaff24d16c323"
       url: "https://github.com/gev/glue.git"
     source: git
     version: "0.1.0"
@@ -252,7 +252,7 @@ packages:
     description:
       path: "flutter/glue_flutter_ui"
       ref: HEAD
-      resolved-ref: a9d1c382633bb2f587ea9b851c00200316ff1ce1
+      resolved-ref: "169413d5536a35b6abc7d98a930eaff24d16c323"
       url: "https://github.com/gev/glue.git"
     source: git
     version: "0.1.0"
@@ -268,10 +268,10 @@ packages:
     dependency: transitive
     description:
       name: html
-      sha256: "43b67b8f43321ab066817dfac5619596c98bb1b61624e77203bb4351785f9699"
+      sha256: "14b94413ed6af755e3df5780fb148bb3280e2062fbe68864a9b7ca5f88bc89c8"
       url: "https://pub.dev"
     source: hosted
-    version: "0.15.7"
+    version: "0.15.8"
   http:
     dependency: transitive
     description:
