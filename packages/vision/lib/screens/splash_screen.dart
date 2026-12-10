@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:vision/glue/runtime/reactive_runtime.dart';
+import 'package:vision/glue/runtime/scope.dart';
 import 'package:vision/widgets/logo.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -14,29 +16,58 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  Timer? _splashTimer;
+  ReactiveRuntime? _runtime;
+  Timer? _timer;
+  bool _delayElapsed = false;
+  bool _retryQueued = false;
+  bool _navigated = false;
 
   @override
   void initState() {
     super.initState();
-    _loop();
-  }
-
-  void _loop() {
-    _splashTimer = Timer(const Duration(seconds: 1), () {
-      if (mounted) {
-        try {
-          Navigator.of(context).pushReplacementNamed(widget._route);
-        } catch (_) {
-          _loop();
-        }
-      }
+    _timer = Timer(const Duration(seconds: 1), () {
+      _delayElapsed = true;
+      _attemptNavigation();
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final runtime = Scope.of(context).reactiveRuntime;
+    if (identical(runtime, _runtime)) return;
+    _runtime?.removeListener(_queueRetry);
+    _runtime = runtime;
+    runtime.addListener(_queueRetry);
+    _queueRetry();
+  }
+
+  void _queueRetry() {
+    if (!_delayElapsed || _retryQueued || _navigated) return;
+    _retryQueued = true;
+    final binding = WidgetsBinding.instance;
+    binding.addPostFrameCallback((_) {
+      _retryQueued = false;
+      _attemptNavigation();
+    });
+    binding.ensureVisualUpdate();
+  }
+
+  void _attemptNavigation() {
+    if (!mounted || _navigated) return;
+    _timer?.cancel();
+    try {
+      Navigator.of(context).pushReplacementNamed(widget._route);
+      _navigated = true;
+    } catch (_) {
+      _timer = Timer(const Duration(seconds: 1), _queueRetry);
+    }
+  }
+
+  @override
   void dispose() {
-    _splashTimer?.cancel();
+    _timer?.cancel();
+    _runtime?.removeListener(_queueRetry);
     super.dispose();
   }
 
