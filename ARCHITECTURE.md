@@ -25,7 +25,7 @@ Crucially, **both sides can call functions on the other**. The server can remote
 └────────────────────────────┬─────────────────────────────────────────────┘
                              │
                              │  WebSocket — Glue text in both directions
-                             │  (get 'id) / (put 'id body)
+                             │  (subscribe 'id current-version) / (publish "id" updated-version body)
                              │
 ┌────────────────────────────▼─────────────────────────────────────────────┐
 │                              CLIENT                                      │
@@ -56,7 +56,7 @@ Both sides **expose capabilities** as functions in their Glue environments, and 
 | Direction | What it enables |
 |---|---|
 | Client → Server | `(get 'id)` — request resources, submit actions, query domain data |
-| Server → Client | `(put 'id body)` — push resources, trigger navigation, update state |
+| Server → Client | `(publish "id" version body)` — push resources, trigger navigation, update state |
 
 Neither side is purely passive. The server can drive the client at any time — navigate, update state, invoke any function the client has registered in its Glue environment.
 
@@ -101,7 +101,7 @@ Screens are composed from smaller fragments using `lookup` + `listen`. `lookup` 
 
 1. **In-memory store** → return existing `StateNotifier` immediately
 2. **Persistent cache** → evaluate the cached Glue source, populate the store, return notifier
-3. **Not found** → register a placeholder `StateNotifier`, send `(get 'id)` to the server; when `(put 'id body)` arrives the client persists to cache, evaluates, and updates the notifier → all `listen` subscribers re-render automatically
+3. **Not found** → register a placeholder `StateNotifier`, send `(get 'id)` to the server; when `(publish "id" version body)` arrives the client persists to cache, evaluates, and updates the notifier → all `listen` subscribers re-render automatically
 
 ```clojure
 (def header-widget     (lookup 'header-widget))
@@ -148,13 +148,13 @@ Messages in both directions are Glue expressions sent as plain text over the Web
 
 ### Server → Client
 ```clojure
-(put 'user-profile (:name "Alice" :age 30 :plan "pro"))
-(put 'home-screen  (listen user-profile (lambda (user) (column ...))))
+(publish "user-profile" 1 (:name "Alice" :age 30 :plan "pro"))
+(publish "home-screen" 1  (listen user-profile (lambda (user) (column ...))))
 (navigate 'cart-screen)         ;; invoke client function directly
 (show-dialog :title "New order" :body "...")
 ```
 
-The server can send both resource deliveries (`put`) and direct client function invocations in the same channel.
+The server can send both resource deliveries (`publish`) and direct client function invocations in the same channel.
 
 ---
 
@@ -187,7 +187,7 @@ With `post`, the client requires only a handful of closed functions:
 |----------|---------|
 | `get` | Request a resource by ID |
 | `post` | Send an expression to server for remote evaluation |
-| `put` | Update local state (server-initiated) |
+| `publish` | Deliver a server revision to PubSub subscribers |
 | `navigate` | Navigate to a screen |
 | `show-dialog` | Show platform dialog |
 | `listen` | Subscribe to state changes |
@@ -200,7 +200,7 @@ All server-side domain logic is invoked via `post` — no wrappers needed.
 | | `get` | `post` |
 |---|---|---|
 | Purpose | Request a resource by ID | Send an arbitrary expression for evaluation |
-| Server response | `put` with resource body | Evaluates expression, may return `put` or result |
+| Server response | `publish` with resource body | Evaluates expression, may return `publish` or result |
 | Use case | Fetch state, screens, fragments | Invoke actions, run domain logic |
 
 ### Security Considerations
@@ -309,7 +309,7 @@ The client needs a resource by ID. Checks in-memory store first.
 The server receives the `get` expression, evaluates it in its domain environment, and produces a Glue result — a state value, a screen expression, or a mix.
 
 ### 3. Deliver
-The server sends `(put 'id body)` back to the client. `body` is the complete Glue source for the resource.
+The server sends `(publish "id" version body)` back to the client. `body` is the complete Glue source for the resource.
 
 ### 4. Cache & Render (Client)
 1. Client **persists** the Glue source text locally (keyed by ID) — survives restarts
@@ -318,7 +318,7 @@ The server sends `(put 'id body)` back to the client. `body` is the complete Glu
 4. `StateNotifier` fires → all `listen` subscriptions re-render automatically
 
 ### 5. Interact
-User interactions invoke Glue action expressions — some run locally (client environment), some dispatch to the server. Server may respond with updated `put` messages **and** direct client invocations (e.g., `(navigate 'order-details :id "order-123")` after a successful submit).
+User interactions invoke Glue action expressions — some run locally (client environment), some dispatch to the server. Server may respond with updated `publish` messages **and** direct client invocations (e.g., `(navigate 'order-details :id "order-123")` after a successful submit).
 
 ---
 
@@ -329,7 +329,7 @@ The server is not limited to responding to requests. At any time it can push Glu
 ```clojure
 (navigate 'order-details :id "order-123")
 (show-dialog :title "New message" :body "...")
-(put 'cart (:items () :total 0))    ;; clear cart state
+(publish "cart" 1 (:items () :total 0))    ;; clear cart state
 ```
 
 The client's Glue Controller evaluates these in the client environment — navigation happens, dialogs appear, state updates fire. This enables **full server-driven application flow**, not just server-driven content.
@@ -342,7 +342,7 @@ The client's Glue Controller evaluates these in the client environment — navig
 |---|---|---|
 | **Input** | Glue text from server via WebSocket | Glue text from client via WebSocket |
 | **What it does** | Parse → persist → eval in Flutter env → update state store | Parse → eval in server domain env → serialize result |
-| **Output** | Live widgets via `StateNotifier` + `listen` | Glue text (`put` / function calls) |
+| **Output** | Live widgets via `StateNotifier` + `listen` | Glue text (`publish` / function calls) |
 | **Environment** | Flutter UI modules, `listen`, `read`, `lookup`, navigation, state store | Domain modules: repositories, services, business logic |
 
 ---
@@ -374,7 +374,7 @@ Once connected, the server pushes fresh resources and can initiate application f
 
 - **No custom message schemas** — both sides speak the same language
 - **Executable behaviour travels over the wire** — not just data, but reactive expressions, lambdas, and composition
-- **Symmetric** — same mechanism for both directions, `get` and `put`
+- **Symmetric** — same mechanism for both directions, `get` and `publish`
 - **Extensible** — new capabilities require only registering new functions in the respective environment
 - **The client is fully generic** — zero application-specific code on the client
 
@@ -415,12 +415,12 @@ Stores are **first-class Glue values**. `lookup` and `put` take the store as the
     (cart-widget cart)))
 ```
 
-### Who defines the store for `put`?
+### Who receives a `publish`?
 
-- **Server-initiated puts** — the server declares the target store explicitly:
+- **Server publications** — PubSub forwards the revision to all client stores subscribed to the resource:
   ```clojure
-  (put remote  'cart (:items () :total 0))    ;; persistent remote
-  (put session 'current-user (:id "u1" ...))  ;; volatile session
+  (publish "cart" 1 (:items () :total 0))
+  (publish "current-user" 1 (:id "u1" ...))
   ```
 - **Local puts** — the client writes to local stores independently, no server involved:
   ```clojure
@@ -429,7 +429,7 @@ Stores are **first-class Glue values**. `lookup` and `put` take the store as the
 
 ### Who defines the store for `get`?
 
-The client sends `(get 'id)` without specifying a store — it just requests the resource by ID. The **server decides** which store to write to when it responds with `put`. This keeps the client free of policy decisions about remote resource persistence. The client only specifies stores for resources it manages locally.
+The client subscribes by resource ID and version with `(subscribe "id" version)`. The server responds with `(publish "id" version body)`. The client's subscriptions determine which stores receive the revision and whether those stores persist it.
 
 ### Typical store configuration
 
@@ -525,7 +525,7 @@ When a screen references resources from multiple servers, there are security imp
    - Manipulate state meant for other servers
 
 3. **Message Routing** - The client must validate that:
-   - Each `put` message comes from the server it claims
+   - Each `publish` message comes from the server it claims
    - Resource IDs are scoped to their originating server
    - Server-initiated calls are authorized
 
@@ -540,8 +540,8 @@ When a screen references resources from multiple servers, there are security imp
 (get 'auth-server 'user-profile)      ;; user-profile from auth-server
 (get 'billing-server 'user-profile)   ;; user-profile from billing-server
 
-;; Server-signed put
-(put 'auth-server 'user-profile (:name "Alice") :signature "...")
+;; Server-signed publish
+(publish 'auth-server 'user-profile 1 (:name "Alice") :signature "...")
 ```
 
 ### Alternative: Server Context
@@ -556,7 +556,7 @@ An alternative approach is to embed the server in the evaluation context rather 
 
 **How it works:**
 1. Client maintains evaluation context with current server
-2. When evaluating `put` from auth-server, context = auth-server
+2. When evaluating `publish` from auth-server, context = auth-server
 3. All `get`/`post` calls automatically use that server
 4. Context switches when evaluating code from different server
 

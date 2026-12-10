@@ -18,11 +18,11 @@ import 'package:vision/glue/lib/canvas_module.dart';
 import 'package:vision/glue/lib/media_module.dart';
 import 'package:vision/glue/lib/module_module.dart';
 import 'package:vision/glue/lib/navigation_module.dart';
+import 'package:vision/glue/lib/pub_sub_module.dart';
 import 'package:vision/glue/lib/rate_limit_module.dart';
 import 'package:vision/glue/lib/routes_module.dart';
 import 'package:vision/glue/lib/rpc_module.dart';
 import 'package:vision/glue/lib/rtsp_module.dart';
-import 'package:vision/glue/lib/store_module.dart';
 import 'package:vision/glue/lib/util_module.dart';
 import 'package:vision/glue/lib/weather_module.dart';
 import 'package:vision/glue/lib/webrtc_module.dart';
@@ -69,7 +69,7 @@ Env makeLiveEnv({
     webrtcModule,
     rtspModule,
     moduleModule(import: liveImport(subscriber, runtime)),
-    storeModule(subscriber),
+    pubSubModule(subscriber),
     rpcModule(sink),
     connectivityModule,
   ]);

@@ -1,11 +1,11 @@
-// /// Put operation for store
 import 'package:glue/error.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:vision/glue/pub_sub/glue_subscriber.dart';
 
-Ir put(GlueSubscriber subscriber) {
-  Eval<Ir> putImpl(List<Ir> args) {
+/// Publishes a server revision to the client PubSub subscriber.
+Ir publish(GlueSubscriber subscriber) {
+  Eval<Ir> publishImpl(List<Ir> args) {
     switch (args) {
       case [
         IrString(value: final key),
@@ -29,5 +29,5 @@ Ir put(GlueSubscriber subscriber) {
     }
   }
 
-  return IrSpecial(putImpl);
+  return IrSpecial(publishImpl);
 }

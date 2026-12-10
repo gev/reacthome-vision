@@ -66,7 +66,7 @@ class LiveController {
     final endpoint = _glueController.compileGlue(data);
     if (endpoint case IrList(:final elements)) {
       switch (elements.unlock) {
-        case [IrSymbol(value: 'put'), ...]:
+        case [IrSymbol(value: 'publish'), ...]:
           _glueController.evalGlue(endpoint, _reactiveRuntime.runtime);
         default:
           final code = apiEndpoint(endpoint);
