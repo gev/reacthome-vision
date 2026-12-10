@@ -2,6 +2,7 @@ import 'package:glue/env.dart';
 import 'package:glue/lib/bool.dart';
 import 'package:glue/lib/builtin.dart';
 import 'package:glue/lib/collections.dart';
+import 'package:glue/lib/data.dart';
 import 'package:glue/lib/io.dart';
 import 'package:glue/lib/list.dart';
 import 'package:glue/lib/math/arithmetic.dart';
@@ -41,6 +42,7 @@ Env makeLocalEnv({
   return envFromModules([
     builtinModule,
     boolModule,
+    dataModule,
     arithmeticModule,
     utilityModule,
     constModule,

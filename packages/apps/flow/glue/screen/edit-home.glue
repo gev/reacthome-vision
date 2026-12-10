@@ -54,7 +54,7 @@
             :child (text
                 :text (select-locale i18n-apply)
             )
-            :on-pressed (submit (concat home (:name name)))
+            :on-pressed (submit (merge (:name name) home))
         )
     )
 
