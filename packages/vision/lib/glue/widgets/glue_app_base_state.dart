@@ -4,12 +4,15 @@ import 'package:glue/ir.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/glue/app.dart';
 import 'package:vision/glue/extract.dart';
+import 'package:vision/glue/widgets/frame_evaluation.dart';
 import 'package:vision/glue/widgets/glue_navigator_base_state.dart';
 
 abstract class GlueAppBaseState<T extends StatefulWidget>
     extends GlueNavigatorBaseState<T> {
   App cachedApp = defaultApp;
   Ir? _lastEvaluatedExpression;
+  bool _hasApp = false;
+  late final _evaluation = FrameEvaluation(_evaluate);
 
   Ir get app;
 
@@ -23,25 +26,29 @@ abstract class GlueAppBaseState<T extends StatefulWidget>
     super.didChangeDependencies();
     if (!_initialized) {
       _initialized = true;
-      scope.reactiveRuntime.addListener(_run);
+      scope.reactiveRuntime.addListener(_invalidate);
     }
-    _run();
+    _invalidate();
   }
+
+  void _invalidate() => _requestEvaluation(force: true);
 
   @override
   void didUpdateWidget(T oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _runGuarded();
+    if (_lastEvaluatedExpression != app) _requestEvaluation();
   }
 
-  void _runGuarded() {
-    if (_lastEvaluatedExpression == app) {
-      return;
+  void _requestEvaluation({bool force = false}) {
+    if (_hasApp) {
+      _evaluation.request(force: force);
+    } else {
+      _evaluate(force);
     }
-    _run();
   }
 
-  void _run() {
+  void _evaluate(bool force) {
+    if (!force && _lastEvaluatedExpression == app) return;
     _lastEvaluatedExpression = app;
 
     final evaluation = eval(app);
@@ -63,6 +70,7 @@ abstract class GlueAppBaseState<T extends StatefulWidget>
           scope.log.error('$app \n App required');
         } else {
           setState(() {
+            _hasApp = true;
             cachedApp = newApp;
           });
         }
@@ -72,7 +80,8 @@ abstract class GlueAppBaseState<T extends StatefulWidget>
 
   @override
   void dispose() {
-    scope.reactiveRuntime.removeListener(_run);
+    _evaluation.cancel();
+    scope.reactiveRuntime.removeListener(_invalidate);
     super.dispose();
   }
 }

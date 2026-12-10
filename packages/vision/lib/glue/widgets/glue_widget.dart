@@ -5,6 +5,7 @@ import 'package:glue/ir.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/glue/extract.dart';
 import 'package:vision/glue/runtime/scope.dart';
+import 'package:vision/glue/widgets/frame_evaluation.dart';
 
 class GlueWidget extends StatefulWidget {
   final Ir expression;
@@ -23,6 +24,10 @@ class _GlueWidgetState extends State<GlueWidget> {
   Env? _lastEnv;
   Ir? _lastEvaluatedExpression;
 
+  late final _evaluation = FrameEvaluation(_evaluateFrame);
+
+  void _queueRuntimeUpdate() => _evaluation.request(force: true);
+
   late final Scope _scope;
   bool _initialized = false;
 
@@ -32,20 +37,23 @@ class _GlueWidgetState extends State<GlueWidget> {
     if (!_initialized) {
       _initialized = true;
       _scope = Scope.of(context);
-      _scope.reactiveRuntime.addListener(_run);
+      _scope.reactiveRuntime.addListener(_queueRuntimeUpdate);
+      _run();
+    } else {
+      _queueRuntimeUpdate();
     }
-    _run();
   }
 
   @override
   void didUpdateWidget(GlueWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _runGuarded();
+    _evaluation.request();
   }
 
-  void _runGuarded() {
+  void _evaluateFrame(bool force) {
     // Guard against duplicate executions
-    if (_lastEvaluatedExpression == widget.expression &&
+    if (!force &&
+        _lastEvaluatedExpression == widget.expression &&
         _lastEnv == widget.env) {
       return;
     }
@@ -95,7 +103,8 @@ class _GlueWidgetState extends State<GlueWidget> {
 
   @override
   void dispose() {
-    _scope.reactiveRuntime.removeListener(_run);
+    _evaluation.cancel();
+    _scope.reactiveRuntime.removeListener(_queueRuntimeUpdate);
     super.dispose();
   }
 }

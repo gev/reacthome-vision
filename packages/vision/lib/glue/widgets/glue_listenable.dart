@@ -5,6 +5,7 @@ import 'package:glue/ir.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/glue/extract.dart';
 import 'package:vision/glue/runtime/scope.dart';
+import 'package:vision/glue/widgets/frame_evaluation.dart';
 
 class GlueListenable extends StatefulWidget {
   final List<ValueNotifier> _notifiers;
@@ -29,6 +30,10 @@ class _GlueListenableState extends State<GlueListenable> {
   Ir? _lastEvaluatedLambda;
   List _lastEvaluatedValues = [];
 
+  late final _evaluation = FrameEvaluation(_evaluateFrame);
+
+  void _queueRuntimeUpdate() => _evaluation.request(force: true);
+
   late final Scope _scope;
   bool _initialized = false;
 
@@ -36,7 +41,7 @@ class _GlueListenableState extends State<GlueListenable> {
   void initState() {
     super.initState();
     for (final notifier in widget._notifiers) {
-      notifier.addListener(_runGuarded);
+      notifier.addListener(_queueValueUpdate);
     }
   }
 
@@ -46,9 +51,11 @@ class _GlueListenableState extends State<GlueListenable> {
     if (!_initialized) {
       _initialized = true;
       _scope = Scope.of(context);
-      _scope.reactiveRuntime.addListener(_run);
+      _scope.reactiveRuntime.addListener(_queueRuntimeUpdate);
+      _run();
+    } else {
+      _queueRuntimeUpdate();
     }
-    _run();
   }
 
   @override
@@ -58,19 +65,21 @@ class _GlueListenableState extends State<GlueListenable> {
     // Manage notifier subscription lifecycle
     if (oldWidget._notifiers != widget._notifiers) {
       for (final notifier in oldWidget._notifiers) {
-        notifier.removeListener(_runGuarded);
+        notifier.removeListener(_queueValueUpdate);
       }
       for (final notifier in widget._notifiers) {
-        notifier.addListener(_runGuarded);
+        notifier.addListener(_queueValueUpdate);
       }
     }
-    // Trigger re-evaluation
-    _runGuarded();
+    _evaluation.request(force: oldWidget._isList != widget._isList);
   }
 
-  void _runGuarded() {
+  void _queueValueUpdate() => _evaluation.request();
+
+  void _evaluateFrame(bool force) {
     // Guard against duplicate executions
-    if (_lastEvaluatedLambda == widget._lambda &&
+    if (!force &&
+        _lastEvaluatedLambda == widget._lambda &&
         listEquals(_lastEvaluatedValues, _values)) {
       return;
     }
@@ -128,9 +137,10 @@ class _GlueListenableState extends State<GlueListenable> {
 
   @override
   void dispose() {
-    _scope.reactiveRuntime.removeListener(_run);
+    _evaluation.cancel();
+    _scope.reactiveRuntime.removeListener(_queueRuntimeUpdate);
     for (final notifier in widget._notifiers) {
-      notifier.removeListener(_runGuarded);
+      notifier.removeListener(_queueValueUpdate);
     }
     super.dispose();
   }
