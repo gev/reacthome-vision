@@ -1,5 +1,24 @@
 # Reacthome Flow for Embedded Linux
 
+## udev rules
+
+Copy the DRI symlink rule so the display DRM device is available at
+`/dev/dri/display` regardless of whether the board uses the `vc4-drm` or
+`rockchip-drm` driver:
+
+```sh
+sudo install -D -m 0644 \
+  env/etc/udev/rules.d/99-dri-symlinks.rules \
+  /etc/udev/rules.d/99-dri-symlinks.rules
+```
+
+Reload the udev rules and trigger them for already-present devices:
+
+```sh
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=drm
+```
+
 ## User systemd service
 
 From the project root, copy the service unit into systemd's user unit directory:
