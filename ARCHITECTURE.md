@@ -33,7 +33,7 @@ Crucially, **both sides can call functions on the other**. The server can remote
 │                      [ Glue Client Controller ]                          │
 │                                                                          │
 │  Client Environment: navigation, UI actions, local state, store access   │
-│  + server proxy functions: get-resource, submit-action, query, ...       │
+│  + server proxy functions: subscribe, submit-action, query, ...          │
 │                                                                          │
 │   ┌─────────────────┐         ┌───────────────────────────────────────┐  │
 │   │  Persistent     │         │  Reactive In-Memory State Store       │  │
@@ -55,7 +55,7 @@ Both sides **expose capabilities** as functions in their Glue environments, and 
 
 | Direction | What it enables |
 |---|---|
-| Client → Server | `(get 'id)` — request resources, submit actions, query domain data |
+| Client → Server | `(subscribe "id" current-version)` — subscribe to resource revisions |
 | Server → Client | `(publish "id" version body)` — push resources, trigger navigation, update state |
 
 Neither side is purely passive. The server can drive the client at any time — navigate, update state, invoke any function the client has registered in its Glue environment.
@@ -101,7 +101,7 @@ Screens are composed from smaller fragments using `lookup` + `listen`. `lookup` 
 
 1. **In-memory store** → return existing `StateNotifier` immediately
 2. **Persistent cache** → evaluate the cached Glue source, populate the store, return notifier
-3. **Not found** → register a placeholder `StateNotifier`, send `(get 'id)` to the server; when `(publish "id" version body)` arrives the client persists to cache, evaluates, and updates the notifier → all `listen` subscribers re-render automatically
+3. **Not found** → register a placeholder `StateNotifier`, send `(subscribe "id" 0)` to the server; when `(publish "id" version body)` arrives the client persists to cache, evaluates, and updates the notifier → all `listen` subscribers re-render automatically
 
 ```clojure
 (def header-widget     (lookup 'header-widget))
@@ -142,9 +142,11 @@ Messages in both directions are Glue expressions sent as plain text over the Web
 
 ### Client → Server
 ```clojure
-(get 'home-screen)              ;; request a resource
-(get 'user-profile)             ;; request state data
+(subscribe "home-screen" 0)     ;; subscribe to a screen
+(subscribe "user-profile" 0)    ;; subscribe to state data
 ```
+
+The version argument is the latest revision the client has, or `0` when none is cached. The server publishes a newer revision when available and continues publishing updates for the subscription.
 
 ### Server → Client
 ```clojure
@@ -185,7 +187,7 @@ With `post`, the client requires only a handful of closed functions:
 
 | Function | Purpose |
 |----------|---------|
-| `get` | Request a resource by ID |
+| `subscribe` | Ask the server for resource updates by ID and current version |
 | `post` | Send an expression to server for remote evaluation |
 | `publish` | Deliver a server revision to PubSub subscribers |
 | `navigate` | Navigate to a screen |
@@ -195,13 +197,13 @@ With `post`, the client requires only a handful of closed functions:
 
 All server-side domain logic is invoked via `post` — no wrappers needed.
 
-### `post` vs `get`
+### `post` vs `subscribe`
 
-| | `get` | `post` |
+| | `subscribe` | `post` |
 |---|---|---|
-| Purpose | Request a resource by ID | Send an arbitrary expression for evaluation |
-| Server response | `publish` with resource body | Evaluates expression, may return `publish` or result |
-| Use case | Fetch state, screens, fragments | Invoke actions, run domain logic |
+| Purpose | Subscribe to resource revisions by ID and current version | Send an arbitrary expression for evaluation |
+| Server response | `publish` with a newer version and resource body | Evaluates expression, may return `publish` or result |
+| Use case | Keep state, screens, and fragments updated | Invoke actions, run domain logic |
 
 ### Security Considerations
 
@@ -303,10 +305,10 @@ When serialization fails (trying to send non-serializable IR):
 The client needs a resource by ID. Checks in-memory store first.
 
 - **Cache hit** → `StateNotifier` already holds the value; UI is live immediately
-- **Cache miss** → client sends `(get 'id)` to the server over WebSocket
+- **Cache miss** → client sends `(subscribe "id" 0)` to the server over WebSocket
 
-### 2. Fetch & Execute (Server)
-The server receives the `get` expression, evaluates it in its domain environment, and produces a Glue result — a state value, a screen expression, or a mix.
+### 2. Subscribe & Fetch (Server)
+The server receives the `subscribe` expression, registers the client for updates to the resource, and looks up its current revision. It publishes the revision if it is newer than the client's version. The subscription remains active for future updates.
 
 ### 3. Deliver
 The server sends `(publish "id" version body)` back to the client. `body` is the complete Glue source for the resource.
@@ -374,7 +376,7 @@ Once connected, the server pushes fresh resources and can initiate application f
 
 - **No custom message schemas** — both sides speak the same language
 - **Executable behaviour travels over the wire** — not just data, but reactive expressions, lambdas, and composition
-- **Symmetric** — same mechanism for both directions, `get` and `publish`
+- **Symmetric** — same mechanism for both directions, `subscribe` and `publish`
 - **Extensible** — new capabilities require only registering new functions in the respective environment
 - **The client is fully generic** — zero application-specific code on the client
 
@@ -427,7 +429,7 @@ Stores are **first-class Glue values**. `lookup` and `put` take the store as the
   (put local 'draft-form (:name "" :email ""))
   ```
 
-### Who defines the store for `get`?
+### Who defines the store for `subscribe`?
 
 The client subscribes by resource ID and version with `(subscribe "id" version)`. The server responds with `(publish "id" version body)`. The client's subscriptions determine which stores receive the revision and whether those stores persist it.
 
@@ -448,17 +450,17 @@ In distributed systems, a single application may span multiple servers (e.g., au
 
 ### API Changes
 
-The `get` and `post` functions accept a **server-id** as the first parameter to route requests to the appropriate server:
+The `subscribe` and `post` functions accept a **server-id** as the first parameter to route requests to the appropriate server:
 
 ```clojure
 ;; Single server (default)
-(get 'resource-id)
+(subscribe "resource-id" 0)
 (post ('inc 'counter 1))
 
 ;; Multi-server - server-id as first parameter
-(get 'auth-server 'user-profile)
-(get 'billing-server 'cart)
-(get 'core-server 'products)
+(subscribe 'auth-server "user-profile" 0)
+(subscribe 'billing-server "cart" 0)
+(subscribe 'core-server "products" 0)
 
 (post 'auth-server ('refresh-token))
 (post 'billing-server ('create-order cart))
@@ -469,9 +471,9 @@ The `get` and `post` functions accept a **server-id** as the first parameter to 
 Following Glue grammar rules (no mixed content), server-id must be passed as a quoted symbol:
 
 ```clojure
-;; get: (get server-id resource-id)
-(get 'auth-server 'user-profile)
-(get 'billing-server 'order-history)
+;; subscribe: (subscribe server-id resource-id current-version)
+(subscribe 'auth-server "user-profile" 0)
+(subscribe 'billing-server "order-history" 0)
 
 ;; post: (post server-id expression)
 (post 'auth-server ('logout))
@@ -495,10 +497,10 @@ The client maintains a registry of available servers:
 Resources can be bound to specific servers at definition time:
 
 ```clojure
-;; Bind resources to specific servers
-(def user-profile  (get 'auth-server 'user-profile))
-(def order-history (get 'billing-server 'order-history))
-(def product-list  (get 'core-server 'products))
+;; Subscribe to resources on specific servers
+(subscribe 'auth-server "user-profile" 0)
+(subscribe 'billing-server "order-history" 0)
+(subscribe 'core-server "products" 0)
 ```
 
 ### Cross-Server Considerations
@@ -537,8 +539,8 @@ When a screen references resources from multiple servers, there are security imp
 
 ```clojure
 ;; Resource IDs scoped by server
-(get 'auth-server 'user-profile)      ;; user-profile from auth-server
-(get 'billing-server 'user-profile)   ;; user-profile from billing-server
+(subscribe 'auth-server "user-profile" 0)      ;; user-profile from auth-server
+(subscribe 'billing-server "user-profile" 0)   ;; user-profile from billing-server
 
 ;; Server-signed publish
 (publish 'auth-server 'user-profile 1 (:name "Alice") :signature "...")
@@ -550,14 +552,14 @@ An alternative approach is to embed the server in the evaluation context rather 
 
 ```clojure
 ;; No server-id needed - context provides it
-(get 'user-profile)    ;; → uses current server context
+(subscribe "user-profile" 0)    ;; → uses current server context
 (post ('refresh-token))  ;; → uses current server context
 ```
 
 **How it works:**
 1. Client maintains evaluation context with current server
 2. When evaluating `publish` from auth-server, context = auth-server
-3. All `get`/`post` calls automatically use that server
+3. All `subscribe`/`post` calls automatically use that server
 4. Context switches when evaluating code from different server
 
 **Advantages:**
