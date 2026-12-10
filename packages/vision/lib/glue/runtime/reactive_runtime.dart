@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:glue/either.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
@@ -23,7 +23,7 @@ abstract class ReactiveRuntime extends ChangeNotifier {
     var registered = false;
     final modules = await preloadModules();
     for (final module in modules) {
-      final registeredModule = _tryRegisterModule(module.name, module.expr);
+      final registeredModule = registerDeclaration(module.expr);
       if (registeredModule != null) {
         registered = true;
       }
@@ -40,14 +40,16 @@ abstract class ReactiveRuntime extends ChangeNotifier {
   Future<Iterable<ModuleExpr>> preloadModules();
 
   bool tryRegisterModule(ModuleExpr module) {
-    final registeredModule = _tryRegisterModule(module.name, module.expr);
-    if (registeredModule != null) {
-      if (_cacheModule(registeredModule)) {
-        _notifyListeners();
-        return true;
-      }
-    }
-    return false;
+    final registeredModule = registerDeclaration(module.expr);
+    if (registeredModule == null) return false;
+    return refreshModule(registeredModule);
+  }
+
+  @protected
+  bool refreshModule(RegisteredModule module) {
+    if (!_cacheModule(module)) return false;
+    _notifyListeners();
+    return true;
   }
 
   bool _isDisposed = false;
@@ -58,13 +60,17 @@ abstract class ReactiveRuntime extends ChangeNotifier {
     }
   }
 
-  /// ToDo: Add module name verification
-  RegisteredModule? _tryRegisterModule(String name, Ir expr) {
+  @protected
+  RegisteredModule? registerDeclaration(Ir expr, {String? expectedName}) {
     switch (parseModule(expr)) {
       case Left(value: final error):
         log.error(error);
         return null;
       case Right(value: final module):
+        if (expectedName != null && module.name != expectedName) {
+          log.error('Expected module $expectedName, received ${module.name}');
+          return null;
+        }
         reregisterModule(runtime.registry, module);
         return module;
     }

@@ -54,18 +54,14 @@ class LiveReactiveRuntime extends ReactiveRuntime
 
   @override
   void put(String name, Revision<Ir, int> value) {
-    final registered = tryRegisterModule((name: name, expr: value.payload));
-    if (registered) {
-      final db = _storage.codeDb;
-      if (db != null) {
-        db.store(name, value).then((error) {
-          if (error != null) {
-            log.error(error);
-          }
-        });
-      }
-      _versions[name] = value.version;
-    }
+    final module = registerDeclaration(value.payload, expectedName: name);
+    if (module == null) return;
+
+    _versions[name] = value.version;
+    _storage.codeDb?.store(name, value).then((error) {
+      if (error != null) log.error(error);
+    });
+    refreshModule(module);
   }
 
   @override
@@ -80,13 +76,13 @@ class LiveReactiveRuntime extends ReactiveRuntime
         log.error(error.message);
         return [];
       case Right(:final value):
-        _versions.addAll({
-          for (final entry in value.entries) entry.key: entry.value.version,
-        });
-        return [
-          for (final entry in value.entries)
-            (name: entry.key, expr: entry.value.payload),
-        ];
+        final modules = <ModuleExpr>[];
+        for (final entry in value.entries) {
+          if (_versions.containsKey(entry.key)) continue;
+          _versions[entry.key] = entry.value.version;
+          modules.add((name: entry.key, expr: entry.value.payload));
+        }
+        return modules;
     }
   }
 
@@ -97,13 +93,11 @@ class LiveReactiveRuntime extends ReactiveRuntime
       db.lookup(name).then((value) {
         switch (value) {
           case Right(:final value):
-            final registered = tryRegisterModule((
-              name: name,
-              expr: value.payload,
-            ));
-            if (registered) {
-              _versions[name] = value.version;
-            }
+            if (isModuleRegistered(runtime.registry, name)) return;
+            final module = registerDeclaration(value.payload, expectedName: name);
+            if (module == null) return;
+            _versions[name] = value.version;
+            refreshModule(module);
           case Left(value: final error):
             log.error(error.message);
         }
