@@ -1,12 +1,48 @@
 # Vision 3D · macOS
 
-From the repository root run `./apps/vision-3d/macos/run.sh`. The launcher watches
-`packages/apps/vision-3d/glue` by default. To use your own trusted project,
-run `GLUE_PATH=/absolute/path/to/glue ./apps/vision-3d/macos/run.sh`.
-For a standalone build, export GLUE_PATH before starting the executable.
+Run from the repository root on macOS.
+
+```sh
+cd apps/vision-3d/macos
+./run.sh
+```
+
+The default project is the building in `packages/apps/vision-3d/examples/hvac`.
+For the logo, run this from the same macOS directory.
+
+```sh
+GLUE_PATH="$PWD/../../../packages/apps/vision-3d/glue" ./run.sh
+```
+
+## HVAC cutaway
+
+The example uses metres with Y up. The overview in `main.glue` looks down
+at two wings joined by a service block. `model.glue` assembles the layers and
+scales the whole site into the viewport. Remove a layer call there to hide it.
+
+- `grid.glue` places four bays on the south side and five on the north.
+- `kit.glue` places boxes and round sections along the three axes.
+- `building.glue` builds the shell, partitions, facade and entrance.
+- `plant.glue` places the air handler and outdoor unit.
+- `air.glue` builds rectangular trunks, branches, collars and ceiling outlets.
+  `supply.glue` sets the blue supply network and `exhaust.glue` the pink extract.
+- `cooling.glue` connects nine cassettes with teal gas and orange liquid lines.
+
+This is a schematic model. Duct sizes and routes are illustrative.
+
+## Scene bindings
+
+`group-3d` batches solids and nested groups for rendering without a boolean union.
+`place-3d` takes `:solid`, optional local scale factors `:sx :sy :sz`,
+rotations in degrees `:roll :pitch :yaw` applied around Z, X and Y in that order,
+translation `:x :y :z` and an optional hex `:color` override.
+`scene-3d` accepts a solid or assembly and optional camera angles `:yaw :pitch`
+in degrees. Drag to orbit, scroll to zoom, double click to reset.
+
+## Logo
 
 Edit `model.glue` while the window is open. Try changing the logo depth
-from 0.46 to 0.7. Drag to orbit, scroll to zoom, double click to reset.
+from 1 to 1.5.
 The entry point follows Flow's main module and index route convention.
 Keep the exported part function in the model module for live updates.
 
