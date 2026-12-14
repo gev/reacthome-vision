@@ -1,0 +1,8 @@
+(module terminals.stop
+    (export end-stop)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def end-stop (block edge 0 0 35 9 52 30))
+)

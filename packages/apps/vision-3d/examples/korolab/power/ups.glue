@@ -1,0 +1,14 @@
+(module power.ups
+    (export ups)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def ups (group-3d
+        (block ink 0 0 70 110 111 100)
+        (block liner 0 0 120 108 105 3)
+        (block "#BC382E" 0 -19 122 108 3 1)
+        (pin signal -44 33 122 4 1)
+        (at (repeat-x (block edge 0 0 0 3 21 2) 12 6) -34 -36 122)
+    ))
+)

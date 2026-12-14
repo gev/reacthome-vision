@@ -1,0 +1,34 @@
+(module shared.layout
+    (export top-rail incoming breakers residual switching outputs lighting
+        control field metering earth each-rail)
+
+    (import shared.kit)
+
+    (def top-rail 1564.53)
+    (def incoming 1408.95)
+    (def breakers 1275.6)
+    (def residual 1142.25)
+    (def switching 1008.9)
+    (def outputs 875.55)
+    (def lighting 742.2)
+    (def control 608.85)
+    (def field 475.5)
+    (def metering 342.15)
+    (def earth 231.02)
+
+    (def (each-rail unit)
+        (group-3d
+            (at unit 0 top-rail 0)
+            (at unit 0 incoming 0)
+            (at unit 0 breakers 0)
+            (at unit 0 residual 0)
+            (at unit 0 switching 0)
+            (at unit 0 outputs 0)
+            (at unit 0 lighting 0)
+            (at unit 0 control 0)
+            (at unit 0 field 0)
+            (at unit 0 metering 0)
+            (at unit 0 earth 0)
+        )
+    )
+)

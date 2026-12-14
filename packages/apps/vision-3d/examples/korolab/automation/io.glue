@@ -1,0 +1,14 @@
+(module automation.io
+    (export io-unit)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import automation.housing)
+
+    (def (io-unit light)
+        (group-3d
+            (housing 34 4)
+            (at (stack-y (block light 0 0 0 2 1.5 1) 4 4) 6 -9 87)
+        )
+    )
+)

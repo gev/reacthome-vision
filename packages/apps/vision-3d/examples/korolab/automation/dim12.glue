@@ -1,0 +1,8 @@
+(module automation.dim12
+    (export dim12)
+
+    (import automation.housing)
+    (import shared.legends)
+
+    (def dim12 (unit dim-mark))
+)

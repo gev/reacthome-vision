@@ -1,0 +1,15 @@
+(module power.bank
+    (export power-bank)
+
+    (import shared.kit)
+    (import power.psu480)
+    (import power.psu120)
+    (import power.ups)
+
+    (def power-bank (group-3d
+        (at psu480 -167.5 0 0)
+        (at psu480 -79.5 0 0)
+        (at psu120 -14 0 0)
+        (at ups 64 0 0)
+    ))
+)

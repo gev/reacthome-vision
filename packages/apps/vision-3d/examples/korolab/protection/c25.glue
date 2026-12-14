@@ -1,0 +1,8 @@
+(module protection.c25
+    (export c25)
+
+    (import protection.breaker)
+    (import shared.legends)
+
+    (def c25 (breaker 1 c25-mark))
+)

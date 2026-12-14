@@ -1,0 +1,7 @@
+(module protection.rcd
+    (export rcd)
+
+    (import protection.differential)
+
+    (def rcd (differential 4))
+)

@@ -1,0 +1,7 @@
+(module power.psu480
+    (export psu480)
+
+    (import power.supply)
+
+    (def psu480 (supply 85))
+)

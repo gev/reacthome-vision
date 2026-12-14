@@ -1,0 +1,27 @@
+(module equipment
+    (export equipment)
+
+    (import shared.kit)
+    (import shared.layout)
+    (import power.bank)
+    (import protection.rows)
+    (import automation.rows)
+    (import terminals.banks)
+    (import terminals.bus)
+
+    (def (equipment args)
+        (group-3d
+            (at power-bank 0 top-rail 0)
+            (at feed 0 incoming 0)
+            (at branch-bank 0 breakers 0)
+            (at residual-bank 0 residual 0)
+            (at contactors 0 switching 0)
+            (at output-row 0 outputs 0)
+            (at light-row 0 lighting 0)
+            (at controller-row 0 control 0)
+            (at (field-row args) 0 field 0)
+            (at (metering-row args) 0 metering 0)
+            (at (earth-row args) 0 earth 0)
+        )
+    )
+)

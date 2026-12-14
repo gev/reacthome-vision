@@ -1,0 +1,35 @@
+(module cabinet.shell
+    (export cabinet)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import shared.layout)
+    (import cabinet.frame)
+    (import cabinet.plinth)
+    (import cabinet.din-rail)
+    (import cabinet.upright)
+
+    (def (side x)
+        (group-3d
+            (block powder x 920 -5 12 1580 266)
+            (block edge x 920 129 12 1580 5)
+            (block edge x 920 -140 12 1580 5)
+        )
+    )
+
+    (def (cabinet args)
+        (group-3d
+            (plinth args)
+            (block powder 0 920 -144 600 1600 10)
+            (block liner 0 920 -136 572 1572 6)
+            (block powder 0 125 0 600 10 278)
+            (block powder 0 1715 0 600 10 278)
+            (side -294) (side 294)
+            (at (frame powder 600 1600 45 14) 0 920 132)
+            (at (frame edge 510 1510 13 10) 0 920 134)
+            (at (frame accent 484 1484 3 2) 0 920 141)
+            (upright -241) (upright 241)
+            (each-rail (din-rail args))
+        )
+    )
+)

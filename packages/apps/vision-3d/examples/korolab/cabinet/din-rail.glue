@@ -1,0 +1,16 @@
+(module cabinet.din-rail
+    (export din-rail)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def (din-rail args)
+        (group-3d
+            (block metal 0 0 15 507 35 5)
+            (block white 0 15 19 507 4 3)
+            (block white 0 -15 19 507 4 3)
+            (pin ink -241 0 19 11 4)
+            (pin ink 241 0 19 11 4)
+        )
+    )
+)

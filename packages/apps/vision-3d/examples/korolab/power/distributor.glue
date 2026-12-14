@@ -1,0 +1,12 @@
+(module power.distributor
+    (export distributor)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def distributor (group-3d
+        (block liner 0 0 45 139 88 50)
+        (block ink 0 0 73 137 43 6)
+        (at (repeat-x (block metal 0 0 0 18 1 1) 4 31) -46.5 4 76.6)
+    ))
+)

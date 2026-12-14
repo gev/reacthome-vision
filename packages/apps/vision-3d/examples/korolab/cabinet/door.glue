@@ -1,0 +1,24 @@
+(module cabinet.door
+    (export door)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import cabinet.frame)
+
+    (def (door angle)
+        (def handle (group-3d
+            (block liner 0 0 0 27 172 10)
+            (block edge 0 0 9 14 134 16)
+            (pin metal 0 -58 18 10 4)
+            (block liner 0 -58 21 2 6 2)
+        ))
+        (def leaf (group-3d
+            (at (frame powder 598 1598 56 24) -302 0 13)
+            (at (frame liner 500 1500 7 6) -302 0 26)
+            (at (frame edge 596 1596 3 3) -302 0 26)
+            (at handle -573 0 29)
+            (at (stack-y (block edge 0 0 0 15 75 28) 3 666) -3 -666 6)
+        ))
+        (place-3d :solid leaf :yaw angle :x 302 :y 920 :z 140.5)
+    )
+)

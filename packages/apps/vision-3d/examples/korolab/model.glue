@@ -1,0 +1,20 @@
+(module model
+    (export part)
+
+    (import cabinet.shell)
+    (import cabinet.door)
+    (import cabinet.plastron)
+    (import equipment)
+    (import wiring.harness)
+
+    (def door-angle 105)
+    (def rack (group-3d (cabinet _) (equipment _) (wiring _)))
+    (def dressed (group-3d rack (plastrons _)))
+
+    (def (part opened covered)
+        (def leaf (door (if opened door-angle 0)))
+        (def body (if covered dressed rack))
+        (place-3d :x (if opened -0.3 0) :y -1.72 :sx 0.002 :sy 0.002 :sz 0.002
+            :solid (group-3d body leaf))
+    )
+)

@@ -1,0 +1,10 @@
+(module wiring.duct
+    (export duct)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def (duct y)
+        (block panel 0 y -45 450 28 72)
+    )
+)

@@ -1,0 +1,15 @@
+(module automation.plc
+    (export plc)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import shared.legends)
+    (import automation.housing)
+
+    (def plc (group-3d
+        (unit plc-mark)
+        (block "#00354B" 14.5 2 88 59 34 2)
+        (at (repeat-x (block accent 0 0 0 2 7 1) 9 5) -7.5 -8 90)
+        (block signal 0.5 12 90 21 2 1)
+    ))
+)

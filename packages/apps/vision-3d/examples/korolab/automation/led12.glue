@@ -1,0 +1,8 @@
+(module automation.led12
+    (export led12)
+
+    (import automation.housing)
+    (import shared.legends)
+
+    (def led12 (unit led-mark))
+)

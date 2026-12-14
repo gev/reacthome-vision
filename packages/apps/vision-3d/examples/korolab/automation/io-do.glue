@@ -1,0 +1,8 @@
+(module automation.io-do
+    (export io-do)
+
+    (import shared.finish)
+    (import automation.io)
+
+    (def io-do (io-unit "#FFB936"))
+)
