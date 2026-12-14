@@ -77,7 +77,7 @@ void main() {
     }
 
     final initial = volume();
-    expect(initial, inInclusiveRange(2.2, 3.4));
+    expect(initial, closeTo(5.63, 0.02));
     final model = File('${code.path}/model.glue');
     final rounded = nextChange();
     model.writeAsStringSync(
@@ -90,7 +90,7 @@ void main() {
     expect(volume(), lessThan(initial));
     final changed = nextChange();
     model.writeAsStringSync(
-      model.readAsStringSync().replaceFirst('0.46', '0.7'),
+      model.readAsStringSync().replaceFirst('(def depth 1)', '(def depth 1.5)'),
     );
     await changed;
     expect(volume(), greaterThan(initial));
