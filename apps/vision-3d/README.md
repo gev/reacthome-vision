@@ -7,12 +7,34 @@ cd apps/vision-3d/macos
 ./run.sh
 ```
 
-The default project is the building in `packages/apps/vision-3d/examples/hvac`.
-For the logo, run this from the same macOS directory.
+The default project is the Korolab cabinet. To view the HVAC building or logo
+from the same macOS directory, select a different Glue directory.
 
 ```sh
+GLUE_PATH="$PWD/../../../packages/apps/vision-3d/examples/hvac" ./run.sh
 GLUE_PATH="$PWD/../../../packages/apps/vision-3d/glue" ./run.sh
 ```
+
+## Korolab cabinet
+
+The example lives under `packages/apps/vision-3d/examples/korolab`.
+It runs locally
+from Glue primitives. The cabinet starts open with covers removed. Use the
+two buttons to change these states independently.
+
+- `main.glue` defines the view and controls. `model.glue` assembles the cabinet
+  and sets the opening angle in degrees.
+- `equipment.glue` places the rows on the 11 axes in `shared/layout.glue`.
+  Coordinates are in millimetres. Y is up and Z points toward the door.
+- `cabinet/` contains the shell, door, frame, plinth, upright, DIN rail and
+  removable covers. The open frame represents transparent glazing.
+- `protection/`, `power/`, `automation/`, `metering/` and `terminals/` hold
+  the reusable device models. Each type has its own file. For example,
+  `protection/c16.glue` selects a rating for a shared breaker body and
+  `protection/rows.glue` sets its positions.
+- `wiring/` draws illustrative harnesses and ducts. The wires carry no
+  electrical connectivity information. This model is for visualization only.
+- `shared/` holds primitives, the palette, legends and rail positions.
 
 ## HVAC cutaway
 
