@@ -7,6 +7,7 @@ import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:glue/module.dart';
 import 'package:vision_3d/assembly.dart';
+import 'package:vision_3d/depth_order.dart';
 import 'package:vision_3d/profile.dart';
 import 'package:vision_3d/viewport_3d.dart';
 
@@ -108,11 +109,15 @@ final sceneModule = nativeModule('ffi.vision.scene', [
   ('intersection-3d', _boolean(CsgOperation.intersect)),
   (
     'scene-3d',
-    _binding(
-      (p) => Viewport3d(
-        shape:
-            to<Shape>(p.properties['solid']) ??
-            SolidShape(p.solid('solid'), p.tint('from'), p.tint('to')),
+    _binding((p) {
+      final assembly = to<Shape>(p.properties['solid']);
+      final sort = p.properties['sort-z'] == const IrBool(true);
+      return Viewport3d(
+        shape: assembly == null
+            ? SolidShape(p.solid('solid'), p.tint('from'), p.tint('to'))
+            : sort
+            ? DepthOrderedShape(assembly)
+            : assembly,
         yaw: p.properties['yaw'] == null
             ? 0.36
             : p.offset('yaw') * math.pi / 180,
@@ -120,8 +125,8 @@ final sceneModule = nativeModule('ffi.vision.scene', [
             ? 0.2
             : p.offset('pitch') * math.pi / 180,
         distance: p.properties['distance'] == null ? 5 : p.size('distance'),
-      ),
-    ),
+      );
+    }),
   ),
 ]);
 
