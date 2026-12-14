@@ -1,0 +1,119 @@
+(module building
+    (export building)
+
+    (import kit)
+    (import grid)
+
+    (def steel "#354253")
+    (def concrete "#98A8B5")
+    (def limestone "#E5E1D8")
+    (def floor-finish "#F1C890")
+    (def timber "#B66C42")
+
+    (def (slab x z width depth)
+        (group-3d
+            (block steel x -0.75 z width 1.1 depth)
+            (block concrete x -0.13 z (+ width 0.12) 0.26 (+ depth 0.12))
+            (block floor-finish x 0.012 z width 0.024 depth)
+        )
+    )
+
+    (def (post x z)
+        (block steel x 1.52 z 0.16 3.04 0.16)
+    )
+
+    (def (facade z)
+        (group-3d
+            (block limestone 0 0.21 z bay-width 0.42 0.18)
+            (block steel 0 0.46 z bay-width 0.08 0.23)
+            (block steel 0 2.92 z bay-width 0.24 0.28)
+            (block steel 0 2.36 z bay-width 0.07 0.1)
+            (post -2.91 z)
+            (post -1.5 z)
+            (post 0 z)
+            (post 1.5 z)
+            (post 2.91 z)
+        )
+    )
+
+    (def (divider side)
+        (def z (* side 2.5))
+        (group-3d
+            (block limestone -2.91 1.35 z 0.16 2.7 2.7)
+            (block concrete -2.91 2.81 z 0.19 0.22 2.7)
+            (block timber -2.8 1.06 (* side 1.72) 0.06 2.12 0.96)
+            (block steel -2.86 1.06 (* side 1.19) 0.18 2.12 0.08)
+        )
+    )
+
+    (def (entry-front args)
+        (group-3d
+            (block steel 0 2.92 3.9 bay-width 0.24 0.28)
+            (block steel 0 2.36 3.9 bay-width 0.12 0.16)
+            (post -2.91 3.9) (post 2.91 3.9)
+            (post -1.26 3.9) (post 1.26 3.9)
+            (block timber -2.09 1.15 3.9 1.5 2.3 0.14)
+            (block timber 2.09 1.15 3.9 1.5 2.3 0.14)
+        )
+    )
+
+    (def (room-bay front)
+        (group-3d
+            (facade -3.9)
+            front
+            (divider -1)
+            (divider 1)
+            (block concrete 0 0.035 0 bay-width 0.02 2.25)
+            (block steel -2.91 2.95 0 0.18 0.16 7.6)
+        )
+    )
+
+    (def (wing end-x)
+        (def end (- end-x 0.1))
+        (group-3d
+            (slab (* 0.5 (+ west end-x)) 0 (- end-x west) wing-depth)
+            (block limestone end 0.35 0 0.2 0.7 7.7)
+            (block steel end 2.92 0 0.24 0.24 7.7)
+            (post end -2)
+            (post end 0)
+            (post end 2)
+        )
+    )
+
+    (def (landing step)
+        (block limestone -9 (- -0.1 (* step 0.2)) (+ 12.2 (* step 0.36)) 4 0.2 0.37)
+    )
+
+    (def (entrance args)
+        (group-3d
+            (landing 0) (landing 1) (landing 2)
+            (landing 3) (landing 4) (landing 5)
+            (block steel -9 2.72 13.1 4.8 0.18 2.5)
+            (block timber -9 2.6 13.1 4.6 0.08 2.3)
+            (block steel -11.1 0.69 14 0.14 3.88 0.14)
+            (block steel -6.9 0.69 14 0.14 3.88 0.14)
+        )
+    )
+
+    (def (spine args)
+        (group-3d
+            (slab -15 0 6 24)
+            (block limestone -17.9 1.45 0 0.2 2.9 24)
+            (block steel -17.9 2.97 0 0.3 0.14 24)
+            (block limestone -15 1.45 -11.9 5.8 2.9 0.2)
+            (block limestone -15 1.45 11.9 5.8 2.9 0.2)
+            (block concrete -12.1 1.45 0 0.2 2.9 8)
+            (block steel -15 3 0 5.85 0.2 7.8)
+            (block concrete -15 3.14 0 5.8 0.08 7.7)
+        )
+    )
+
+    (def (building args)
+        (group-3d
+            (spine args)
+            (both-wings wing)
+            (bays-with-entry (room-bay (facade 3.9)) (room-bay (entry-front args)))
+            (entrance args)
+        )
+    )
+)

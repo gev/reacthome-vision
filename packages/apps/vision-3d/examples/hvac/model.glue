@@ -1,0 +1,21 @@
+(module model
+    (export part)
+
+    (import building)
+    (import plant)
+    (import supply)
+    (import exhaust)
+    (import cooling)
+
+    (def (part args)
+        (place-3d :sx 0.1 :sy 0.1 :sz 0.1 :y -0.18
+            :solid (group-3d
+                (building args)
+                (plant args)
+                (supply-air args)
+                (exhaust-air args)
+                (cooling args)
+            )
+        )
+    )
+)

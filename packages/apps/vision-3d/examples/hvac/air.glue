@@ -1,0 +1,51 @@
+(module air
+    (export network)
+
+    (import kit)
+    (import grid)
+
+    (def (diffuser paint)
+        (group-3d
+            (block "#24394A" 0 2.73 0 0.86 0.13 0.86)
+            (block "#EAF1F5" 0 2.81 0 0.76 0.06 0.76)
+            (block paint 0 2.9 0 0.47 0.12 0.47)
+            (block "#FAFAF8" 0 2.64 0 0.59 0.06 0.59)
+        )
+    )
+
+    (def (outlet paint level z)
+        (group-3d
+            (block paint 0 (* 0.5 (+ 2.96 level)) z 0.26 (- level 2.96) 0.26)
+            (at (diffuser paint) 0 0 z)
+        )
+    )
+
+    (def (branch paint level)
+        (group-3d
+            (block paint 0 level 0 0.26 0.23 5.66)
+            (outlet paint level -2.7)
+            (outlet paint level 2.7)
+        )
+    )
+
+    (def (collar level lane)
+        (group-3d
+            (block "#485F78" -2.47 level lane 0.09 0.4 0.54)
+            (block "#B7C8D7" -2.39 level lane 0.055 0.38 0.52)
+        )
+    )
+
+    (def (network paint level shaft-x lane tap)
+        (def (trunk end-x)
+            (def last-tap (+ (- end-x (* 0.5 bay-width)) tap))
+            (block paint (* 0.5 (+ shaft-x last-tap)) level lane
+                (- last-tap shaft-x) 0.34 0.48)
+        )
+        (group-3d
+            (block paint shaft-x level lane 0.58 0.38 (+ (- south north) 0.48))
+            (both-wings trunk)
+            (all-bays (collar level lane))
+            (all-bays (at (branch paint level) tap 0 0))
+        )
+    )
+)

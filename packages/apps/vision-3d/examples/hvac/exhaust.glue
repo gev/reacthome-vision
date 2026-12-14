@@ -1,0 +1,18 @@
+(module exhaust
+    (export exhaust-air)
+
+    (import kit)
+    (import air)
+
+    (def magenta "#F035B5")
+    (def level 3.56)
+    (def shaft-x -17.25)
+
+    (def (exhaust-air args)
+        (group-3d
+            (network magenta level shaft-x 0.65 1.35)
+            (block magenta shaft-x 3.98 -1.7 0.58 0.84 0.58)
+            (block magenta -16.89 4.4 -1.7 0.72 0.44 0.58)
+        )
+    )
+)
