@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_mesh/flutter3d_mesh.dart';
 import 'package:glue/error.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:glue/module.dart';
+import 'package:vision_3d/assembly.dart';
 import 'package:vision_3d/profile.dart';
 import 'package:vision_3d/viewport_3d.dart';
 
@@ -72,6 +75,34 @@ final sceneModule = nativeModule('ffi.vision.scene', [
       return mesh;
     }),
   ),
+  (
+    'group-3d',
+    IrSpecial(
+      (args) => sequenceAll(args.map(eval).toList()).bind((values) {
+        final parts = values.map(_shape).whereType<Shape>().toList();
+        if (parts.isEmpty || parts.length != values.length) {
+          return throwError(wrongArgumentType(['Expected solids or groups']));
+        }
+        return Eval.pure(IrNativeValue(Value(Assembly(parts))));
+      }),
+    ),
+  ),
+  (
+    'place-3d',
+    _binding((p) {
+      final child = _shape(p.properties['solid']);
+      if (child == null) throw const FormatException('Expected :solid');
+      double scale(String key) => p.properties[key] == null ? 1 : p.size(key);
+      double angle(String key) => p.offset(key) * math.pi / 180;
+      final matrix =
+          Matrix4.translationValues(p.offset('x'), p.offset('y'), p.offset('z'))
+            ..rotateY(angle('yaw'))
+            ..rotateX(angle('pitch'))
+            ..rotateZ(angle('roll'))
+            ..scaleByDouble(scale('sx'), scale('sy'), scale('sz'), 1);
+      return Placement(child, matrix, p.tint('color'));
+    }),
+  ),
   ('difference-3d', _boolean(CsgOperation.subtract)),
   ('union-3d', _boolean(CsgOperation.union)),
   ('intersection-3d', _boolean(CsgOperation.intersect)),
@@ -79,12 +110,25 @@ final sceneModule = nativeModule('ffi.vision.scene', [
     'scene-3d',
     _binding(
       (p) => Viewport3d(
-        shape: SolidShape(p.solid('solid'), p.tint('from'), p.tint('to')),
+        shape:
+            to<Shape>(p.properties['solid']) ??
+            SolidShape(p.solid('solid'), p.tint('from'), p.tint('to')),
+        yaw: p.properties['yaw'] == null
+            ? 0.36
+            : p.offset('yaw') * math.pi / 180,
+        pitch: p.properties['pitch'] == null
+            ? 0.2
+            : p.offset('pitch') * math.pi / 180,
         distance: p.properties['distance'] == null ? 5 : p.size('distance'),
       ),
     ),
   ),
 ]);
+
+Shape? _shape(Ir? value) {
+  final mesh = to<EditMesh>(value);
+  return mesh == null ? to<Shape>(value) : SolidShape(mesh, null, null);
+}
 
 Ir _boolean(CsgOperation operation) => _binding((p) {
   final result = booleanOp(p.solid('a'), p.solid('b'), operation);

@@ -40,10 +40,16 @@ final class SolidShape extends Shape {
 }
 
 class Viewport3d extends StatefulWidget {
-  const Viewport3d({required this.shape, required this.distance, super.key});
+  const Viewport3d({
+    required this.shape,
+    required this.distance,
+    this.yaw = 0.36,
+    this.pitch = 0.2,
+    super.key,
+  });
 
-  final SolidShape shape;
-  final double distance;
+  final Shape shape;
+  final double distance, yaw, pitch;
 
   @override
   State<Viewport3d> createState() => _Viewport3dState();
@@ -56,6 +62,8 @@ class _Viewport3dState extends State<Viewport3d> {
   @override
   Widget build(BuildContext context) => OrbitControls(
     distance: widget.distance,
+    yaw: widget.yaw,
+    pitch: widget.pitch,
     builder: (position) => Scene3D(
       log: _log,
       view: const ViewSettings(frames: FrameDemand.onRequest),
@@ -71,9 +79,15 @@ class _Viewport3dState extends State<Viewport3d> {
           shape: widget.shape,
           material: RenderMaterial(
             lighting: LightingModel.pbr,
-            baseColor: widget.shape.from != null
-                ? LinearColor(1, 1, 1)
-                : LinearColor.fromSrgb(0.22, 0.68, 0.92, 1),
+            baseColor: switch (widget.shape) {
+              SolidShape(from: null) => LinearColor.fromSrgb(
+                0.22,
+                0.68,
+                0.92,
+                1,
+              ),
+              _ => LinearColor(1, 1, 1),
+            },
             roughness: 0.38,
           ),
         ),
@@ -86,9 +100,11 @@ class OrbitControls extends StatefulWidget {
   const OrbitControls({
     required this.distance,
     required this.builder,
+    this.yaw = 0.36,
+    this.pitch = 0.2,
     super.key,
   });
-  final double distance;
+  final double distance, yaw, pitch;
   final Widget Function(Vector3 position) builder;
 
   @override
@@ -96,8 +112,8 @@ class OrbitControls extends StatefulWidget {
 }
 
 class _OrbitControlsState extends State<OrbitControls> {
-  double yaw = 0.36;
-  double pitch = 0.2;
+  late double yaw = widget.yaw;
+  late double pitch = widget.pitch;
   double zoom = 1;
   double lastScale = 1;
 
@@ -136,8 +152,8 @@ class _OrbitControlsState extends State<OrbitControls> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onDoubleTap: () => setState(() {
-          yaw = 0.36;
-          pitch = 0.2;
+          yaw = widget.yaw;
+          pitch = widget.pitch;
           zoom = 1;
         }),
         child: widget.builder(
