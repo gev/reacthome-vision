@@ -8,30 +8,42 @@
 
     (def (overview args)
         (scene-3d :solid (part (read door-open) (read covers-on))
+            :sort-z true
             :distance 5.65 :yaw -17 :pitch 5)
     )
 
     (def (toggle-button state active on-text off-text)
         (filled-button
-            :child (text :text (if active on-text off-text))
-            :on-pressed (\ () (write state (if active false true)))
+            :child (text
+                :text (if active on-text off-text))
+            :on-pressed (\ ()
+                (write state (if active false true)))
         )
     )
 
     (def (actions opened covered)
         (row :spacing 10 :children (
-            (toggle-button door-open opened "Закрыть дверь" "Открыть дверь")
-            (toggle-button covers-on covered "Снять пластроны" "Поставить пластроны")
-        ))
+                (toggle-button
+                    door-open opened
+                    "Закрыть дверь" "Открыть дверь")
+                (toggle-button
+                    covers-on covered
+                    "Снять пластроны" "Поставить пластроны")
+            ))
     )
 
-    (def (controls args) (listen actions door-open covers-on))
+    (def (controls args)
+        (listen actions door-open covers-on))
 
     (def (screen args)
         (stack :children (
-            (listen (\ (opened covered) (overview args)) door-open covers-on)
-            (positioned :bottom 16 :left 16 :child (controls args))
-        ))
+                (listen
+                    (\ (opened covered)
+                        (overview args))
+                    door-open covers-on)
+                (positioned
+                    :bottom 16 :left 16 :child (controls args))
+            ))
     )
 
     (def (index-route args)
