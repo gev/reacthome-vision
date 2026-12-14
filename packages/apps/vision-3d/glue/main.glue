@@ -1,0 +1,23 @@
+(module main
+    (export main)
+
+    (import model)
+
+    (def (index-route args)
+        (route
+            :screen (scene-3d
+                :solid (part args)
+                :distance 4.4
+                :from "#005dff"
+                :to "#00ffb1"
+            )
+        )
+    )
+
+    (def (main args)
+        (app :routes (
+                :index index-route
+            )
+        )
+    )
+)
