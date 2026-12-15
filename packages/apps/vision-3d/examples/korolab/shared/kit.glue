@@ -1,0 +1,35 @@
+(module shared.kit
+    (export block at pin repeat-x stack-y)
+
+    (def cube (box-3d :width 1 :height 1 :depth 1))
+    (def round (cylinder-3d :radius 0.5 :height 1))
+
+    (def (at part x y z)
+        (place-3d :solid part :x x :y y :z z)
+    )
+
+    (def (block paint x y z width height depth)
+        (place-3d :solid cube :color paint :x x :y y :z z
+            :sx width :sy height :sz depth)
+    )
+
+    (def (pin paint x y z diameter depth)
+        (place-3d :solid round :color paint :x x :y y :z z
+            :sx diameter :sy depth :sz diameter :pitch 90)
+    )
+
+    (def (copies self unit count pitch)
+        (if (> count 4)
+            (group-3d
+                (self self unit 4 pitch)
+                (at (self self unit (- count 4) pitch) (* 4 pitch) 0 0))
+            (if (== count 1) unit
+                (group-3d unit (at (self self unit (- count 1) pitch) pitch 0 0))))
+    )
+
+    (def (repeat-x unit count pitch) (copies copies unit count pitch))
+
+    (def (stack-y unit count pitch)
+        (place-3d :roll 90 :solid (repeat-x (place-3d :solid unit :roll -90) count pitch))
+    )
+)

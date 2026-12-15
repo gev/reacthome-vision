@@ -1,0 +1,8 @@
+(module automation.io-di
+    (export io-di)
+
+    (import shared.finish)
+    (import automation.io)
+
+    (def io-di (io-unit signal))
+)

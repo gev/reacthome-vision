@@ -1,0 +1,39 @@
+(module cabinet.plastron
+    (export plastrons)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import shared.layout)
+
+    (def (strip y height)
+        (group-3d
+            (block panel 0 y 69 440 height 3)
+            (block edge 0 (+ y (* 0.5 height)) 71 440 1.4 1)
+        )
+    )
+
+    (def (plate y)
+        (group-3d
+            (strip (+ y 45) 40)
+            (strip (- y 45) 40)
+            (at (repeat-x (block metal 0 0 0 10 2 1) 24 17.5) -201.25 (+ y 33) 71)
+        )
+    )
+
+    (def (stile x)
+        (group-3d
+            (block panel x 920 69 34 1466 3)
+            (at (stack-y (pin metal 0 0 0 7 2) 11 140) x 220 71)
+        )
+    )
+
+    (def (plastrons args)
+        (group-3d
+            (stile -237) (stile 237)
+            (plate incoming) (plate breakers) (plate residual) (plate switching)
+            (plate outputs) (plate lighting) (plate control)
+            (strip 523 29) (strip 420 43) (strip 287 38)
+            (strip 197 18) (strip 1641 22)
+        )
+    )
+)

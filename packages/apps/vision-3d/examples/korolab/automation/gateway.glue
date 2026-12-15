@@ -1,0 +1,13 @@
+(module automation.gateway
+    (export gateway)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import shared.legends)
+    (import automation.housing)
+
+    (def gateway (group-3d
+        (unit gw-mark)
+        (block edge -12.5 -8 90 19 14 9)
+    ))
+)

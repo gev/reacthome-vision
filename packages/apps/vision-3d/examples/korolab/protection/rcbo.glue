@@ -1,0 +1,7 @@
+(module protection.rcbo
+    (export rcbo)
+
+    (import protection.differential)
+
+    (def rcbo (differential 2))
+)

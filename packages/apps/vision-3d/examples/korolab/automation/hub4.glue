@@ -1,0 +1,8 @@
+(module automation.hub4
+    (export hub4)
+
+    (import automation.housing)
+    (import shared.legends)
+
+    (def hub4 (unit hub-mark))
+)

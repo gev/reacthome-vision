@@ -1,0 +1,13 @@
+(module cabinet.upright
+    (export upright)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def (upright x)
+        (group-3d
+            (block edge x 920 -55 30 1466 130)
+            (at (stack-y (block liner 0 0 0 10 10 3) 33 44.45) x 209 11)
+        )
+    )
+)

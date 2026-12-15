@@ -1,0 +1,37 @@
+(module grid
+    (export north south bay-width wing-depth west north-end south-end
+        both-wings all-bays bays-with-entry)
+
+    (import kit)
+
+    (def north -8)
+    (def south 8)
+    (def bay-width 6)
+    (def wing-depth 8)
+    (def west -12)
+    (def north-end (+ west (* 5 bay-width)))
+    (def south-end (+ west (* 4 bay-width)))
+
+    (def (both-wings make-wing)
+        (group-3d
+            (at (make-wing north-end) 0 0 north)
+            (at (make-wing south-end) 0 0 south)
+        )
+    )
+
+    (def (bay unit number)
+        (at unit (+ west (* (+ number 0.5) bay-width)) 0 0)
+    )
+
+    (def (bays-with-entry unit entry)
+        (def row (group-3d (bay unit 1) (bay unit 2) (bay unit 3)))
+        (group-3d
+            (at (group-3d (bay unit 0) row (bay unit 4)) 0 0 north)
+            (at (group-3d (bay entry 0) row) 0 0 south)
+        )
+    )
+
+    (def (all-bays unit)
+        (bays-with-entry unit unit)
+    )
+)

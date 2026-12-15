@@ -1,0 +1,24 @@
+(module power.supply
+    (export supply)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import shared.legends)
+
+    (def (supply width)
+        (def x (- 8 (* width 0.5)))
+        (group-3d
+            (block metal 0 0 67 width 125 94)
+            (block "#136B87" 0 0 116 (- width 3) 121 4)
+            (block "#0D506B" 0 49 118.4 (- width 4) 19 1)
+            (block "#0D506B" 0 -48 118.4 (- width 4) 21 1)
+            (at dc-mark x 22 119)
+            (block white (+ x 10) 11 119 20 1 0.5)
+            (at (stack-y (block metal 0 0 0 15 0.7 0.5) 4 4) (+ x 7) -15 119)
+            (at (repeat-x (block ink 0 0 0 2 2 58) 6 5) -12 62 68)
+            (at (repeat-x (block plug 0 0 0 7 11 5) 3 8) -8 52 121)
+            (at (repeat-x (block plug 0 0 0 7 11 5) 3 8) -8 -53 121)
+            (pin signal x -31 119 3 1)
+        )
+    )
+)

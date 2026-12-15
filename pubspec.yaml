@@ -5,6 +5,8 @@ environment:
   sdk: ^3.13.0
 
 workspace:
+  - apps/vision-3d/macos
+  - packages/apps/vision-3d
   - apps/flow/android
   - apps/flow/ios
   - apps/flow/elinux

@@ -1,0 +1,8 @@
+(module terminals.blue
+    (export terminal-blue)
+
+    (import terminals.clamp)
+    (import shared.finish)
+
+    (def terminal-blue (clamp toggle))
+)

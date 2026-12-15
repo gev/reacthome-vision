@@ -1,0 +1,8 @@
+(module automation.relay12
+    (export relay12)
+
+    (import automation.housing)
+    (import shared.legends)
+
+    (def relay12 (unit relay-mark))
+)

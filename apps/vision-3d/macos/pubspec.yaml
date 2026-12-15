@@ -1,0 +1,17 @@
+name: vision_3d_macos
+publish_to: none
+resolution: workspace
+version: 0.1.0+1
+environment:
+  sdk: ^3.13.0
+dependencies:
+  flutter:
+    sdk: flutter
+  vision_3d:
+  flutter3d_impeller: 1.0.0-rc.4
+  flutter3d_shaders: 1.0.0-rc.4
+  hooks: ^2.2.0
+flutter:
+  uses-material-design: true
+  assets:
+    - flutter3d_generated/shaders/

@@ -1,0 +1,36 @@
+(module automation.rows
+    (export output-row light-row controller-row)
+
+    (import shared.kit)
+    (import power.socket)
+    (import automation.relay12)
+    (import automation.dim12)
+    (import automation.led12)
+    (import automation.hub4)
+    (import automation.gateway)
+    (import automation.io-di)
+    (import automation.io-do)
+    (import automation.io-ai)
+    (import automation.plc)
+    (import automation.switch)
+
+    (def output-row (group-3d
+        (at (repeat-x relay12 2 105) -157.5 0 0)
+        (at (repeat-x dim12 2 105) 52.5 0 0)
+    ))
+
+    (def light-row (group-3d
+        (at (repeat-x led12 2 105) -157.5 0 0)
+        (at hub4 52.5 0 0)
+        (at gateway 157.5 0 0)
+    ))
+
+    (def controller-row (group-3d
+        (at (service-socket _) -184 0 0)
+        (at (repeat-x io-di 2 35) -138 0 0)
+        (at (repeat-x io-do 2 35) -68 0 0)
+        (at io-ai 2 0 0)
+        (at plc 72.5 0 0)
+        (at network-switch 161.5 0 0)
+    ))
+)

@@ -1,0 +1,33 @@
+(module protection.housing
+    (export case-body terminals toggle-pole)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def (case-body width)
+        (group-3d
+            (block "#BBC6D1" 0 0 37 width 88 34)
+            (block white 0 0 57 width 82 12)
+            (block white 0 0 72 width 45 19)
+            (block metal 0 22 82 width 1 1)
+        )
+    )
+
+    (def toggle-pole (group-3d
+        (block liner 0 -7 82.4 12 17 2)
+        (block toggle 0 -9 86 13 9 8)
+        (block "#479AFF" 0 -6 90 13 2 1)
+        (block toggle 0 18 82 12 1.4 1)
+        (block "#EF583C" 0 5 82 5 2 1)
+    ))
+
+    (def (terminals count)
+        (def hole (group-3d
+            (block ink 0 32 64 6 6 2)
+            (block ink 0 -32 64 6 6 2)
+            (block metal 0 32 65.5 4 1 1)
+            (block metal 0 -32 65.5 4 1 1)
+        ))
+        (at (repeat-x hole count 17.5) (* -8.75 (- count 1)) 0 0)
+    )
+)

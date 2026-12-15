@@ -1,0 +1,42 @@
+(module plant
+    (export plant)
+
+    (import kit)
+
+    (def graphite "#213347")
+    (def casing "#CBD8DD")
+
+    (def (fan z)
+        (group-3d
+            (tube-y graphite -15.56 4.02 z 0.08 1.05)
+            (tube-y "#758A98" -15.56 4.08 z 0.06 0.34)
+            (block casing -15.56 4.13 z 1.08 0.04 0.06)
+            (block casing -15.56 4.13 z 0.06 0.04 1.08)
+        )
+    )
+
+    (def (outdoor-unit args)
+        (group-3d
+            (block graphite -15.3 3.28 2 2.1 0.2 2.98)
+            (block casing -15.3 3.68 2 1.94 0.6 2.8)
+            (fan 1.38)
+            (fan 2.62)
+        )
+    )
+
+    (def (air-handler args)
+        (group-3d
+            (block graphite -15.85 3.3 -1.7 1.54 0.24 2.84)
+            (block "#617789" -15.85 4.28 -1.7 1.36 1.72 2.62)
+            (block casing -15.85 5.19 -1.7 1.45 0.1 2.74)
+            (block graphite -15.85 4.29 -0.36 1.12 1.28 0.08)
+            (block casing -15.85 4.05 -0.29 1.02 0.06 0.1)
+            (block casing -15.85 4.28 -0.29 1.02 0.06 0.1)
+            (block casing -15.85 4.51 -0.29 1.02 0.06 0.1)
+        )
+    )
+
+    (def (plant args)
+        (group-3d (air-handler args) (outdoor-unit args))
+    )
+)

@@ -1,0 +1,45 @@
+(module cooling
+    (export cooling)
+
+    (import grid)
+    (import kit)
+
+    (def liquid "#FF862E")
+    (def gas "#00D6CB")
+
+    (def (cassette args)
+        (group-3d
+            (block "#263442" 0 2.63 0 1.24 0.12 1.24)
+            (block "#EBF3F4" 0 2.74 0 1.08 0.16 1.08)
+            (block "#859DAC" 0 2.86 0 0.8 0.1 0.8)
+            (block "#FFFFFF" 0 2.55 0 0.89 0.06 0.89)
+        )
+    )
+
+    (def (circuit paint shaft-x lane level diameter)
+        (def (header end-x)
+            (def span (- (- end-x (* 0.5 bay-width)) shaft-x))
+            (tube-x paint (+ shaft-x (* 0.5 span)) level lane
+                (+ span diameter) diameter)
+        )
+        (def drop (group-3d
+            (tube-y paint 0 (* 0.5 (+ level 2.91)) lane (- level 2.91) diameter)
+            (tube-y "#344456" 0 3.07 lane 0.14 (+ diameter 0.06))
+            (tube-y paint 0 level lane 0.2 (+ diameter 0.04))
+        ))
+        (group-3d
+            (tube-z paint shaft-x level lane (+ (- south north) diameter) diameter)
+            (tube-y paint shaft-x (* 0.5 (+ level 3.98)) 1.65 (- level 3.98) diameter)
+            (both-wings header)
+            (all-bays drop)
+        )
+    )
+
+    (def (cooling args)
+        (group-3d
+            (all-bays (cassette args))
+            (circuit gas -14.93 -0.16 4.68 0.15)
+            (circuit liquid -14.57 0.16 4.92 0.105)
+        )
+    )
+)

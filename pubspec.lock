@@ -158,6 +158,163 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter3d:
+    dependency: transitive
+    description:
+      name: flutter3d
+      sha256: c5fe4f75d5baa3f6147ee13b9538d78d79f18973e4f94c6278328bbdbed72695
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.2"
+  flutter3d_app:
+    dependency: transitive
+    description:
+      name: flutter3d_app
+      sha256: ba9d54aad189c730a96fb45d9b9d8c647ce0ccce4ba1fbbb2e995a085a7bec09
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.2"
+  flutter3d_core:
+    dependency: transitive
+    description:
+      name: flutter3d_core
+      sha256: "751901c31f3ad1234d01717d534184c0fe5eb699698fb96f4372da04a02fdefe"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_cpu:
+    dependency: transitive
+    description:
+      name: flutter3d_cpu
+      sha256: a2dba611a9205f809a088593e9a5319d64d0ea0e6cc771c66d10e12f48dd1d39
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_fields:
+    dependency: transitive
+    description:
+      name: flutter3d_fields
+      sha256: "543eb247f5c8b48ac6882f11f1edfe802acf0acdabc82deb89efa12464049cbd"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_foundation:
+    dependency: transitive
+    description:
+      name: flutter3d_foundation
+      sha256: "69669ff22089e4e2d3d39470f940171d8b160791aa47fe98cf95c56c890fab3c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_hardware:
+    dependency: transitive
+    description:
+      name: flutter3d_hardware
+      sha256: "8d95100ee0bffb66c9636494d37e4589eb7f6c0af909e1b14219b1b72dc9fc9b"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_hub:
+    dependency: transitive
+    description:
+      name: flutter3d_hub
+      sha256: "5d11ffdc0fa84eb25461baeb0e282eedfb346180ddab1ccf9850c8d785125a1a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_impeller:
+    dependency: transitive
+    description:
+      name: flutter3d_impeller
+      sha256: "4ffc6fcba983cbc4656a1133596dbb46d70a99f08e8d5e3d1e4bd74f4065cf31"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_level_scene:
+    dependency: transitive
+    description:
+      name: flutter3d_level_scene
+      sha256: a3702ef239953c1e7d04c462ff6064f713132a102d4f23268eadb2bc5d94cd5b
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_matter:
+    dependency: transitive
+    description:
+      name: flutter3d_matter
+      sha256: "3af237b63152b872a3c2e837439b6dc27da3701d8fe81d32348f2903cbbb525d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_mesh:
+    dependency: transitive
+    description:
+      name: flutter3d_mesh
+      sha256: "12522b1027954f32a7c344597c4ec705d81e2729109636c0b65de9e2a7c1a914"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.2"
+  flutter3d_particles:
+    dependency: transitive
+    description:
+      name: flutter3d_particles
+      sha256: "6b43988a1782d3649cea832419a9e9b23b8306ecacd7b985269724b47bbe89db"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_physics:
+    dependency: transitive
+    description:
+      name: flutter3d_physics
+      sha256: "6012fdc71e886b8002870415f2c3d6f13d9a512e5fdf2940900e2bd8073b0ac3"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_plugin_api:
+    dependency: transitive
+    description:
+      name: flutter3d_plugin_api
+      sha256: "4c034d6b02285fc28ee603d45902c8017522681b8d325320d01c569b45445dfe"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_shaders:
+    dependency: transitive
+    description:
+      name: flutter3d_shaders
+      sha256: "406989ee6f17fb32bb15f1efa46786754e0ee4b38999ffc104ffa022f87d0f68"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_sim:
+    dependency: transitive
+    description:
+      name: flutter3d_sim
+      sha256: "7f2640ae33b1d0e12588c7dbb57f26a7a09c36684eb5e76554599c1f0582b50b"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_webgl:
+    dependency: transitive
+    description:
+      name: flutter3d_webgl
+      sha256: "5fe51e00b816589b625ece53126e67e6da479de9331f21395847f17a52e3803c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_webgpu:
+    dependency: transitive
+    description:
+      name: flutter3d_webgpu
+      sha256: "0b9515e6c94dd535a8da5d732dd76541ca363a54a3e7f8030e2efa9d935425d2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter_gpu:
+    dependency: transitive
+    description: flutter
+    source: sdk
+    version: "0.0.0"
   flutter_launcher_icons:
     dependency: transitive
     description:
@@ -799,4 +956,4 @@ packages:
     version: "3.1.4"
 sdks:
   dart: ">=3.14.0 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"

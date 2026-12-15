@@ -1,0 +1,49 @@
+(module protection.rows
+    (export feed branch-bank residual-bank contactors)
+
+    (import shared.kit)
+    (import protection.qf3)
+    (import protection.rcd)
+    (import protection.rcbo)
+    (import protection.c10)
+    (import protection.c16)
+    (import protection.c25)
+    (import protection.contactor)
+    (import power.distributor)
+    (import power.psu24)
+
+    (def feed (group-3d
+        (at qf3 -183.75 0 0)
+        (at rcd -120.5 0 0)
+        (at rcd -49.5 0 0)
+        (at distributor 56.5 0 0)
+        (at psu24 163.5 0 0)
+    ))
+
+    (def (slot index device)
+        (at device (+ -201.25 (* index 17.5)) 0 0))
+
+    (def branch-bank (group-3d
+        (slot 0 (repeat-x c25 2 17.5))
+        (slot 2 c16)
+        (slot 3 (repeat-x c10 2 17.5))
+        (slot 5 (repeat-x c16 4 17.5))
+        (slot 9 c10)
+        (slot 10 (repeat-x c16 2 17.5))
+        (slot 12 c25)
+        (slot 13 (repeat-x c16 2 17.5))
+        (slot 15 (repeat-x c10 2 17.5))
+        (slot 17 (repeat-x c16 6 17.5))
+    ))
+
+    (def residual-bank (at (repeat-x rcbo 11 35) -192.5 0 0))
+
+    (def contactors (group-3d
+        (at qf3 -183.75 0 0)
+        (at rcd -121.5 0 0)
+        (at qf3 -59.25 0 0)
+        (at rcd 3 0 0)
+        (at contactor 74 0 0)
+        (at contactor 145 0 0)
+    ))
+)

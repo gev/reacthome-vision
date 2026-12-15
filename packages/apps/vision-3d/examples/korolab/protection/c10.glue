@@ -1,0 +1,8 @@
+(module protection.c10
+    (export c10)
+
+    (import protection.breaker)
+    (import shared.legends)
+
+    (def c10 (breaker 1 c10-mark))
+)

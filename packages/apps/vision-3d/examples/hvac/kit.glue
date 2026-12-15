@@ -1,0 +1,30 @@
+(module kit
+    (export block tube-x tube-y tube-z at)
+
+    (def cube (box-3d :width 1 :height 1 :depth 1))
+    (def round (cylinder-3d :radius 0.5 :height 1))
+
+    (def (at part x y z)
+        (place-3d :solid part :x x :y y :z z)
+    )
+
+    (def (block paint x y z width height depth)
+        (place-3d :solid cube :color paint :x x :y y :z z
+            :sx width :sy height :sz depth)
+    )
+
+    (def (tube-x paint x y z length diameter)
+        (place-3d :solid round :color paint :x x :y y :z z
+            :sx diameter :sy length :sz diameter :roll 90)
+    )
+
+    (def (tube-y paint x y z length diameter)
+        (place-3d :solid round :color paint :x x :y y :z z
+            :sx diameter :sy length :sz diameter)
+    )
+
+    (def (tube-z paint x y z length diameter)
+        (place-3d :solid round :color paint :x x :y y :z z
+            :sx diameter :sy length :sz diameter :pitch 90)
+    )
+)

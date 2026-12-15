@@ -1,0 +1,8 @@
+(module automation.io-ai
+    (export io-ai)
+
+    (import shared.finish)
+    (import automation.io)
+
+    (def io-ai (io-unit accent))
+)

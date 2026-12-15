@@ -1,0 +1,16 @@
+(module power.socket
+    (export service-socket)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def (service-socket args)
+        (group-3d
+            (block white 0 0 40 52 88 40)
+            (block white 0 0 69 52 48 18)
+            (pin metal 0 0 79 39 2)
+            (pin ink -9 0 81 5 2)
+            (pin ink 9 0 81 5 2)
+        )
+    )
+)

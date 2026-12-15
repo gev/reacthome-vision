@@ -1,0 +1,19 @@
+(module terminals.bus
+    (export earth-row)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def (earth-row args)
+        (def bus (group-3d
+            (block "#CF984A" 0 0 39 176 14 18)
+            (at (repeat-x (block metal 0 0 0 5 6 5) 16 10) -75 0 50)
+        ))
+        (group-3d
+            (block toggle -100 0 26 190 20 12)
+            (block "#B7CA27" 100 0 26 190 20 12)
+            (at bus -100 0 0)
+            (at bus 100 0 0)
+        )
+    )
+)

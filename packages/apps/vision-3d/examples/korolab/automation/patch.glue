@@ -1,0 +1,12 @@
+(module automation.patch
+    (export patch)
+
+    (import shared.finish)
+    (import shared.kit)
+
+    (def patch (group-3d
+        (block toggle 145 666 111 6 130 6)
+        (block toggle 145 734 101 6 6 26)
+        (block toggle 145 604 101 6 6 26)
+    ))
+)

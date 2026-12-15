@@ -1,0 +1,45 @@
+(module model
+    (export part)
+
+    (def width 2.8)
+    (def height 2.655)
+    (def depth 1)
+    (def bevel 0.2)
+
+    (def ridge-radius 0.35)
+    (def left-eave-radius 0.5)
+    (def right-eave-radius 0.5)
+    (def left-base-radius 0.35)
+    (def right-base-radius 0.35)
+
+    (def half-width (* 0.5 width))
+    (def half-height (* 0.5 height))
+    (def ridge-y (- half-height ridge-radius))
+
+    (def (eave side radius)
+        (def x (- half-width radius))
+        (def shift (* 1.41421356237 (- ridge-radius radius)))
+        (circle-2d :x (* side x) :y (+ (- ridge-y x) shift) :radius radius)
+    )
+
+    (def (base side radius)
+        (circle-2d
+            :x (* side (- half-width radius))
+            :y (- radius half-height)
+            :radius radius)
+    )
+
+    (def (part args)
+        (extrude-3d
+            :depth depth
+            :bevel bevel
+            :profile (hull-2d
+                (circle-2d :x 0 :y ridge-y :radius ridge-radius)
+                (eave -1 left-eave-radius)
+                (eave 1 right-eave-radius)
+                (base -1 left-base-radius)
+                (base 1 right-base-radius)
+            )
+        )
+    )
+)

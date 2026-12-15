@@ -1,0 +1,8 @@
+(module terminals.pe
+    (export terminal-pe)
+
+    (import terminals.clamp)
+    (import shared.finish)
+
+    (def terminal-pe (clamp "#C4D929"))
+)

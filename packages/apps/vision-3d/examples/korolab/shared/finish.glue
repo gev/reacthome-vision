@@ -1,0 +1,15 @@
+(module shared.finish
+    (export powder edge liner panel metal white ink toggle plug signal accent)
+
+    (def powder "#1A1D23")
+    (def edge "#3B404B")
+    (def liner "#090D13")
+    (def panel "#343A44")
+    (def metal "#A6B1BD")
+    (def white "#F2F5FA")
+    (def ink "#202935")
+    (def toggle "#1763CC")
+    (def plug "#13AD77")
+    (def signal "#8EFF85")
+    (def accent "#2FE3F5")
+)

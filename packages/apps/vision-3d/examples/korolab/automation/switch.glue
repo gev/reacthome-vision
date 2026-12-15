@@ -1,0 +1,13 @@
+(module automation.switch
+    (export network-switch)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import automation.housing)
+
+    (def network-switch (group-3d
+        (housing 69 8)
+        (at (repeat-x (block edge 0 0 0 13 12 7) 4 15) -22.5 -7 90)
+        (at (repeat-x (block signal 0 0 0 2 2 1) 4 15) -18.5 3 91)
+    ))
+)

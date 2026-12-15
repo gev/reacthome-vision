@@ -1,0 +1,17 @@
+(module supply
+    (export supply-air)
+
+    (import kit)
+    (import air)
+
+    (def blue "#197AFF")
+    (def level 4.18)
+    (def shaft-x -14)
+
+    (def (supply-air args)
+        (group-3d
+            (network blue level shaft-x -0.65 -1.35)
+            (block blue -14.585 level -1.7 1.17 0.44 0.66)
+        )
+    )
+)

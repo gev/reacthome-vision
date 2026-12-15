@@ -1,0 +1,17 @@
+(module main
+    (export main overview)
+
+    (import model)
+
+    (def (overview args)
+        (scene-3d :solid (part args) :distance 5.1 :yaw 32 :pitch 34)
+    )
+
+    (def (index-route args)
+        (route :screen (overview args))
+    )
+
+    (def (main args)
+        (app :routes (:index index-route))
+    )
+)

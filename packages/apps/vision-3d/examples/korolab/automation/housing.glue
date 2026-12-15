@@ -1,0 +1,32 @@
+(module automation.housing
+    (export housing unit)
+
+    (import shared.kit)
+    (import shared.finish)
+
+    (def plug-bank (group-3d
+        (block plug 0 0 62 6.7 12 10)
+        (block ink 0 1 68 3.5 4 2)
+        (block metal 0 1 69 2.5 1 1)
+    ))
+
+    (def (housing width pins)
+        (def start (* -3.8 (- pins 1)))
+        (def edge-row (repeat-x plug-bank pins 7.6))
+        (group-3d
+            (block ink 0 0 40 width 90 40)
+            (block liner 0 0 72 width 49 28)
+            (block panel 0 0 86.4 width 1 1)
+            (at edge-row start 36 0)
+            (at edge-row start -36 0)
+            (at (repeat-x (block metal 0 0 0 2 1.4 1) pins 7.6) start 16 87)
+            (block signal (- 6 (* 0.5 width)) 7 87 2.4 2.4 1)
+        )
+    )
+
+    (def body (housing 103.8 12))
+
+    (def (unit mark)
+        (group-3d body (at mark -45 -11 87))
+    )
+)

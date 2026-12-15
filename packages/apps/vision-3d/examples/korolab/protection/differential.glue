@@ -1,0 +1,18 @@
+(module protection.differential
+    (export differential)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import protection.housing)
+
+    (def (differential count)
+        (def width (* count 17.5))
+        (group-3d
+            (case-body (- width 0.6))
+            (terminals count)
+            (at toggle-pole (- 8.75 (* width 0.5)) 0 0)
+            (block ink (- (* width 0.5) 8) 7 83 7 5 3)
+            (block "#EBB25A" (- (* width 0.5) 8) -7 83 6 6 3)
+        )
+    )
+)

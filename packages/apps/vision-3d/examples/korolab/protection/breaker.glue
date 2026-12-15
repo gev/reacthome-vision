@@ -1,0 +1,18 @@
+(module protection.breaker
+    (export breaker)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import protection.housing)
+
+    (def (breaker count mark)
+        (def width (* count 17.5))
+        (group-3d
+            (case-body (- width 0.6))
+            (terminals count)
+            (at mark (- 4 (* width 0.5)) 12 83)
+            (at (repeat-x toggle-pole count 17.5) (* -8.75 (- count 1)) 0 0)
+            (block toggle 0 -10 89 (- width 4) 4 2)
+        )
+    )
+)

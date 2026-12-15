@@ -1,0 +1,13 @@
+(module protection.contactor
+    (export contactor)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import protection.housing)
+
+    (def contactor (group-3d
+        (case-body 69.5) (terminals 4)
+        (block ink 0 6 82 13 2 1)
+        (block plug 0 -8 82 8 4 2)
+    ))
+)

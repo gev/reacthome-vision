@@ -1,0 +1,17 @@
+(module cabinet.frame
+    (export frame)
+
+    (import shared.kit)
+
+    (def (frame paint width height border depth)
+        (def x (* 0.5 (- width border)))
+        (def y (* 0.5 (- height border)))
+        (def span (- height (* 2 border)))
+        (group-3d
+            (block paint 0 y 0 width border depth)
+            (block paint 0 (- 0 y) 0 width border depth)
+            (block paint x 0 0 border span depth)
+            (block paint (- 0 x) 0 0 border span depth)
+        )
+    )
+)

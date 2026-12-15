@@ -1,0 +1,15 @@
+(module power.psu24
+    (export psu24)
+
+    (import shared.kit)
+    (import shared.finish)
+    (import shared.legends)
+
+    (def psu24 (group-3d
+        (block ink 0 0 43 69 90 46)
+        (block liner 0 0 76 68 45 20)
+        (block "#D44339" 0 5 86.5 67 3 1)
+        (at dc-mark -28.5 -6 87)
+        (pin signal 26.5 -8 87 3 1)
+    ))
+)

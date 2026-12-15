@@ -1,0 +1,8 @@
+(module protection.qf3
+    (export qf3)
+
+    (import protection.breaker)
+    (import shared.legends)
+
+    (def qf3 (breaker 3 c40-mark))
+)

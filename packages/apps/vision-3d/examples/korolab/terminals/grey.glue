@@ -1,0 +1,8 @@
+(module terminals.grey
+    (export terminal-grey)
+
+    (import terminals.clamp)
+    (import shared.finish)
+
+    (def terminal-grey (clamp metal))
+)
