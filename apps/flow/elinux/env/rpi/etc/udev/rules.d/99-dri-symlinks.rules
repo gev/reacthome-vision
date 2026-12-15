@@ -1,0 +1,1 @@
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", DRIVERS=="rockchip-drm", SYMLINK+="dri/display"
