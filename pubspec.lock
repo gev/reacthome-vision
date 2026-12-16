@@ -162,18 +162,18 @@ packages:
     dependency: transitive
     description:
       name: flutter3d
-      sha256: c5fe4f75d5baa3f6147ee13b9538d78d79f18973e4f94c6278328bbdbed72695
+      sha256: "3d39d9770b9e0192fba984913e00de054d76ed6cea8d49087b617ad41d65cb34"
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.4"
   flutter3d_app:
     dependency: transitive
     description:
       name: flutter3d_app
-      sha256: ba9d54aad189c730a96fb45d9b9d8c647ce0ccce4ba1fbbb2e995a085a7bec09
+      sha256: "8212887089a67c93d167705a9a07054b84e163e467791dff53c0ba11d765b46a"
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.4"
   flutter3d_core:
     dependency: transitive
     description:
@@ -250,10 +250,10 @@ packages:
     dependency: transitive
     description:
       name: flutter3d_mesh
-      sha256: "12522b1027954f32a7c344597c4ec705d81e2729109636c0b65de9e2a7c1a914"
+      sha256: "088506c78bd6171bfb1ebc2a7bfb1f499eb936ac2e6fb797146f7f13fbe48dd9"
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.4"
   flutter3d_particles:
     dependency: transitive
     description:
@@ -307,6 +307,14 @@ packages:
     description:
       name: flutter3d_webgpu
       sha256: "0b9515e6c94dd535a8da5d732dd76541ca363a54a3e7f8030e2efa9d935425d2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0-rc.4"
+  flutter3d_wgpu:
+    dependency: transitive
+    description:
+      name: flutter3d_wgpu
+      sha256: be11f75d0c70d401bdeeeb960208e26e1646aab4a68c45ecaa2a98fea98d9e1b
       url: "https://pub.dev"
     source: hosted
     version: "1.0.0-rc.4"

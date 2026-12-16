@@ -7,9 +7,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter3d: 1.0.0-rc.2
-  flutter3d_app: 1.0.0-rc.2
-  flutter3d_mesh: 1.0.0-rc.2
+  flutter3d: 1.0.0-rc.4
+  flutter3d_app: 1.0.0-rc.4
+  flutter3d_mesh: 1.0.0-rc.4
   glue:
   vision:
 dev_dependencies:
