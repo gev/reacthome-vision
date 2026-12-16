@@ -1,0 +1,9 @@
+.include /etc/pulse/default.pa
+
+.nofail
+
+load-module module-virtual-source source_name=mic_boost master=alsa_input.platform-soc_sound.stereo-fallback use_volume_sharing=no
+
+set-source-volume alsa_input.platform-soc_sound.stereo-fallback 164619
+
+set-default-source mic_boost
