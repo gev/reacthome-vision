@@ -12,7 +12,7 @@ class LinearSlider extends StatelessWidget {
   final double? width, height;
   final double? focusedThickness;
   final double borderRadius;
-  final Duration animationDuration;
+  final Duration animationDuration, touchHoldDuration;
   final Curve animationCurve;
 
   const LinearSlider({
@@ -32,6 +32,7 @@ class LinearSlider extends StatelessWidget {
     required this.focusedThickness,
     required this.borderRadius,
     required this.animationDuration,
+    this.touchHoldDuration = sliderTouchHoldDuration,
     required this.animationCurve,
   });
 
@@ -64,6 +65,7 @@ class LinearSlider extends StatelessWidget {
         jumpToTap: jumpToTap,
         enableHapticOnTap: enableHapticOnTap,
         enableHapticOnBounds: enableHapticOnBounds,
+        touchHoldDuration: touchHoldDuration,
         interactionExtent: thickness,
         focusedExtent: focusedThickness ?? thickness,
         animationDuration: animationDuration,

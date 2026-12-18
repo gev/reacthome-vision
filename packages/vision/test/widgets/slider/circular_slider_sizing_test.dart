@@ -3,6 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/widgets/slider/circular_slider.dart';
+import 'package:vision/widgets/value_control.dart';
+
+Future<void> holdTrack(WidgetTester tester, Offset position) async {
+  final gesture = await tester.startGesture(position);
+  await tester.pump(sliderTouchHoldDuration);
+  await gesture.up();
+}
 
 void main() {
   for (final diameter in <double?>[null, 120, 500]) {
@@ -29,7 +36,7 @@ void main() {
         final expected = diameter == 120 ? 120.0 : 240.0;
         expect(rect.size, Size.square(expected));
         expect(rect.center, tester.getCenter(find.byType(CircularSlider)));
-        await tester.tapAt(Offset(rect.center.dx, rect.top + 10));
+        await holdTrack(tester, Offset(rect.center.dx, rect.top + 10));
         await tester.pumpAndSettle();
         expect(value, closeTo(0.5, 0.0001));
       },
@@ -64,7 +71,7 @@ void main() {
 
     final topOfArc = Offset(rect.center.dx, rect.top + 18);
     final gesture = await tester.startGesture(topOfArc);
-    await tester.pump();
+    await tester.pump(sliderTouchHoldDuration);
     expect(values.last, closeTo(0.5, 0.0001));
 
     await gesture.moveTo(rect.center + const Offset(36, 0));
@@ -91,10 +98,10 @@ void main() {
     );
     final rect = tester.getRect(find.byType(CustomPaint).last);
     final trackCenter = Offset(rect.center.dx, rect.top + 18);
-    await tester.tapAt(trackCenter + const Offset(0, 5));
-    await tester.tapAt(trackCenter - const Offset(0, 5));
+    await holdTrack(tester, trackCenter + const Offset(0, 5));
+    await holdTrack(tester, trackCenter - const Offset(0, 5));
     expect(values, isEmpty);
-    await tester.tapAt(trackCenter + const Offset(0, 3));
+    await holdTrack(tester, trackCenter + const Offset(0, 3));
     expect(values.last, closeTo(0.5, 0.0001));
   });
 
@@ -115,9 +122,9 @@ void main() {
       ),
     );
     final center = tester.getCenter(find.byType(CircularSlider));
-    await tester.tapAt(center + const Offset(102, 0));
+    await holdTrack(tester, center + const Offset(102, 0));
     expect(values, isEmpty);
-    await tester.tapAt(center - const Offset(102, 0));
+    await holdTrack(tester, center - const Offset(102, 0));
     expect(values.last, closeTo(1 / 6, 0.0001));
   });
 
@@ -142,7 +149,7 @@ void main() {
     expect(dial.size, const Size.square(240));
     expect(dial.topLeft, box.topLeft);
     expect(box.height, lessThan(dial.height));
-    await tester.tapAt(Offset(dial.center.dx, dial.top + 18));
+    await holdTrack(tester, Offset(dial.center.dx, dial.top + 18));
     expect(values.last, closeTo(0.5, 0.0001));
   });
 

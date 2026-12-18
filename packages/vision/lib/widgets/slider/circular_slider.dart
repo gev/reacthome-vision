@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show HitTestBehavior;
 import 'package:material_ui/material_ui.dart';
 
 import '../value_control.dart';
@@ -25,6 +24,9 @@ class CircularSlider extends StatelessWidget {
   final Color? inactiveColor;
   final StrokeCap cap;
   final Duration animationDuration;
+
+  /// Touch must stay on the slider for this long. Zero starts immediately.
+  final Duration touchHoldDuration;
   final Curve animationCurve;
   final bool jumpToTap;
   final bool enableHapticOnTap;
@@ -46,6 +48,7 @@ class CircularSlider extends StatelessWidget {
     this.inactiveColor,
     this.cap = StrokeCap.round,
     this.animationDuration = const Duration(milliseconds: 300),
+    this.touchHoldDuration = sliderTouchHoldDuration,
     this.animationCurve = Curves.easeOutBack,
     this.jumpToTap = true,
     this.enableHapticOnTap = true,
@@ -131,6 +134,7 @@ class CircularSlider extends StatelessWidget {
             jumpToTap: jumpToTap,
             enableHapticOnTap: enableHapticOnTap,
             enableHapticOnBounds: enableHapticOnBounds,
+            touchHoldDuration: touchHoldDuration,
             interactionExtent: width,
             focusedExtent: focusedWidth ?? width,
             animationDuration: animationDuration,

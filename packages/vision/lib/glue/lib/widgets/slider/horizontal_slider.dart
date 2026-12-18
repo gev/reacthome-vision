@@ -2,6 +2,7 @@ import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:glue_flutter_ui/utils/widget_properties.dart';
 import 'package:vision/widgets/slider/horizontal_slider.dart';
+import 'package:vision/widgets/value_control.dart';
 
 /// HorizontalSlider widget function
 final Ir horizontalSlider = IrNativeFunc(horizontalSliderImpl);
@@ -15,6 +16,9 @@ Eval<Ir> _createHorizontalSlider(WidgetProperties properties) {
   return getRuntime().bind((runtime) {
     final sliderWidget = HorizontalSlider(
       value: properties.getDouble('value') ?? 0,
+      touchHoldDuration:
+          properties.getValue<Duration>('touch-hold-duration') ??
+          sliderTouchHoldDuration,
       min: properties.getDouble('min') ?? 0,
       max: properties.getDouble('max') ?? 1,
       onChanged: properties.getCallback<double>('on-changed')?.call(runtime),

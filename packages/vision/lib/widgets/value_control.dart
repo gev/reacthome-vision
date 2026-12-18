@@ -2,6 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+const sliderTouchHoldDuration = Duration(milliseconds: 120);
+
 /// Shared value, gesture, and interaction animation for sliders and closures.
 ///
 /// [valueAt] maps local coordinates to an unclamped normalized value. A null
@@ -15,6 +17,7 @@ class ValueControl extends StatefulWidget {
   final Curve animationCurve;
   final Axis? axis;
   final bool relativeDrag;
+  final Duration? touchHoldDuration;
   final HitTestBehavior behavior;
   final double Function(Offset start, Offset current)? dragDelta;
   final double Function(Offset) valueAt;
@@ -38,6 +41,7 @@ class ValueControl extends StatefulWidget {
     required this.builder,
     this.axis,
     this.relativeDrag = false,
+    this.touchHoldDuration,
     this.behavior = HitTestBehavior.opaque,
     this.dragDelta,
     this.changeThreshold = 0.0001,
@@ -110,12 +114,12 @@ class _ValueControlState extends State<ValueControl>
     widget.onChanged?.call(widget.min + next * (widget.max - widget.min));
   }
 
-  void _onDown(DragDownDetails details) {
+  void _beginInteraction(Offset position) {
     _dragHapticTriggered = false;
     _dragStartValue = _normalizedValue;
-    _dragStartPosition = details.localPosition;
+    _dragStartPosition = position;
     _controller.forward();
-    if (widget.jumpToTap) _handleInput(details.localPosition);
+    if (widget.jumpToTap) _handleInput(position);
     if (widget.enableHapticOnTap) HapticFeedback.selectionClick();
   }
 
@@ -123,12 +127,12 @@ class _ValueControlState extends State<ValueControl>
     _handleInput(details.localPosition, isDrag: true);
   }
 
-  void _onUpdate(DragUpdateDetails details) {
+  void _updateInteraction(Offset position) {
     if (!_dragHapticTriggered && widget.enableHapticOnTap) {
       HapticFeedback.selectionClick();
       _dragHapticTriggered = true;
     }
-    _handleInput(details.localPosition, isDrag: true);
+    _handleInput(position, isDrag: true);
   }
 
   void _onEnd(DragEndDetails details) => _finishInteraction();
@@ -137,13 +141,32 @@ class _ValueControlState extends State<ValueControl>
     _controller.reverse();
   }
 
+  Duration? get _touchHoldDuration {
+    final duration = widget.touchHoldDuration;
+    return duration != null && duration > Duration.zero ? duration : null;
+  }
+
   void _configure(DragGestureRecognizer recognizer) {
-    recognizer
-      ..onDown = _onDown
-      ..onStart = _onStart
-      ..onUpdate = _onUpdate
-      ..onEnd = _onEnd
-      ..onCancel = _finishInteraction;
+    recognizer.supportedDevices = _touchHoldDuration == null
+        ? null
+        : PointerDeviceKind.values
+              .where((kind) => kind != PointerDeviceKind.touch)
+              .toSet();
+    recognizer.onDown = (details) => _beginInteraction(details.localPosition);
+    recognizer.onStart = _onStart;
+    recognizer.onUpdate = (details) =>
+        _updateInteraction(details.localPosition);
+    recognizer.onEnd = _onEnd;
+    recognizer.onCancel = _finishInteraction;
+  }
+
+  void _configureTouchHold(LongPressGestureRecognizer recognizer) {
+    recognizer.onLongPressStart = (details) =>
+        _beginInteraction(details.localPosition);
+    recognizer.onLongPressMoveUpdate = (details) =>
+        _updateInteraction(details.localPosition);
+    recognizer.onLongPressEnd = (_) => _finishInteraction();
+    recognizer.onLongPressCancel = _finishInteraction;
   }
 
   Widget _buildValueAnimation(BuildContext context, Widget? child) =>
@@ -170,9 +193,20 @@ class _ValueControlState extends State<ValueControl>
       builder: _buildValueAnimation,
     );
     if (widget.onChanged == null) return slider;
+    final touchHoldDuration = _touchHoldDuration;
     return RawGestureDetector(
+      key: ValueKey(touchHoldDuration),
       behavior: widget.behavior,
       gestures: {
+        if (touchHoldDuration != null)
+          LongPressGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(
+                  duration: touchHoldDuration,
+                  supportedDevices: const {PointerDeviceKind.touch},
+                ),
+                _configureTouchHold,
+              ),
         if (widget.axis == Axis.horizontal)
           _EagerHorizontalDragGestureRecognizer:
               GestureRecognizerFactoryWithHandlers<

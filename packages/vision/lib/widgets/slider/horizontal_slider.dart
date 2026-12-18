@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../value_control.dart';
 import 'linear_slider.dart';
 
 class HorizontalSlider extends StatelessWidget {
@@ -15,6 +16,9 @@ class HorizontalSlider extends StatelessWidget {
   final double? focusedHeight;
   final double borderRadius;
   final Duration animationDuration;
+
+  /// Touch must stay on the slider for this long. Zero starts immediately.
+  final Duration touchHoldDuration;
   final Curve animationCurve;
 
   const HorizontalSlider({
@@ -33,6 +37,7 @@ class HorizontalSlider extends StatelessWidget {
     this.focusedHeight,
     this.borderRadius = 0.0,
     this.animationDuration = const Duration(milliseconds: 300),
+    this.touchHoldDuration = sliderTouchHoldDuration,
     this.animationCurve = Curves.easeOutBack,
   });
 
@@ -53,6 +58,7 @@ class HorizontalSlider extends StatelessWidget {
     focusedThickness: focusedHeight,
     borderRadius: borderRadius,
     animationDuration: animationDuration,
+    touchHoldDuration: touchHoldDuration,
     animationCurve: animationCurve,
   );
 }

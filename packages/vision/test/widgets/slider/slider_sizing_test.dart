@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/widgets/slider/horizontal_slider.dart';
 import 'package:vision/widgets/slider/vertical_slider.dart';
+import 'package:vision/widgets/value_control.dart';
 
 void main() {
   for (final axis in Axis.values) {
@@ -55,7 +56,9 @@ void main() {
         final position = axis == Axis.horizontal
             ? Offset(rect.left + rect.width * 0.75, rect.center.dy)
             : Offset(rect.center.dx, rect.top + rect.height * 0.25);
-        await tester.tapAt(position);
+        final gesture = await tester.startGesture(position);
+        await tester.pump(sliderTouchHoldDuration);
+        await gesture.up();
         await tester.pumpAndSettle();
         expect(value, closeTo(0.75, 0.0001));
       });
@@ -80,7 +83,10 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.byType(CustomPaint).last);
+        final center = tester.getCenter(find.byType(CustomPaint).last);
+        final gesture = await tester.startGesture(center);
+        await tester.pump(sliderTouchHoldDuration);
+        await gesture.up();
         await tester.pumpAndSettle();
         expect(value, closeTo(0.5, 0.0001));
       },
