@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show HitTestBehavior;
 import 'package:material_ui/material_ui.dart';
 
 import '../value_control.dart';
@@ -13,6 +14,9 @@ class CircularSlider extends StatelessWidget {
   /// Fits the smaller bounded parent dimension when omitted.
   /// Defaults to 150 when both dimensions are unbounded.
   final double? diameter;
+
+  /// Removes unused space around the arc without resizing the dial.
+  final bool trimEmptySpace;
   final double width;
   final double? focusedWidth;
   final double startAngle;
@@ -30,6 +34,7 @@ class CircularSlider extends StatelessWidget {
     super.key,
     required this.value,
     this.diameter,
+    this.trimEmptySpace = false,
     this.onChanged,
     this.min = 0.0,
     this.max = 1.0,
@@ -59,6 +64,43 @@ class CircularSlider extends StatelessWidget {
     return (angle / sweep).clamp(0.0, 1.0);
   }
 
+  Rect _arcBounds(double diameter) {
+    final square = Offset.zero & Size.square(diameter);
+    if (!trimEmptySpace || diameter == 0) return square;
+
+    final sweep = endAngle - startAngle;
+    final radius = math.max(0.0, (diameter - math.max(width, 36.0)) / 2);
+    // Reserve room for the focused stroke, including square cap corners.
+    final halfStroke =
+        math.max(36.0, math.max(width, focusedWidth ?? width)) / 2;
+    final strokeInset = cap == StrokeCap.square
+        ? halfStroke * math.sqrt2
+        : halfStroke;
+
+    double extent(double direction) {
+      final angle = (direction - startAngle) % (2 * math.pi);
+      final projection = angle <= sweep
+          ? 1.0
+          : math.max(
+              math.cos(startAngle - direction),
+              math.cos(endAngle - direction),
+            );
+      return diameter / 2 + projection * radius + strokeInset + 1;
+    }
+
+    return square.intersect(
+      Rect.fromLTRB(
+        diameter - extent(math.pi),
+        diameter - extent(-math.pi / 2),
+        extent(0),
+        extent(math.pi / 2),
+      ),
+    );
+  }
+
+  double _cropAlignment(double leadingTrim, double totalTrim) =>
+      totalTrim > 0 ? 2 * leadingTrim / totalTrim - 1 : 0;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -68,9 +110,17 @@ class CircularSlider extends StatelessWidget {
         available,
       );
       final theme = Theme.of(context);
-      return Align(
-        widthFactor: 1,
-        heightFactor: 1,
+      final bounds = _arcBounds(resolvedDiameter);
+      final trimmedWidth = resolvedDiameter - bounds.width;
+      final trimmedHeight = resolvedDiameter - bounds.height;
+      final trim = trimmedWidth > 0 || trimmedHeight > 0;
+      final slider = Align(
+        alignment: Alignment(
+          _cropAlignment(bounds.left, trimmedWidth),
+          _cropAlignment(bounds.top, trimmedHeight),
+        ),
+        widthFactor: trim ? bounds.width / resolvedDiameter : 1,
+        heightFactor: trim ? bounds.height / resolvedDiameter : 1,
         child: SizedBox.square(
           dimension: resolvedDiameter,
           child: ValueControl(
@@ -86,14 +136,17 @@ class CircularSlider extends StatelessWidget {
             animationDuration: animationDuration,
             animationCurve: animationCurve,
             changeThreshold: 0.001,
+            behavior: HitTestBehavior.deferToChild,
             valueAt: (position) => _valueAt(position, resolvedDiameter),
             builder: (context, value, thickness) => CustomPaint(
               size: Size.square(resolvedDiameter),
               painter: _SliderPainter(
+                diameter: resolvedDiameter,
                 normalizedValue: value,
                 startAngle: startAngle,
                 endAngle: endAngle,
                 strokeWidth: thickness,
+                hitStrokeWidth: width,
                 activeColor: activeColor ?? theme.colorScheme.primary,
                 inactiveColor:
                     inactiveColor ?? theme.colorScheme.surfaceContainerHighest,
@@ -103,35 +156,103 @@ class CircularSlider extends StatelessWidget {
           ),
         ),
       );
+      return trim
+          ? Align(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: ClipRect(child: slider),
+            )
+          : slider;
     },
   );
 }
 
 class _SliderPainter extends CustomPainter {
+  final double diameter;
   final double normalizedValue;
   final double startAngle;
   final double endAngle;
   final double strokeWidth;
+  final double hitStrokeWidth;
   final Color activeColor;
   final Color inactiveColor;
   final StrokeCap cap;
 
   _SliderPainter({
+    required this.diameter,
     required this.normalizedValue,
     required this.startAngle,
     required this.endAngle,
     required this.strokeWidth,
+    required this.hitStrokeWidth,
     required this.activeColor,
     required this.inactiveColor,
     required this.cap,
   });
 
+  double get _radius =>
+      math.max(0.0, (diameter - math.max(strokeWidth, 36.0)) / 2);
+
+  double get _activeSweep =>
+      (endAngle - startAngle) * normalizedValue.clamp(0.0, 1.0);
+
+  @override
+  bool hitTest(Offset position) {
+    final radius = _radius;
+    if (radius == 0 || hitStrokeWidth <= 0) return false;
+
+    final offset = position - Offset(diameter / 2, diameter / 2);
+    final halfWidth = hitStrokeWidth / 2;
+    final sweep = endAngle - startAngle;
+    final visibleSweep = inactiveColor.a > 0
+        ? sweep
+        : activeColor.a > 0 && _activeSweep > 0.0001
+        ? _activeSweep
+        : 0.0;
+    if (visibleSweep <= 0) return false;
+
+    final angle =
+        (math.atan2(offset.dy, offset.dx) - startAngle) % (2 * math.pi);
+    if (angle <= visibleSweep &&
+        (offset.distance - radius).abs() <= halfWidth) {
+      return true;
+    }
+
+    // Only the two ends of the arc can extend beyond its angular range.
+    if (visibleSweep >= 2 * math.pi || cap == StrokeCap.butt) return false;
+    return _hitsCap(offset, startAngle, radius, halfWidth, isStart: true) ||
+        _hitsCap(
+          offset,
+          startAngle + visibleSweep,
+          radius,
+          halfWidth,
+          isStart: false,
+        );
+  }
+
+  bool _hitsCap(
+    Offset offset,
+    double angle,
+    double radius,
+    double halfWidth, {
+    required bool isStart,
+  }) {
+    final radial = Offset(math.cos(angle), math.sin(angle));
+    final delta = offset - radial * radius;
+    if (cap == StrokeCap.round) return delta.distance <= halfWidth;
+
+    final radialDistance = delta.dx * radial.dx + delta.dy * radial.dy;
+    final tangentDistance = delta.dy * radial.dx - delta.dx * radial.dy;
+    final extension = isStart ? -tangentDistance : tangentDistance;
+    return radialDistance.abs() <= halfWidth &&
+        extension >= 0 &&
+        extension <= halfWidth;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-
-    final maxPossibleWidth = math.max(strokeWidth, 36.0);
-    final radius = math.max(0.0, (size.width / 2) - (maxPossibleWidth / 2));
+    final radius = _radius;
     if (radius == 0) return;
 
     final rect = Rect.fromCircle(center: center, radius: radius);
@@ -150,9 +271,8 @@ class _SliderPainter extends CustomPainter {
 
     canvas.drawArc(rect, startAngle, sweep, false, pBg);
 
-    double activeSweep = sweep * normalizedValue.clamp(0.0, 1.0);
-
-    if (activeSweep.abs() > 0.0001) {
+    final activeSweep = _activeSweep;
+    if (activeSweep > 0.0001) {
       canvas.drawArc(rect, startAngle, activeSweep, false, pAc);
     }
   }

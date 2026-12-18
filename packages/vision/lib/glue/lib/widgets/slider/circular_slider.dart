@@ -26,6 +26,7 @@ Eval<Ir> _createCircularSlider(WidgetProperties properties) {
       startAngle: properties.getDouble('start-angle') ?? -pi * 1.25,
       endAngle: properties.getDouble('end-angle') ?? pi * 0.25,
       diameter: properties.getDouble('diameter'),
+      trimEmptySpace: properties.getBool('trim-empty-space') ?? false,
       width: properties.getDouble('width') ?? 24.0,
       focusedWidth: properties.getDouble('focused-width'),
       cap: properties.getValue<StrokeCap>('border-radius') ?? StrokeCap.round,
