@@ -19,6 +19,8 @@ Eval<Ir> _createCircularSlider(WidgetProperties properties) {
   return getRuntime().bind((runtime) {
     final sliderWidget = CircularSlider(
       value: properties.getDouble('value') ?? 0,
+      thickness: properties.getDouble('thickness'),
+      focusedThickness: properties.getDouble('focused-thickness'),
       touchHoldDuration:
           properties.getValue<Duration>('touch-hold-duration') ??
           sliderTouchHoldDuration,
@@ -31,7 +33,7 @@ Eval<Ir> _createCircularSlider(WidgetProperties properties) {
       endAngle: properties.getDouble('end-angle') ?? pi * 0.25,
       diameter: properties.getDouble('diameter'),
       trimEmptySpace: properties.getBool('trim-empty-space') ?? false,
-      width: properties.getDouble('width') ?? 24.0,
+      width: properties.getDouble('width'),
       focusedWidth: properties.getDouble('focused-width'),
       cap: properties.getValue<StrokeCap>('border-radius') ?? StrokeCap.round,
       enableHapticOnTap: properties.getBool('enable-haptic-on-tap') ?? true,

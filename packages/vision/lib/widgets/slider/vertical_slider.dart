@@ -13,6 +13,9 @@ class VerticalSlider extends StatelessWidget {
   /// Omitted dimensions fill bounded parent constraints.
   /// Unbounded dimensions fall back to the default track size.
   final double? width, height;
+
+  /// Track thickness across the direction of travel.
+  final double? thickness, focusedThickness;
   final double? focusedWidth;
   final double borderRadius;
   final Duration animationDuration;
@@ -34,6 +37,8 @@ class VerticalSlider extends StatelessWidget {
     this.inactiveColor,
     this.width,
     this.focusedWidth,
+    this.thickness,
+    this.focusedThickness,
     this.height,
     this.borderRadius = 0.0,
     this.animationDuration = const Duration(milliseconds: 300),
@@ -53,9 +58,9 @@ class VerticalSlider extends StatelessWidget {
     enableHapticOnBounds: enableHapticOnBounds,
     activeColor: activeColor,
     inactiveColor: inactiveColor,
-    width: width,
+    width: thickness ?? width,
     height: height,
-    focusedThickness: focusedWidth,
+    focusedThickness: focusedThickness ?? focusedWidth,
     borderRadius: borderRadius,
     animationDuration: animationDuration,
     touchHoldDuration: touchHoldDuration,

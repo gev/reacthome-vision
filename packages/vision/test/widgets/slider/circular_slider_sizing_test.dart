@@ -89,8 +89,9 @@ void main() {
           child: CircularSlider(
             value: 0,
             diameter: 240,
-            width: 8,
-            focusedWidth: 32,
+            thickness: 8,
+            focusedThickness: 32,
+            width: 24,
             onChanged: values.add,
           ),
         ),

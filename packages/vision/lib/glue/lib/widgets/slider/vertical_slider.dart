@@ -16,6 +16,8 @@ Eval<Ir> _createVerticalSlider(WidgetProperties properties) {
   return getRuntime().bind((runtime) {
     final sliderWidget = VerticalSlider(
       value: properties.getDouble('value') ?? 0,
+      thickness: properties.getDouble('thickness'),
+      focusedThickness: properties.getDouble('focused-thickness'),
       touchHoldDuration:
           properties.getValue<Duration>('touch-hold-duration') ??
           sliderTouchHoldDuration,

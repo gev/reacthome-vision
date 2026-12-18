@@ -16,6 +16,8 @@ Eval<Ir> _createHorizontalSlider(WidgetProperties properties) {
   return getRuntime().bind((runtime) {
     final sliderWidget = HorizontalSlider(
       value: properties.getDouble('value') ?? 0,
+      thickness: properties.getDouble('thickness'),
+      focusedThickness: properties.getDouble('focused-thickness'),
       touchHoldDuration:
           properties.getValue<Duration>('touch-hold-duration') ??
           sliderTouchHoldDuration,

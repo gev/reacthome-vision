@@ -92,6 +92,47 @@ void main() {
       },
     );
 
+    testWidgets('$axis uses thickness across the track', (tester) async {
+      final horizontal = axis == Axis.horizontal;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: horizontal
+                ? HorizontalSlider(
+                    value: 0,
+                    width: 180,
+                    height: 40,
+                    thickness: 24,
+                    focusedThickness: 36,
+                    onChanged: (_) {},
+                  )
+                : VerticalSlider(
+                    value: 0,
+                    width: 40,
+                    height: 180,
+                    thickness: 24,
+                    focusedThickness: 36,
+                    onChanged: (_) {},
+                  ),
+          ),
+        ),
+      );
+      final track = find.byType(CustomPaint).last;
+      expect(
+        tester.getSize(track),
+        horizontal ? const Size(180, 24) : const Size(24, 180),
+      );
+      final gesture = await tester.startGesture(tester.getCenter(track));
+      await tester.pump(sliderTouchHoldDuration);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(track),
+        horizontal ? const Size(180, 36) : const Size(36, 180),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('$axis has finite fallback dimensions', (tester) async {
       await tester.pumpWidget(
         MaterialApp(home: UnconstrainedBox(child: slider())),

@@ -13,6 +13,9 @@ class HorizontalSlider extends StatelessWidget {
   /// Omitted dimensions fill bounded parent constraints.
   /// Unbounded dimensions fall back to the default track size.
   final double? width, height;
+
+  /// Track thickness across the direction of travel.
+  final double? thickness, focusedThickness;
   final double? focusedHeight;
   final double borderRadius;
   final Duration animationDuration;
@@ -35,6 +38,8 @@ class HorizontalSlider extends StatelessWidget {
     this.width,
     this.height,
     this.focusedHeight,
+    this.thickness,
+    this.focusedThickness,
     this.borderRadius = 0.0,
     this.animationDuration = const Duration(milliseconds: 300),
     this.touchHoldDuration = sliderTouchHoldDuration,
@@ -54,8 +59,8 @@ class HorizontalSlider extends StatelessWidget {
     activeColor: activeColor,
     inactiveColor: inactiveColor,
     width: width,
-    height: height,
-    focusedThickness: focusedHeight,
+    height: thickness ?? height,
+    focusedThickness: focusedThickness ?? focusedHeight,
     borderRadius: borderRadius,
     animationDuration: animationDuration,
     touchHoldDuration: touchHoldDuration,

@@ -16,8 +16,13 @@ class CircularSlider extends StatelessWidget {
 
   /// Removes unused space around the arc without resizing the dial.
   final bool trimEmptySpace;
-  final double width;
-  final double? focusedWidth;
+
+  /// Stroke thickness of the circular track.
+  final double thickness;
+  final double? focusedThickness;
+
+  double get width => thickness;
+  double? get focusedWidth => focusedThickness;
   final double startAngle;
   final double endAngle;
   final Color? activeColor;
@@ -40,8 +45,10 @@ class CircularSlider extends StatelessWidget {
     this.onChanged,
     this.min = 0.0,
     this.max = 1.0,
-    this.width = 24.0,
-    this.focusedWidth,
+    double? thickness,
+    double? focusedThickness,
+    double? width,
+    double? focusedWidth,
     this.startAngle = -math.pi * 1.25,
     this.endAngle = math.pi * 0.25,
     this.activeColor,
@@ -53,7 +60,9 @@ class CircularSlider extends StatelessWidget {
     this.jumpToTap = true,
     this.enableHapticOnTap = true,
     this.enableHapticOnBounds = true,
-  }) : assert(startAngle < endAngle, 'startAngle must be less than endAngle');
+  }) : assert(startAngle < endAngle, 'startAngle must be less than endAngle'),
+       thickness = thickness ?? width ?? 24.0,
+       focusedThickness = focusedThickness ?? focusedWidth;
 
   double _valueAt(Offset position, double diameter) {
     final center = Offset(diameter / 2, diameter / 2);
@@ -72,10 +81,10 @@ class CircularSlider extends StatelessWidget {
     if (!trimEmptySpace || diameter == 0) return square;
 
     final sweep = endAngle - startAngle;
-    final radius = math.max(0.0, (diameter - math.max(width, 36.0)) / 2);
+    final radius = math.max(0.0, (diameter - math.max(thickness, 36.0)) / 2);
     // Reserve room for the focused stroke, including square cap corners.
     final halfStroke =
-        math.max(36.0, math.max(width, focusedWidth ?? width)) / 2;
+        math.max(36.0, math.max(thickness, focusedThickness ?? thickness)) / 2;
     final strokeInset = cap == StrokeCap.square
         ? halfStroke * math.sqrt2
         : halfStroke;
@@ -135,8 +144,8 @@ class CircularSlider extends StatelessWidget {
             enableHapticOnTap: enableHapticOnTap,
             enableHapticOnBounds: enableHapticOnBounds,
             touchHoldDuration: touchHoldDuration,
-            interactionExtent: width,
-            focusedExtent: focusedWidth ?? width,
+            interactionExtent: thickness,
+            focusedExtent: focusedThickness ?? thickness,
             animationDuration: animationDuration,
             animationCurve: animationCurve,
             changeThreshold: 0.001,
@@ -150,7 +159,7 @@ class CircularSlider extends StatelessWidget {
                 startAngle: startAngle,
                 endAngle: endAngle,
                 strokeWidth: thickness,
-                hitStrokeWidth: width,
+                hitStrokeWidth: this.thickness,
                 activeColor: activeColor ?? theme.colorScheme.primary,
                 inactiveColor:
                     inactiveColor ?? theme.colorScheme.surfaceContainerHighest,
