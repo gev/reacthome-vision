@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../value_control.dart';
 
+double _trackRadius(double diameter, double strokeWidth) =>
+    math.max(0.0, (diameter - strokeWidth) / 2);
+
 class CircularSlider extends StatelessWidget {
   final double value;
   final ValueChanged<double>? onChanged;
@@ -81,10 +84,10 @@ class CircularSlider extends StatelessWidget {
     if (!trimEmptySpace || diameter == 0) return square;
 
     final sweep = endAngle - startAngle;
-    final radius = math.max(0.0, (diameter - math.max(thickness, 36.0)) / 2);
-    // Reserve room for the focused stroke, including square cap corners.
-    final halfStroke =
-        math.max(36.0, math.max(thickness, focusedThickness ?? thickness)) / 2;
+    // The stroke grows inward. Keep the trimmed bounds stable during focus.
+    final maxStroke = math.max(thickness, focusedThickness ?? thickness);
+    final radius = _trackRadius(diameter, maxStroke);
+    final halfStroke = maxStroke / 2;
     final strokeInset = cap == StrokeCap.square
         ? halfStroke * math.sqrt2
         : halfStroke;
@@ -203,8 +206,7 @@ class _SliderPainter extends CustomPainter {
     required this.cap,
   });
 
-  double get _radius =>
-      math.max(0.0, (diameter - math.max(strokeWidth, 36.0)) / 2);
+  double get _radius => _trackRadius(diameter, strokeWidth);
 
   double get _activeSweep =>
       (endAngle - startAngle) * normalizedValue.clamp(0.0, 1.0);

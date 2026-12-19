@@ -98,12 +98,43 @@ void main() {
       ),
     );
     final rect = tester.getRect(find.byType(CustomPaint).last);
-    final trackCenter = Offset(rect.center.dx, rect.top + 18);
-    await holdTrack(tester, trackCenter + const Offset(0, 5));
-    await holdTrack(tester, trackCenter - const Offset(0, 5));
+    final top = rect.topCenter;
+    await holdTrack(tester, top + const Offset(0, 9));
+    await holdTrack(tester, top + const Offset(0, 18));
     expect(values, isEmpty);
-    await holdTrack(tester, trackCenter + const Offset(0, 3));
+    await holdTrack(tester, top + const Offset(0, 1));
     expect(values.last, closeTo(0.5, 0.0001));
+  });
+
+  testWidgets('focused stroke grows inward without changing trimmed bounds', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: CircularSlider(
+            value: 0.5,
+            diameter: 240,
+            thickness: 20,
+            focusedThickness: 32,
+            trimEmptySpace: true,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    final slider = find.byType(CircularSlider);
+    final box = tester.getRect(slider);
+    expect(box.height, closeTo(120 + 104 / math.sqrt2 + 16 + 1, 0.001));
+    final gesture = await tester.startGesture(
+      box.topCenter + const Offset(0, 2),
+    );
+    await tester.pump(sliderTouchHoldDuration);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(slider), box);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(slider), box);
   });
 
   testWidgets('a transparent track segment does not accept taps', (
@@ -147,9 +178,13 @@ void main() {
     );
     final box = tester.getRect(find.byType(CircularSlider));
     final dial = tester.getRect(find.byType(CustomPaint).last);
-    expect(dial.size, const Size.square(240));
+    expect(
+      tester.getSize(find.byType(CustomPaint).last),
+      const Size.square(240),
+    );
     expect(dial.topLeft, box.topLeft);
-    expect(box.height, lessThan(dial.height));
+    // A 24px stroke on a 240px dial has a 108px centerline radius.
+    expect(box.height, closeTo(120 + 108 / math.sqrt2 + 12 + 1, 0.001));
     await holdTrack(tester, Offset(dial.center.dx, dial.top + 18));
     expect(values.last, closeTo(0.5, 0.0001));
   });
