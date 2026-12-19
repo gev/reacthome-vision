@@ -79,28 +79,35 @@ class CircularSlider extends StatelessWidget {
     return (angle / sweep).clamp(0.0, 1.0);
   }
 
-  Rect _arcBounds(double diameter) {
+  Rect _arcBounds(double diameter, double stroke, {double bleed = 0}) {
     final square = Offset.zero & Size.square(diameter);
-    if (!trimEmptySpace || diameter == 0) return square;
-
+    if (diameter == 0) return square;
     final sweep = endAngle - startAngle;
-    // The stroke grows inward. Keep the trimmed bounds stable during focus.
-    final maxStroke = math.max(thickness, focusedThickness ?? thickness);
-    final radius = _trackRadius(diameter, maxStroke);
-    final halfStroke = maxStroke / 2;
-    final strokeInset = cap == StrokeCap.square
-        ? halfStroke * math.sqrt2
-        : halfStroke;
+    final radius = _trackRadius(diameter, stroke);
+    final halfStroke = stroke / 2;
 
     double extent(double direction) {
       final angle = (direction - startAngle) % (2 * math.pi);
-      final projection = angle <= sweep
-          ? 1.0
-          : math.max(
-              math.cos(startAngle - direction),
-              math.cos(endAngle - direction),
-            );
-      return diameter / 2 + projection * radius + strokeInset + 1;
+      if (angle <= sweep) return diameter;
+      // Project each endpoint and its cap onto the requested axis.
+      double endpoint(double delta, double sign) {
+        final projection = math.cos(delta);
+        final capExtent = switch (cap) {
+          StrokeCap.round => halfStroke,
+          StrokeCap.butt => halfStroke * projection.abs(),
+          StrokeCap.square =>
+            halfStroke *
+                (projection.abs() + math.max(0.0, sign * math.sin(delta))),
+        };
+        return radius * projection + capExtent;
+      }
+
+      return diameter / 2 +
+          bleed +
+          math.max(
+            endpoint(startAngle - direction, 1),
+            endpoint(endAngle - direction, -1),
+          );
     }
 
     return square.intersect(
@@ -116,16 +123,71 @@ class CircularSlider extends StatelessWidget {
   double _cropAlignment(double leadingTrim, double totalTrim) =>
       totalTrim > 0 ? 2 * leadingTrim / totalTrim - 1 : 0;
 
+  double _diameterFor(BoxConstraints constraints) {
+    final available = math.min(constraints.maxWidth, constraints.maxHeight);
+    return math.min(
+      diameter ?? (available.isFinite ? available : 150.0),
+      available,
+    );
+  }
+
+  Rect _layoutBounds(double size) => trimEmptySpace
+      ? _arcBounds(
+          size,
+          math.max(thickness, focusedThickness ?? thickness),
+          bleed: 1,
+        )
+      : Offset.zero & Size.square(size);
+
+  /// Align a neighboring column to the resting track, accounting for the
+  /// extra space reserved for focus and the column's trailing touch area.
+  Widget withSide({
+    required Widget side,
+    Widget? label,
+    double spacing = 0,
+    double bottomInset = 0,
+  }) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: spacing,
+    children: [
+      Expanded(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            this,
+            if (label != null) Positioned.fill(child: Center(child: label)),
+          ],
+        ),
+      ),
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final size = _diameterFor(constraints);
+            final track = _arcBounds(size, thickness);
+            final bounds = _layoutBounds(size);
+            return Padding(
+              padding: EdgeInsets.only(
+                top: math.max(0, track.top - bounds.top),
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: track.height + bottomInset,
+                ),
+                child: side,
+              ),
+            );
+          },
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final available = math.min(constraints.maxWidth, constraints.maxHeight);
-      final resolvedDiameter = math.min(
-        diameter ?? (available.isFinite ? available : 150.0),
-        available,
-      );
+      final resolvedDiameter = _diameterFor(constraints);
       final theme = Theme.of(context);
-      final bounds = _arcBounds(resolvedDiameter);
+      final bounds = _layoutBounds(resolvedDiameter);
       final trimmedWidth = resolvedDiameter - bounds.width;
       final trimmedHeight = resolvedDiameter - bounds.height;
       final trim = trimmedWidth > 0 || trimmedHeight > 0;

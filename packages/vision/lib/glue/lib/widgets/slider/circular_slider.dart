@@ -41,6 +41,24 @@ Eval<Ir> _createCircularSlider(WidgetProperties properties) {
           properties.getBool('enable-haptic-on-bounds') ?? true,
     );
 
-    return Eval.pure(IrNativeValue(Value(sliderWidget)));
+    final side = properties.getWidget('side');
+    final label = properties.child;
+    final Widget result;
+    if (side != null) {
+      result = sliderWidget.withSide(
+        side: side,
+        label: label,
+        spacing: properties.getDouble('spacing') ?? 0,
+        bottomInset: properties.getDouble('side-bottom-inset') ?? 0,
+      );
+    } else if (label != null) {
+      result = Stack(
+        alignment: Alignment.center,
+        children: [sliderWidget, label],
+      );
+    } else {
+      result = sliderWidget;
+    }
+    return Eval.pure(IrNativeValue(Value(result)));
   });
 }

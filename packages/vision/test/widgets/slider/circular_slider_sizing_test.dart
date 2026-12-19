@@ -189,6 +189,72 @@ void main() {
     expect(values.last, closeTo(0.5, 0.0001));
   });
 
+  for (final (start, end) in [
+    (-163, 12),
+    (17, 74),
+    (141, 271),
+    (330, 391),
+    (-270, 90),
+  ]) {
+    testWidgets('side follows the visible arc from $start to $end degrees', (
+      tester,
+    ) async {
+      const side = Key('side');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 484,
+              child:
+                  CircularSlider(
+                    value: 0.5,
+                    diameter: 300,
+                    thickness: 20,
+                    focusedThickness: 32,
+                    trimEmptySpace: true,
+                    startAngle: start * math.pi / 180,
+                    endAngle: end * math.pi / 180,
+                  ).withSide(
+                    side: const SizedBox.shrink(key: side),
+                    spacing: 4,
+                    bottomInset: 14,
+                  ),
+            ),
+          ),
+        ),
+      );
+
+      final dial = tester.getRect(find.byType(CustomPaint).last);
+      final box = tester.getRect(find.byType(CircularSlider));
+      final controls = tester.getRect(find.byKey(side));
+      // Sampling whole degrees includes both endpoints and all cardinal extrema.
+      Rect sampledBounds(double stroke) {
+        Rect? result;
+        for (var degree = start; degree <= end; degree++) {
+          final point =
+              dial.center +
+              Offset.fromDirection(
+                degree * math.pi / 180,
+                (dial.width - stroke) / 2,
+              );
+          final cap = Rect.fromCircle(center: point, radius: stroke / 2);
+          result = result?.expandToInclude(cap) ?? cap;
+        }
+        return result!;
+      }
+
+      final resting = sampledBounds(20);
+      final focused = sampledBounds(32).inflate(1).intersect(dial);
+      expect(dial.width, closeTo(240, 0.001));
+      expect(box.top, closeTo(focused.top, 0.001));
+      expect(box.bottom, closeTo(focused.bottom, 0.001));
+      expect(box.left, closeTo(focused.left, 0.001));
+      expect(box.right, closeTo(focused.right, 0.001));
+      expect(controls.top, closeTo(resting.top, 0.001));
+      expect(controls.bottom - 14, closeTo(resting.bottom, 0.001));
+    });
+  }
+
   for (final (rotation, trimmedSide) in [
     (math.pi / 2, 'left'),
     (math.pi, 'top'),
