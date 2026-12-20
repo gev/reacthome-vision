@@ -11,6 +11,7 @@ import 'package:vision/widgets/value_control.dart';
 void main() {
   const accent = Color(0xffcc3322);
   const track = Color(0xff445566);
+  const outline = Color(0xffbbccdd);
   final minimumMarkers = <String, (Widget, Offset, Offset)>{
     'horizontal': (
       const HorizontalSlider(
@@ -50,6 +51,7 @@ void main() {
         diameter: 200,
         activeColor: accent,
         inactiveColor: track,
+        outlineColor: outline,
         showMinimumMarker: true,
       ),
       const Offset(38, 162),
@@ -80,6 +82,16 @@ void main() {
 
       expect(pixelAt(markerPosition), 0xcc3322ff);
       expect(pixelAt(trackPosition), 0x445566ff);
+      if (entry.key == 'circular') {
+        for (final y in [0.0, 23.0]) {
+          final pixel = pixelAt(Offset(100, y));
+          // The inner edge is antialiased against the track.
+          expect((pixel >> 24) & 0xff, closeTo(0xbb, 8));
+          expect((pixel >> 16) & 0xff, closeTo(0xcc, 8));
+          expect((pixel >> 8) & 0xff, closeTo(0xdd, 8));
+          expect(pixel & 0xff, 0xff);
+        }
+      }
     });
   }
 

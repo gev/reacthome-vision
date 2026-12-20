@@ -30,6 +30,7 @@ class CircularSlider extends StatelessWidget {
   final double endAngle;
   final Color? activeColor;
   final Color? inactiveColor;
+  final Color? outlineColor;
   final bool showMinimumMarker;
   final StrokeCap cap;
   final Duration animationDuration;
@@ -57,6 +58,7 @@ class CircularSlider extends StatelessWidget {
     this.endAngle = math.pi * 0.25,
     this.activeColor,
     this.inactiveColor,
+    this.outlineColor,
     this.showMinimumMarker = false,
     this.cap = StrokeCap.round,
     this.animationDuration = const Duration(milliseconds: 300),
@@ -231,6 +233,7 @@ class CircularSlider extends StatelessWidget {
                 inactiveColor:
                     inactiveColor ?? theme.colorScheme.surfaceContainerHighest,
                 cap: cap,
+                outlineColor: outlineColor,
                 showMinimumMarker: showMinimumMarker,
               ),
             ),
@@ -257,6 +260,7 @@ class _SliderPainter extends CustomPainter {
   final double hitStrokeWidth;
   final Color activeColor;
   final Color inactiveColor;
+  final Color? outlineColor;
   final bool showMinimumMarker;
   final StrokeCap cap;
 
@@ -269,6 +273,7 @@ class _SliderPainter extends CustomPainter {
     required this.hitStrokeWidth,
     required this.activeColor,
     required this.inactiveColor,
+    required this.outlineColor,
     required this.showMinimumMarker,
     required this.cap,
   });
@@ -363,6 +368,36 @@ class _SliderPainter extends CustomPainter {
         math.min(4.0, strokeWidth / 4),
         Paint()..color = activeColor,
       );
+    }
+
+    final outline = outlineColor;
+    if (outline != null && strokeWidth >= 2) {
+      // Clear the center of the outline on its own layer so a translucent
+      // track keeps its intended color and opacity.
+      canvas.saveLayer(Offset.zero & size, Paint());
+      canvas.drawArc(
+        rect,
+        startAngle,
+        sweep,
+        false,
+        Paint()
+          ..color = outline
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = cap,
+      );
+      canvas.drawArc(
+        rect,
+        startAngle,
+        sweep,
+        false,
+        Paint()
+          ..blendMode = BlendMode.clear
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth - 2
+          ..strokeCap = cap,
+      );
+      canvas.restore();
     }
   }
 
