@@ -26,6 +26,7 @@ Eval<Ir> _createHorizontalSlider(WidgetProperties properties) {
       onChanged: properties.getCallback<double>('on-changed')?.call(runtime),
       activeColor: properties.getColor('active-color'),
       inactiveColor: properties.getColor('inactive-color'),
+      showMinimumMarker: properties.getBool('show-minimum-marker') ?? false,
       width: properties.getDouble('width'),
       height: properties.getDouble('height'),
       focusedHeight: properties.getDouble('focused-height'),

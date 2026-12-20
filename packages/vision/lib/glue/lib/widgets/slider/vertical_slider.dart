@@ -26,6 +26,7 @@ Eval<Ir> _createVerticalSlider(WidgetProperties properties) {
       onChanged: properties.getCallback<double>('on-changed')?.call(runtime),
       activeColor: properties.getColor('active-color'),
       inactiveColor: properties.getColor('inactive-color'),
+      showMinimumMarker: properties.getBool('show-minimum-marker') ?? false,
       height: properties.getDouble('height'),
       width: properties.getDouble('width'),
       focusedWidth: properties.getDouble('focused-width'),

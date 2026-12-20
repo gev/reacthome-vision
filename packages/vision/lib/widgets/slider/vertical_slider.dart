@@ -9,6 +9,7 @@ class VerticalSlider extends StatelessWidget {
   final double min, max;
   final bool jumpToTap, enableHapticOnTap, enableHapticOnBounds;
   final Color? activeColor, inactiveColor;
+  final bool showMinimumMarker;
 
   /// Omitted dimensions fill bounded parent constraints.
   /// Unbounded dimensions fall back to the default track size.
@@ -35,6 +36,7 @@ class VerticalSlider extends StatelessWidget {
     this.enableHapticOnBounds = true,
     this.activeColor,
     this.inactiveColor,
+    this.showMinimumMarker = false,
     this.width,
     this.focusedWidth,
     this.thickness,
@@ -58,6 +60,7 @@ class VerticalSlider extends StatelessWidget {
     enableHapticOnBounds: enableHapticOnBounds,
     activeColor: activeColor,
     inactiveColor: inactiveColor,
+    showMinimumMarker: showMinimumMarker,
     width: thickness ?? width,
     height: height,
     focusedThickness: focusedThickness ?? focusedWidth,

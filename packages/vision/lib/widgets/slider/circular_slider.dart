@@ -30,6 +30,7 @@ class CircularSlider extends StatelessWidget {
   final double endAngle;
   final Color? activeColor;
   final Color? inactiveColor;
+  final bool showMinimumMarker;
   final StrokeCap cap;
   final Duration animationDuration;
 
@@ -56,6 +57,7 @@ class CircularSlider extends StatelessWidget {
     this.endAngle = math.pi * 0.25,
     this.activeColor,
     this.inactiveColor,
+    this.showMinimumMarker = false,
     this.cap = StrokeCap.round,
     this.animationDuration = const Duration(milliseconds: 300),
     this.touchHoldDuration = sliderTouchHoldDuration,
@@ -229,6 +231,7 @@ class CircularSlider extends StatelessWidget {
                 inactiveColor:
                     inactiveColor ?? theme.colorScheme.surfaceContainerHighest,
                 cap: cap,
+                showMinimumMarker: showMinimumMarker,
               ),
             ),
           ),
@@ -254,6 +257,7 @@ class _SliderPainter extends CustomPainter {
   final double hitStrokeWidth;
   final Color activeColor;
   final Color inactiveColor;
+  final bool showMinimumMarker;
   final StrokeCap cap;
 
   _SliderPainter({
@@ -265,6 +269,7 @@ class _SliderPainter extends CustomPainter {
     required this.hitStrokeWidth,
     required this.activeColor,
     required this.inactiveColor,
+    required this.showMinimumMarker,
     required this.cap,
   });
 
@@ -351,6 +356,13 @@ class _SliderPainter extends CustomPainter {
     final activeSweep = _activeSweep;
     if (activeSweep > 0.0001) {
       canvas.drawArc(rect, startAngle, activeSweep, false, pAc);
+    } else if (showMinimumMarker) {
+      final marker = center + Offset.fromDirection(startAngle, radius);
+      canvas.drawCircle(
+        marker,
+        math.min(4.0, strokeWidth / 4),
+        Paint()..color = activeColor,
+      );
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,80 @@ import 'package:vision/widgets/slider/vertical_slider.dart';
 import 'package:vision/widgets/value_control.dart';
 
 void main() {
+  const accent = Color(0xffcc3322);
+  const track = Color(0xff445566);
+  final minimumMarkers = <String, (Widget, Offset, Offset)>{
+    'horizontal': (
+      const HorizontalSlider(
+        value: 10,
+        min: 10,
+        max: 30,
+        width: 200,
+        thickness: 24,
+        borderRadius: 8,
+        activeColor: accent,
+        inactiveColor: track,
+        showMinimumMarker: true,
+      ),
+      const Offset(8, 12),
+      const Offset(100, 12),
+    ),
+    'vertical': (
+      const VerticalSlider(
+        value: 10,
+        min: 10,
+        max: 30,
+        height: 200,
+        thickness: 24,
+        borderRadius: 8,
+        activeColor: accent,
+        inactiveColor: track,
+        showMinimumMarker: true,
+      ),
+      const Offset(12, 192),
+      const Offset(12, 100),
+    ),
+    'circular': (
+      const CircularSlider(
+        value: 10,
+        min: 10,
+        max: 30,
+        diameter: 200,
+        activeColor: accent,
+        inactiveColor: track,
+        showMinimumMarker: true,
+      ),
+      const Offset(38, 162),
+      const Offset(100, 12),
+    ),
+  };
+
+  for (final entry in minimumMarkers.entries) {
+    testWidgets('${entry.key} retains its track and marks the minimum', (
+      tester,
+    ) async {
+      final (slider, markerPosition, trackPosition) = entry.value;
+      await tester.pumpWidget(MaterialApp(home: Center(child: slider)));
+      final found = find.byType(CustomPaint).last;
+      final size = tester.getSize(found);
+      final recorder = ui.PictureRecorder();
+      tester.widget<CustomPaint>(found).painter!.paint(Canvas(recorder), size);
+      final picture = recorder.endRecording();
+      addTearDown(picture.dispose);
+      final image = picture.toImageSync(size.width.ceil(), size.height.ceil());
+      addTearDown(image.dispose);
+      final bytes = await tester.runAsync(
+        () => image.toByteData(format: ui.ImageByteFormat.rawRgba),
+      );
+      int pixelAt(Offset position) => bytes!.getUint32(
+        (position.dy.toInt() * image.width + position.dx.toInt()) * 4,
+      );
+
+      expect(pixelAt(markerPosition), 0xcc3322ff);
+      expect(pixelAt(trackPosition), 0x445566ff);
+    });
+  }
+
   final factories = <String, Widget Function(double, ValueChanged<double>?)>{
     'horizontal': (value, onChanged) =>
         HorizontalSlider(value: value, min: 10, max: 30, onChanged: onChanged),

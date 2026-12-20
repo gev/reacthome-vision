@@ -29,6 +29,7 @@ Eval<Ir> _createCircularSlider(WidgetProperties properties) {
       onChanged: properties.getCallback<double>('on-changed')?.call(runtime),
       activeColor: properties.getColor('active-color'),
       inactiveColor: properties.getColor('inactive-color'),
+      showMinimumMarker: properties.getBool('show-minimum-marker') ?? false,
       startAngle: properties.getDouble('start-angle') ?? -pi * 1.25,
       endAngle: properties.getDouble('end-angle') ?? pi * 0.25,
       diameter: properties.getDouble('diameter'),

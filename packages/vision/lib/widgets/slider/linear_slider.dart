@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../value_control.dart';
@@ -9,6 +11,7 @@ class LinearSlider extends StatelessWidget {
   final ValueChanged<double>? onChanged;
   final bool jumpToTap, enableHapticOnTap, enableHapticOnBounds;
   final Color? activeColor, inactiveColor;
+  final bool showMinimumMarker;
   final double? width, height;
   final double? focusedThickness;
   final double borderRadius;
@@ -27,6 +30,7 @@ class LinearSlider extends StatelessWidget {
     required this.enableHapticOnBounds,
     required this.activeColor,
     required this.inactiveColor,
+    this.showMinimumMarker = false,
     required this.width,
     required this.height,
     required this.focusedThickness,
@@ -84,6 +88,7 @@ class LinearSlider extends StatelessWidget {
             inactiveColor ?? theme.colorScheme.surfaceContainerHighest,
             borderRadius,
             _horizontal,
+            showMinimumMarker,
           ),
         ),
       );
@@ -95,13 +100,14 @@ class _SliderPainter extends CustomPainter {
   final double val;
   final Color active, inactive;
   final double radius;
-  final bool horizontal;
+  final bool horizontal, showMinimumMarker;
   _SliderPainter(
     this.val,
     this.active,
     this.inactive,
     this.radius,
     this.horizontal,
+    this.showMinimumMarker,
   );
   @override
   void paint(Canvas canvas, Size size) {
@@ -120,7 +126,19 @@ class _SliderPainter extends CustomPainter {
           );
     canvas.save();
     canvas.clipRRect(rrect);
-    canvas.drawRect(rect, Paint()..color = active);
+    final activePaint = Paint()..color = active;
+    if (showMinimumMarker && val <= 0 && !size.isEmpty) {
+      final thickness = horizontal ? size.height : size.width;
+      final length = horizontal ? size.width : size.height;
+      final markerRadius = math.min(4.0, math.min(thickness, length) / 4);
+      final inset = math.min(length / 2, math.max(radius, markerRadius + 2));
+      final center = horizontal
+          ? Offset(inset, size.height / 2)
+          : Offset(size.width / 2, size.height - inset);
+      canvas.drawCircle(center, markerRadius, activePaint);
+    } else {
+      canvas.drawRect(rect, activePaint);
+    }
     canvas.restore();
   }
 
