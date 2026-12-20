@@ -24,6 +24,9 @@ class ValueControl extends StatefulWidget {
   final Duration? touchHoldDuration;
   final HitTestBehavior behavior;
   final double Function(Offset start, Offset current)? dragDelta;
+
+  /// Incremental normalized change for paths that wrap, such as a dial.
+  final double Function(Offset previous, Offset current)? continuousDragDelta;
   final double Function(Offset) valueAt;
   final Widget Function(
     BuildContext,
@@ -54,6 +57,7 @@ class ValueControl extends StatefulWidget {
     this.touchHoldDuration,
     this.behavior = HitTestBehavior.opaque,
     this.dragDelta,
+    this.continuousDragDelta,
     this.changeThreshold = 0.0001,
   });
 
@@ -67,6 +71,7 @@ class _ValueControlState extends State<ValueControl>
   late final CurvedAnimation _animation;
   double? _dragStartValue;
   Offset? _dragStartPosition;
+  ({Offset position, double value})? _continuousDrag;
   bool? _dragLowerEnd;
   bool _dragHapticTriggered = false;
 
@@ -112,15 +117,23 @@ class _ValueControlState extends State<ValueControl>
     var next = widget.valueAt(position);
     final values = _normalizedValues;
     final rangeStart = widget.rangeStart;
+    final deltaAt = widget.continuousDragDelta;
+    final previous = _continuousDrag;
+    if (isDrag && deltaAt != null && previous != null) {
+      next = previous.value + deltaAt(previous.position, position);
+      _continuousDrag = (position: position, value: next);
+    }
     if (rangeStart != null && _dragLowerEnd == null) {
       final origin = _dragStartPosition;
       if (origin == null || !isDrag) return;
-      final from = widget.valueAt(origin);
-      if (next == from) return;
-      _dragLowerEnd = next < from;
+      final delta =
+          deltaAt?.call(origin, position) ?? next - widget.valueAt(origin);
+      if (delta == 0) return;
+      _dragLowerEnd = delta < 0;
       _dragStartValue = _dragLowerEnd! ? values.start : values.end;
     }
     if (isDrag &&
+        deltaAt == null &&
         widget.relativeDrag &&
         !widget.jumpToTap &&
         _dragStartValue != null &&
@@ -170,8 +183,15 @@ class _ValueControlState extends State<ValueControl>
         _dragLowerEnd = target < (values.start + values.end) / 2;
       }
     }
-    _dragStartValue = _dragLowerEnd == true ? values.start : values.end;
+    final dragStartValue = _dragLowerEnd == true ? values.start : values.end;
+    _dragStartValue = dragStartValue;
     _dragStartPosition = position;
+    if (widget.continuousDragDelta != null) {
+      _continuousDrag = (
+        position: position,
+        value: widget.jumpToTap ? widget.valueAt(position) : dragStartValue,
+      );
+    }
     _controller.forward();
     if (widget.jumpToTap) _handleInput(position);
     if (widget.enableHapticOnTap) HapticFeedback.selectionClick();
@@ -195,6 +215,7 @@ class _ValueControlState extends State<ValueControl>
     _dragStartPosition = null;
     _dragStartValue = null;
     _dragLowerEnd = null;
+    _continuousDrag = null;
     _controller.reverse();
   }
 

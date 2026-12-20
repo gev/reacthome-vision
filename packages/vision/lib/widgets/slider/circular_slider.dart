@@ -7,9 +7,58 @@ import '../value_control.dart';
 double _trackRadius(double diameter, double strokeWidth) =>
     math.max(0.0, (diameter - strokeWidth) / 2);
 
-class CircularSlider extends StatelessWidget {
+class CircularSlider extends CircularSliderBase {
   final double value;
   final ValueChanged<double>? onChanged;
+
+  const CircularSlider({
+    super.key,
+    required this.value,
+    this.onChanged,
+    super.diameter,
+    super.trimEmptySpace,
+    super.min,
+    super.max,
+    super.thickness,
+    super.focusedThickness,
+    super.width,
+    super.focusedWidth,
+    super.startAngle,
+    super.endAngle,
+    super.activeColor,
+    super.inactiveColor,
+    super.outlineColor,
+    super.showMinimumMarker,
+    super.cap,
+    super.animationDuration,
+    super.touchHoldDuration,
+    super.animationCurve,
+    super.jumpToTap,
+    super.enableHapticOnTap,
+    super.enableHapticOnBounds,
+  });
+
+  @override
+  double get trackValue => value;
+
+  @override
+  ValueChanged<double>? get onTrackChanged => onChanged;
+}
+
+/// Shared track, layout, and gestures for the circular sliders.
+abstract class CircularSliderBase extends StatelessWidget {
+  @protected
+  double get trackValue;
+
+  @protected
+  double? get trackRangeStart => null;
+
+  @protected
+  ValueChanged<double>? get onTrackChanged => null;
+
+  @protected
+  ValueChanged<SliderRange>? get onTrackRangeChanged => null;
+
   final double min;
   final double max;
 
@@ -42,12 +91,10 @@ class CircularSlider extends StatelessWidget {
   final bool enableHapticOnTap;
   final bool enableHapticOnBounds;
 
-  const CircularSlider({
+  const CircularSliderBase({
     super.key,
-    required this.value,
     this.diameter,
     this.trimEmptySpace = false,
-    this.onChanged,
     this.min = 0.0,
     this.max = 1.0,
     double? thickness,
@@ -81,6 +128,15 @@ class CircularSlider extends StatelessWidget {
       return (angle - sweep) < (2 * math.pi - angle) ? 1.0 : 0.0;
     }
     return (angle / sweep).clamp(0.0, 1.0);
+  }
+
+  double _dragDelta(Offset previous, Offset current, double diameter) {
+    final center = Offset(diameter / 2, diameter / 2);
+    final from = previous - center;
+    final to = current - center;
+    final delta = math.atan2(to.dy, to.dx) - math.atan2(from.dy, from.dx);
+    return ((delta + math.pi) % (2 * math.pi) - math.pi) /
+        (endAngle - startAngle);
   }
 
   Rect _arcBounds(double diameter, double stroke, {double bleed = 0}) {
@@ -204,6 +260,7 @@ class CircularSlider extends StatelessWidget {
       final trimmedWidth = resolvedDiameter - bounds.width;
       final trimmedHeight = resolvedDiameter - bounds.height;
       final trim = trimmedWidth > 0 || trimmedHeight > 0;
+      final rangeStart = trackRangeStart;
       final slider = Align(
         alignment: Alignment(
           _cropAlignment(bounds.left, trimmedWidth),
@@ -214,8 +271,10 @@ class CircularSlider extends StatelessWidget {
         child: SizedBox.square(
           dimension: resolvedDiameter,
           child: ValueControl(
-            value: value,
-            onChanged: onChanged,
+            value: trackValue,
+            onChanged: onTrackChanged,
+            rangeStart: rangeStart,
+            onRangeChanged: onTrackRangeChanged,
             min: min,
             max: max,
             jumpToTap: jumpToTap,
@@ -229,11 +288,16 @@ class CircularSlider extends StatelessWidget {
             changeThreshold: 0.001,
             behavior: HitTestBehavior.deferToChild,
             valueAt: (position) => _valueAt(position, resolvedDiameter),
+            continuousDragDelta: rangeStart == null
+                ? null
+                : (previous, current) =>
+                      _dragDelta(previous, current, resolvedDiameter),
             builder: (context, values, thickness) => CustomPaint(
               size: Size.square(resolvedDiameter),
               painter: _SliderPainter(
                 diameter: resolvedDiameter,
                 normalizedValue: values.end,
+                normalizedRangeStart: rangeStart == null ? null : values.start,
                 startAngle: startAngle,
                 endAngle: endAngle,
                 strokeWidth: thickness,
@@ -263,6 +327,7 @@ class CircularSlider extends StatelessWidget {
 class _SliderPainter extends CustomPainter {
   final double diameter;
   final double normalizedValue;
+  final double? normalizedRangeStart;
   final double startAngle;
   final double endAngle;
   final double strokeWidth;
@@ -276,6 +341,7 @@ class _SliderPainter extends CustomPainter {
   _SliderPainter({
     required this.diameter,
     required this.normalizedValue,
+    required this.normalizedRangeStart,
     required this.startAngle,
     required this.endAngle,
     required this.strokeWidth,
@@ -289,8 +355,18 @@ class _SliderPainter extends CustomPainter {
 
   double get _radius => _trackRadius(diameter, strokeWidth);
 
+  double get _activeStart => normalizedRangeStart?.clamp(0.0, 1.0) ?? 0.0;
+
+  double get _activeAngle =>
+      startAngle + (endAngle - startAngle) * _activeStart;
+
   double get _activeSweep =>
-      (endAngle - startAngle) * normalizedValue.clamp(0.0, 1.0);
+      (endAngle - startAngle) *
+      (normalizedValue.clamp(_activeStart, 1.0) - _activeStart);
+
+  bool get _hasActiveArc => _activeSweep > 0.0001;
+
+  bool get _hasMarker => showMinimumMarker || normalizedRangeStart != null;
 
   @override
   bool hitTest(Offset position) {
@@ -299,16 +375,19 @@ class _SliderPainter extends CustomPainter {
 
     final offset = position - Offset(diameter / 2, diameter / 2);
     final halfWidth = strokeWidth / 2;
-    final sweep = endAngle - startAngle;
-    final visibleSweep = inactiveColor.a > 0
-        ? sweep
-        : activeColor.a > 0 && _activeSweep > 0.0001
-        ? _activeSweep
-        : 0.0;
+    final hasBackground = inactiveColor.a > 0;
+    final visibleStart = hasBackground ? startAngle : _activeAngle;
+    final visibleSweep = hasBackground ? endAngle - startAngle : _activeSweep;
+    if (!hasBackground && (activeColor.a == 0 || !_hasActiveArc)) {
+      return normalizedRangeStart != null &&
+          activeColor.a > 0 &&
+          (offset - Offset.fromDirection(_activeAngle, radius)).distance <=
+              halfWidth;
+    }
     if (visibleSweep <= 0) return false;
 
     final angle =
-        (math.atan2(offset.dy, offset.dx) - startAngle) % (2 * math.pi);
+        (math.atan2(offset.dy, offset.dx) - visibleStart) % (2 * math.pi);
     final distance = offset.distance;
     final outerRadius = diameter / 2;
     final innerRadius = outerRadius - math.max(strokeWidth, touchWidth);
@@ -321,10 +400,10 @@ class _SliderPainter extends CustomPainter {
 
     // Only the two ends of the arc can extend beyond its angular range.
     if (visibleSweep >= 2 * math.pi || cap == StrokeCap.butt) return false;
-    return _hitsCap(offset, startAngle, radius, halfWidth, isStart: true) ||
+    return _hitsCap(offset, visibleStart, radius, halfWidth, isStart: true) ||
         _hitsCap(
           offset,
-          startAngle + visibleSweep,
+          visibleStart + visibleSweep,
           radius,
           halfWidth,
           isStart: false,
@@ -373,10 +452,10 @@ class _SliderPainter extends CustomPainter {
     canvas.drawArc(rect, startAngle, sweep, false, pBg);
 
     final activeSweep = _activeSweep;
-    if (activeSweep > 0.0001) {
-      canvas.drawArc(rect, startAngle, activeSweep, false, pAc);
-    } else if (showMinimumMarker) {
-      final marker = center + Offset.fromDirection(startAngle, radius);
+    if (_hasActiveArc) {
+      canvas.drawArc(rect, _activeAngle, activeSweep, false, pAc);
+    } else if (_hasMarker) {
+      final marker = center + Offset.fromDirection(_activeAngle, radius);
       canvas.drawCircle(
         marker,
         math.min(4.0, strokeWidth / 4),

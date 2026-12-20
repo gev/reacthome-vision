@@ -28,6 +28,7 @@ ModuleInfo widgetsModule({required Ir image}) {
     ('horizontal-range-slider', horizontalRangeSlider),
     ('vertical-slider', verticalSlider),
     ('circular-slider', circularSlider),
+    ('circular-range-slider', circularRangeSlider),
     ('circular-slider-supports-side?', IrBool(true)),
 
     ('double-curtain', doubleCurtain),
