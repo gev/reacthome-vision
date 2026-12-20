@@ -191,6 +191,15 @@ class CircularSlider extends StatelessWidget {
     builder: (context, constraints) {
       final resolvedDiameter = _diameterFor(constraints);
       final theme = Theme.of(context);
+      final minimumTouchWidth = switch (theme.platform) {
+        TargetPlatform.android => kMinInteractiveDimension,
+        TargetPlatform.iOS => 44.0,
+        _ => 0.0,
+      };
+      final touchWidth = math.max(
+        resolvedDiameter / 2 * 0.4,
+        minimumTouchWidth,
+      );
       final bounds = _layoutBounds(resolvedDiameter);
       final trimmedWidth = resolvedDiameter - bounds.width;
       final trimmedHeight = resolvedDiameter - bounds.height;
@@ -228,7 +237,7 @@ class CircularSlider extends StatelessWidget {
                 startAngle: startAngle,
                 endAngle: endAngle,
                 strokeWidth: thickness,
-                hitStrokeWidth: this.thickness,
+                touchWidth: touchWidth,
                 activeColor: activeColor ?? theme.colorScheme.primary,
                 inactiveColor:
                     inactiveColor ?? theme.colorScheme.surfaceContainerHighest,
@@ -257,7 +266,7 @@ class _SliderPainter extends CustomPainter {
   final double startAngle;
   final double endAngle;
   final double strokeWidth;
-  final double hitStrokeWidth;
+  final double touchWidth;
   final Color activeColor;
   final Color inactiveColor;
   final Color? outlineColor;
@@ -270,7 +279,7 @@ class _SliderPainter extends CustomPainter {
     required this.startAngle,
     required this.endAngle,
     required this.strokeWidth,
-    required this.hitStrokeWidth,
+    required this.touchWidth,
     required this.activeColor,
     required this.inactiveColor,
     required this.outlineColor,
@@ -286,10 +295,10 @@ class _SliderPainter extends CustomPainter {
   @override
   bool hitTest(Offset position) {
     final radius = _radius;
-    if (radius == 0 || hitStrokeWidth <= 0) return false;
+    if (radius == 0 || strokeWidth <= 0) return false;
 
     final offset = position - Offset(diameter / 2, diameter / 2);
-    final halfWidth = hitStrokeWidth / 2;
+    final halfWidth = strokeWidth / 2;
     final sweep = endAngle - startAngle;
     final visibleSweep = inactiveColor.a > 0
         ? sweep
@@ -300,8 +309,13 @@ class _SliderPainter extends CustomPainter {
 
     final angle =
         (math.atan2(offset.dy, offset.dx) - startAngle) % (2 * math.pi);
+    final distance = offset.distance;
+    final outerRadius = diameter / 2;
+    final innerRadius = outerRadius - math.max(strokeWidth, touchWidth);
     if (angle <= visibleSweep &&
-        (offset.distance - radius).abs() <= halfWidth) {
+        distance > 0 &&
+        distance >= innerRadius &&
+        distance <= outerRadius) {
       return true;
     }
 

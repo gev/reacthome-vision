@@ -43,7 +43,7 @@ void main() {
     );
   }
 
-  testWidgets('only the painted arc starts slider gestures', (tester) async {
+  testWidgets('the center and gap pass touches to the parent', (tester) async {
     final values = <double>[];
     var cardTaps = 0;
     await tester.pumpWidget(
@@ -81,30 +81,37 @@ void main() {
     expect(cardTaps, 2);
   });
 
-  testWidgets('touch area uses the configured slider width', (tester) async {
-    final values = <double>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Center(
-          child: CircularSlider(
-            value: 0,
-            diameter: 240,
-            thickness: 8,
-            focusedThickness: 32,
-            width: 24,
-            onChanged: values.add,
+  for (final (platform, diameter, touchWidth) in [
+    (TargetPlatform.android, 160.0, 48.0),
+    (TargetPlatform.iOS, 160.0, 44.0),
+    (TargetPlatform.macOS, 160.0, 32.0),
+    (TargetPlatform.android, 280.0, 56.0),
+  ]) {
+    testWidgets(
+      'touch band is $touchWidth at diameter $diameter on $platform',
+      (tester) async {
+        final values = <double>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(platform: platform),
+            home: Center(
+              child: CircularSlider(
+                value: 0,
+                diameter: diameter,
+                thickness: 8,
+                onChanged: values.add,
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+        final top = tester.getRect(find.byType(CustomPaint).last).topCenter;
+        await holdTrack(tester, top + Offset(0, touchWidth + 1));
+        expect(values, isEmpty);
+        await holdTrack(tester, top + Offset(0, touchWidth - 1));
+        expect(values.last, closeTo(0.5, 0.0001));
+      },
     );
-    final rect = tester.getRect(find.byType(CustomPaint).last);
-    final top = rect.topCenter;
-    await holdTrack(tester, top + const Offset(0, 9));
-    await holdTrack(tester, top + const Offset(0, 18));
-    expect(values, isEmpty);
-    await holdTrack(tester, top + const Offset(0, 1));
-    expect(values.last, closeTo(0.5, 0.0001));
-  });
+  }
 
   testWidgets('focused stroke grows inward without changing trimmed bounds', (
     tester,
