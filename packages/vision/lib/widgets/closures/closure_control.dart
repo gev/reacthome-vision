@@ -94,6 +94,7 @@ abstract class ClosureControl extends StatelessWidget {
         : HitTestBehavior.opaque,
     valueAt: _valueAt,
     dragDelta: _dragDelta,
-    builder: _buildTrack,
+    builder: (context, values, radius) =>
+        _buildTrack(context, values.end, radius),
   );
 }

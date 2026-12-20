@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 
 const sliderTouchHoldDuration = Duration(milliseconds: 120);
 
+typedef SliderRange = ({double start, double end});
+
 /// Shared value, gesture, and interaction animation for sliders and closures.
 ///
 /// [valueAt] maps local coordinates to an unclamped normalized value. A null
@@ -11,6 +13,8 @@ const sliderTouchHoldDuration = Duration(milliseconds: 120);
 class ValueControl extends StatefulWidget {
   final double value, min, max;
   final ValueChanged<double>? onChanged;
+  final double? rangeStart;
+  final ValueChanged<SliderRange>? onRangeChanged;
   final bool jumpToTap, enableHapticOnTap, enableHapticOnBounds;
   final double interactionExtent, focusedExtent, changeThreshold;
   final Duration animationDuration;
@@ -21,7 +25,11 @@ class ValueControl extends StatefulWidget {
   final HitTestBehavior behavior;
   final double Function(Offset start, Offset current)? dragDelta;
   final double Function(Offset) valueAt;
-  final Widget Function(BuildContext, double value, double interactionExtent)
+  final Widget Function(
+    BuildContext,
+    SliderRange values,
+    double interactionExtent,
+  )
   builder;
 
   const ValueControl({
@@ -39,6 +47,8 @@ class ValueControl extends StatefulWidget {
     required this.animationCurve,
     required this.valueAt,
     required this.builder,
+    this.rangeStart,
+    this.onRangeChanged,
     this.axis,
     this.relativeDrag = false,
     this.touchHoldDuration,
@@ -57,13 +67,19 @@ class _ValueControlState extends State<ValueControl>
   late final CurvedAnimation _animation;
   double? _dragStartValue;
   Offset? _dragStartPosition;
+  bool? _dragLowerEnd;
   bool _dragHapticTriggered = false;
 
-  double get _normalizedValue => widget.max == widget.min
+  double _normalize(double value) => widget.max == widget.min
       ? 0.0
-      : ((widget.value.clamp(widget.min, widget.max) - widget.min) /
+      : ((value.clamp(widget.min, widget.max) - widget.min) /
                 (widget.max - widget.min))
             .clamp(0.0, 1.0);
+
+  SliderRange get _normalizedValues => (
+    start: _normalize(widget.rangeStart ?? widget.min),
+    end: _normalize(widget.value),
+  );
 
   @override
   void initState() {
@@ -94,6 +110,16 @@ class _ValueControlState extends State<ValueControl>
 
   void _handleInput(Offset position, {bool isDrag = false}) {
     var next = widget.valueAt(position);
+    final values = _normalizedValues;
+    final rangeStart = widget.rangeStart;
+    if (rangeStart != null && _dragLowerEnd == null) {
+      final origin = _dragStartPosition;
+      if (origin == null || !isDrag) return;
+      final from = widget.valueAt(origin);
+      if (next == from) return;
+      _dragLowerEnd = next < from;
+      _dragStartValue = _dragLowerEnd! ? values.start : values.end;
+    }
     if (isDrag &&
         widget.relativeDrag &&
         !widget.jumpToTap &&
@@ -104,19 +130,47 @@ class _ValueControlState extends State<ValueControl>
           next - widget.valueAt(_dragStartPosition!);
       next = _dragStartValue! + delta;
     }
-    next = next.clamp(0.0, 1.0);
-    final current = _normalizedValue;
+    final movesStart = _dragLowerEnd == true;
+    final lower = rangeStart != null && !movesStart ? values.start : 0.0;
+    final upper = rangeStart != null && movesStart ? values.end : 1.0;
+    next = next.clamp(lower, upper);
+    final current = movesStart ? values.start : values.end;
     if ((current - next).abs() <= widget.changeThreshold) return;
-    if (widget.enableHapticOnBounds &&
-        ((next == 0.0 && current > 0.0) || (next == 1.0 && current < 1.0))) {
+    if (widget.enableHapticOnBounds && (next == lower || next == upper)) {
       HapticFeedback.heavyImpact();
     }
-    widget.onChanged?.call(widget.min + next * (widget.max - widget.min));
+    final value = widget.min + next * (widget.max - widget.min);
+    if (rangeStart == null) {
+      widget.onChanged?.call(value);
+    } else {
+      final minimum = movesStart ? widget.min : rangeStart;
+      final maximum = movesStart ? widget.value : widget.max;
+      final endpoint = next == lower
+          ? minimum
+          : next == upper
+          ? maximum
+          : value.clamp(minimum, maximum);
+      widget.onRangeChanged?.call(
+        movesStart
+            ? (start: endpoint, end: widget.value)
+            : (start: rangeStart, end: endpoint),
+      );
+    }
   }
 
   void _beginInteraction(Offset position) {
     _dragHapticTriggered = false;
-    _dragStartValue = _normalizedValue;
+    final values = _normalizedValues;
+    _dragLowerEnd = null;
+    if (widget.rangeStart != null) {
+      final target = widget.valueAt(position);
+      // When both ends coincide under the pointer, let drag direction pick one.
+      if (values.start != values.end ||
+          (target - values.start).abs() > widget.changeThreshold) {
+        _dragLowerEnd = target < (values.start + values.end) / 2;
+      }
+    }
+    _dragStartValue = _dragLowerEnd == true ? values.start : values.end;
     _dragStartPosition = position;
     _controller.forward();
     if (widget.jumpToTap) _handleInput(position);
@@ -138,6 +192,9 @@ class _ValueControlState extends State<ValueControl>
   void _onEnd(DragEndDetails details) => _finishInteraction();
 
   void _finishInteraction() {
+    _dragStartPosition = null;
+    _dragStartValue = null;
+    _dragLowerEnd = null;
     _controller.reverse();
   }
 
@@ -170,17 +227,17 @@ class _ValueControlState extends State<ValueControl>
   }
 
   Widget _buildValueAnimation(BuildContext context, Widget? child) =>
-      TweenAnimationBuilder<double>(
-        tween: Tween<double>(end: _normalizedValue),
+      TweenAnimationBuilder<SliderRange>(
+        tween: _SliderRangeTween(_normalizedValues),
         duration: widget.animationDuration,
         curve: widget.animationCurve,
         builder: _buildTrack,
       );
 
-  Widget _buildTrack(BuildContext context, double value, Widget? child) =>
+  Widget _buildTrack(BuildContext context, SliderRange values, Widget? child) =>
       widget.builder(
         context,
-        value,
+        values,
         widget.interactionExtent +
             (widget.focusedExtent - widget.interactionExtent) *
                 _animation.value,
@@ -192,7 +249,9 @@ class _ValueControlState extends State<ValueControl>
       animation: _animation,
       builder: _buildValueAnimation,
     );
-    if (widget.onChanged == null) return slider;
+    if (widget.onChanged == null && widget.onRangeChanged == null) {
+      return slider;
+    }
     final touchHoldDuration = _touchHoldDuration;
     return RawGestureDetector(
       key: ValueKey(touchHoldDuration),
@@ -225,6 +284,20 @@ class _ValueControlState extends State<ValueControl>
               ),
       },
       child: slider,
+    );
+  }
+}
+
+class _SliderRangeTween extends Tween<SliderRange> {
+  _SliderRangeTween(SliderRange end) : super(end: end);
+
+  @override
+  SliderRange lerp(double t) {
+    final from = begin!;
+    final to = end!;
+    return (
+      start: from.start + (to.start - from.start) * t,
+      end: from.end + (to.end - from.end) * t,
     );
   }
 }

@@ -9,6 +9,8 @@ class LinearSlider extends StatelessWidget {
   final Axis axis;
   final double value, min, max;
   final ValueChanged<double>? onChanged;
+  final double? rangeStart;
+  final ValueChanged<SliderRange>? onRangeChanged;
   final bool jumpToTap, enableHapticOnTap, enableHapticOnBounds;
   final Color? activeColor, inactiveColor;
   final bool showMinimumMarker;
@@ -23,6 +25,8 @@ class LinearSlider extends StatelessWidget {
     required this.axis,
     required this.value,
     required this.onChanged,
+    this.rangeStart,
+    this.onRangeChanged,
     required this.min,
     required this.max,
     required this.jumpToTap,
@@ -64,6 +68,8 @@ class LinearSlider extends StatelessWidget {
         axis: axis,
         value: value,
         onChanged: onChanged,
+        rangeStart: rangeStart,
+        onRangeChanged: onRangeChanged,
         min: min,
         max: max,
         jumpToTap: jumpToTap,
@@ -78,17 +84,18 @@ class LinearSlider extends StatelessWidget {
             ? (resolvedWidth == 0 ? 0 : position.dx / resolvedWidth)
             : (resolvedHeight == 0 ? 0 : 1.0 - position.dy / resolvedHeight),
         relativeDrag: true,
-        builder: (context, value, thickness) => CustomPaint(
+        builder: (context, values, thickness) => CustomPaint(
           size: _horizontal
               ? Size(resolvedWidth, thickness)
               : Size(thickness, resolvedHeight),
           painter: _SliderPainter(
-            value,
+            values.end,
             activeColor ?? theme.colorScheme.primary,
             inactiveColor ?? theme.colorScheme.surfaceContainerHighest,
             borderRadius,
             _horizontal,
             showMinimumMarker,
+            rangeStart: rangeStart == null ? null : values.start,
           ),
         ),
       );
@@ -98,6 +105,7 @@ class LinearSlider extends StatelessWidget {
 
 class _SliderPainter extends CustomPainter {
   final double val;
+  final double? rangeStart;
   final Color active, inactive;
   final double radius;
   final bool horizontal, showMinimumMarker;
@@ -107,8 +115,9 @@ class _SliderPainter extends CustomPainter {
     this.inactive,
     this.radius,
     this.horizontal,
-    this.showMinimumMarker,
-  );
+    this.showMinimumMarker, {
+    this.rangeStart,
+  });
   @override
   void paint(Canvas canvas, Size size) {
     final rrect = RRect.fromRectAndRadius(
@@ -116,8 +125,15 @@ class _SliderPainter extends CustomPainter {
       Radius.circular(radius),
     );
     canvas.drawRRect(rrect, Paint()..color = inactive);
+    final start = rangeStart?.clamp(0.0, 1.0) ?? 0.0;
+    final end = rangeStart == null ? val : val.clamp(start, 1.0);
     final rect = horizontal
-        ? Rect.fromLTWH(0, 0, size.width * val, size.height)
+        ? Rect.fromLTWH(
+            size.width * start,
+            0,
+            size.width * (end - start),
+            size.height,
+          )
         : Rect.fromLTWH(
             0,
             size.height - (size.height * val),
@@ -127,13 +143,17 @@ class _SliderPainter extends CustomPainter {
     canvas.save();
     canvas.clipRRect(rrect);
     final activePaint = Paint()..color = active;
-    if (showMinimumMarker && val <= 0 && !size.isEmpty) {
+    final collapsed = rangeStart != null && start == end;
+    if ((collapsed || (showMinimumMarker && val <= 0)) && !size.isEmpty) {
       final thickness = horizontal ? size.height : size.width;
       final length = horizontal ? size.width : size.height;
       final markerRadius = math.min(4.0, math.min(thickness, length) / 4);
       final inset = math.min(length / 2, math.max(radius, markerRadius + 2));
       final center = horizontal
-          ? Offset(inset, size.height / 2)
+          ? Offset(
+              (start * length).clamp(inset, length - inset),
+              size.height / 2,
+            )
           : Offset(size.width / 2, size.height - inset);
       canvas.drawCircle(center, markerRadius, activePaint);
     } else {

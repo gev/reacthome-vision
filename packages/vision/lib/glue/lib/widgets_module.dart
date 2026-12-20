@@ -13,6 +13,7 @@ import 'package:vision/glue/lib/widgets/media_query.dart';
 import 'package:vision/glue/lib/widgets/placeholder.dart';
 import 'package:vision/glue/lib/widgets/seed_color_scheme.dart';
 import 'package:vision/glue/lib/widgets/slider/circular_slider.dart';
+import 'package:vision/glue/lib/widgets/slider/horizontal_range_slider.dart';
 import 'package:vision/glue/lib/widgets/slider/horizontal_slider.dart';
 import 'package:vision/glue/lib/widgets/slider/vertical_slider.dart';
 import 'package:vision/glue/lib/widgets/symbol.dart';
@@ -24,6 +25,7 @@ import 'package:vision/glue/lib/widgets/with_theme.dart';
 ModuleInfo widgetsModule({required Ir image}) {
   return nativeModule('ffi.vision.widgets', [
     ('horizontal-slider', horizontalSlider),
+    ('horizontal-range-slider', horizontalRangeSlider),
     ('vertical-slider', verticalSlider),
     ('circular-slider', circularSlider),
     ('circular-slider-supports-side?', IrBool(true)),

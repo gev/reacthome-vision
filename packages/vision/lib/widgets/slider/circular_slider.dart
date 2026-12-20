@@ -229,11 +229,11 @@ class CircularSlider extends StatelessWidget {
             changeThreshold: 0.001,
             behavior: HitTestBehavior.deferToChild,
             valueAt: (position) => _valueAt(position, resolvedDiameter),
-            builder: (context, value, thickness) => CustomPaint(
+            builder: (context, values, thickness) => CustomPaint(
               size: Size.square(resolvedDiameter),
               painter: _SliderPainter(
                 diameter: resolvedDiameter,
-                normalizedValue: value,
+                normalizedValue: values.end,
                 startAngle: startAngle,
                 endAngle: endAngle,
                 strokeWidth: thickness,
