@@ -1,3 +1,8 @@
+## 5.0.0
+
+* **Breaking change** — Glue `await` now builds a widget once all supplied states satisfy `exists?`. For Futures, use `then` from `ffi.vision.then` with the same arguments as before.
+* Add `RawDb.closeAll()` for graceful database shutdown.
+
 ## 4.0.0
 
 * Rename the client PubSub Glue RPC from `put` to `publish`, including the Dart binding and module.

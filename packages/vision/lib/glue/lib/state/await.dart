@@ -1,51 +1,41 @@
-import 'dart:async';
-
-import 'package:glue/either.dart';
+import 'package:flutter/widgets.dart';
 import 'package:glue/error.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
+import 'package:vision/glue/widgets/glue_await.dart';
 
-/// Runs a Glue function once when one or more Futures complete.
-/// Usage: (await (lambda (values) ...) [future ...])
-final awaitFuture = IrNativeFunc((Ir lambda) {
+/// Build once when all supplied states satisfy Glue's exists? predicate.
+final awaitValue = IrNativeFunc((Ir lambda) {
   return Eval.pure(
-    IrSpecial((List<Ir> rawArgs) {
+    IrSpecial((rawArgs) {
       return sequenceAll(rawArgs.map(eval).toList()).bind((args) {
-        final (futureArgs, isList) = switch (args) {
+        final (inputs, isList) = switch (args) {
           [IrList(:final elements)] => (elements.unlock, true),
           _ => (args, false),
         };
-        final futures = futureArgs.map(to<Future>).toList();
-
-        if (futures.isEmpty || futures.any((future) => future == null)) {
+        final states = inputs
+            .expand(
+              (input) => switch (input) {
+                IrList(:final elements) => elements.unlock,
+                _ => [input],
+              },
+            )
+            .map(to<ValueNotifier>)
+            .toList();
+        if (states.isEmpty || states.contains(null)) {
           return throwError(
-            wrongArgumentType(['`function`', 'one or more Futures']),
+            wrongArgumentType(['function', 'one or more ValueNotifiers']),
           );
         }
-
-        final allFutures = futures.cast<Future>();
-        return Eval((runtime) {
-          final zone = Zone.current;
-          Future.wait(allFutures).then<void>(
-            (value) {
-              final values = value.map((item) {
-                return item is Ir ? item : toIr(item);
-              }).toList();
-              final result = runEval(
-                apply(lambda, isList ? [IrList(values)] : values),
-                runtime,
-              );
-              result.match(
-                (error) => zone.handleUncaughtError(error, StackTrace.current),
-                (_) {},
-              );
-            },
-            onError: (Object error, StackTrace stackTrace) {
-              zone.handleUncaughtError(error, stackTrace);
-            },
-          );
-          return Right((IrVoid(), runtime));
-        });
+        return Eval.pure(
+          toIr(
+            GlueAwait(
+              lambda: lambda,
+              notifiers: states.cast<ValueNotifier>(),
+              isList: isList,
+            ),
+          ),
+        );
       });
     }),
   );
