@@ -22,7 +22,7 @@ ModuleInfo localStateModule(LocalStorage storage) =>
         ),
       ),
       ('listen', listen),
-      ('await', awaitFuture),
+      ('await', awaitValue),
       ('read', read),
       ('write', write),
       ('modify', modify),

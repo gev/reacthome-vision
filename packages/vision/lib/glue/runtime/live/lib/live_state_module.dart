@@ -27,7 +27,7 @@ ModuleInfo liveStateModule(LiveStorage storage) =>
         lookupReadOnly(lookup: storage.remotePersistentStore),
       ),
       ('listen', listen),
-      ('await', awaitFuture),
+      ('await', awaitValue),
       ('read', read),
       ('write', write),
       ('modify', modify),

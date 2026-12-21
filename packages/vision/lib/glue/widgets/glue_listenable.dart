@@ -1,10 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:glue/context.dart';
-import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vision/glue/extract.dart';
 import 'package:vision/glue/runtime/scope.dart';
+import 'package:vision/glue/widgets/evaluate_widget.dart';
 import 'package:vision/glue/widgets/frame_evaluation.dart';
 
 class GlueListenable extends StatefulWidget {
@@ -96,38 +94,15 @@ class _GlueListenableState extends State<GlueListenable> {
     _lastEvaluatedValues = _values;
 
     final notifiers = widget._notifiers.map(_toIr).toList();
-    final evaluation = apply(
+    final child = evaluateWidget(
+      context,
+      _scope,
       widget._lambda,
       widget._isList ? [IrList(notifiers)] : notifiers,
     );
-    final result = runEval(
-      evaluation,
-      _scope.reactiveRuntime.runtime.copyWith(
-        context: putToContext<BuildContext>(
-          _scope.reactiveRuntime.runtime.context,
-          context,
-        ),
-      ),
-    );
-
-    result.match(
-      (err) {
-        _scope.log.error(err);
-      },
-      (res) {
-        if (mounted) {
-          final (val, _) = res;
-          final newWidget = extractLast(val);
-          if (newWidget == null) {
-            _scope.log.error('Widget required');
-          } else {
-            setState(() {
-              _cachedWidget = newWidget;
-            });
-          }
-        }
-      },
-    );
+    if (mounted && child != null) {
+      setState(() => _cachedWidget = child);
+    }
   }
 
   @override
