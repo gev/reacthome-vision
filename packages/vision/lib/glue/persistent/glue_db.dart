@@ -34,9 +34,7 @@ class GlueDb implements Db<String, Ir, int> {
   Future<DbError?> store(String key, Revision<Ir, int> value) =>
       _db.store(key, value);
 
-  void dispose() {
-    _rawDb.dispose();
-  }
+  Future<void> dispose() => _rawDb.dispose();
 }
 
 Either<DbError, Ir> _decodeGlue(String source) {

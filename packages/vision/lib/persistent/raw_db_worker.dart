@@ -12,7 +12,21 @@ class RawDbWorker {
 
   RawDbWorker({required String path}) {
     _db = sqlite3.open(path);
+    try {
+      _db.execute('PRAGMA busy_timeout = 5000');
+      final mode = _db.select('PRAGMA journal_mode = WAL').single.values.first;
+      if (mode != 'wal' && path != ':memory:') {
+        throw StateError('Unable to enable SQLite WAL (mode: $mode)');
+      }
+      _db.execute('PRAGMA synchronous = FULL');
+      _prepare();
+    } catch (_) {
+      _db.close();
+      rethrow;
+    }
+  }
 
+  void _prepare() {
     _db.execute('''
       CREATE TABLE IF NOT EXISTS data (
         key TEXT NOT NULL PRIMARY KEY,

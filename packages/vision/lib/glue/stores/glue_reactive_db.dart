@@ -24,6 +24,7 @@ class GlueReactiveDb implements GlueReactiveLookup, GlueVersion, GluePut {
 
     final entry = ReactiveEntry(defaultValue, 0);
     _db.lookup(key).then((value) {
+      if (!_cache.containsKey(key)) return;
       switch (value) {
         case Left(value: final error):
           _log.error(error);
@@ -61,5 +62,6 @@ class GlueReactiveDb implements GlueReactiveLookup, GlueVersion, GluePut {
     for (final entry in _cache.values) {
       entry.notifier.dispose();
     }
+    _cache.clear();
   }
 }

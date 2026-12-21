@@ -43,11 +43,13 @@ class LiveStorage {
     );
   }
 
-  void dispose() {
-    codeDb?.dispose();
+  Future<void> dispose() async {
     remoteStore.dispose();
-    remotePersistentStore.dispose();
-    localPersistentStore.dispose();
     assets.dispose();
+    await Future.wait([
+      if (codeDb != null) codeDb!.dispose(),
+      remotePersistentStore.dispose(),
+      localPersistentStore.dispose(),
+    ]);
   }
 }

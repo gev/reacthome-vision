@@ -46,9 +46,9 @@ class RemotePersistentStore implements GlueSubscribable {
   ValueNotifier<Ir> lookup(String key, Ir defaultValue) =>
       _subscribable.lookup(key, defaultValue);
 
-  void dispose() {
+  Future<void> dispose() async {
     _cache?.dispose();
-    _remote?.dispose();
     _db?.dispose();
+    await _remote?.dispose();
   }
 }
