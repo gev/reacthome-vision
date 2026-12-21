@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:vision/glue/runtime/local/dynamic/dynamic_local_app.dart';
 import 'package:vision/glue/runtime/local/static/static_local_app.dart';
+import 'package:vision/persistent/raw_db.dart';
+
+Future<void> closeFlowDatabases() => RawDb.closeAll();
 
 Future<Widget> makeFlowApp({
   Color? seedColor,

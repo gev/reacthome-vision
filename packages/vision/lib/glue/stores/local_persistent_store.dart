@@ -42,9 +42,9 @@ class LocalPersistentStore implements GlueReactiveLookup, GluePut {
     _put.put(key, value);
   }
 
-  void dispose() {
+  Future<void> dispose() async {
     _cache?.dispose();
-    _local?.dispose();
     _db?.dispose();
+    await _local?.dispose();
   }
 }

@@ -13,7 +13,5 @@ class LocalStorage {
     localPersistentStore = LocalPersistentStore(glueDbDirectory, log);
   }
 
-  void dispose() {
-    localPersistentStore.dispose();
-  }
+  Future<void> dispose() => localPersistentStore.dispose();
 }

@@ -1,24 +1,18 @@
-import 'dart:isolate';
 import 'package:vision/store/revision.dart';
 
 sealed class DbCommand {}
 
 class LookupCmd extends DbCommand {
   final String key;
-  final SendPort replyTo;
-  LookupCmd(this.key, this.replyTo);
+  LookupCmd(this.key);
 }
 
-class SelectAllCmd extends DbCommand {
-  final SendPort replyTo;
-  SelectAllCmd(this.replyTo);
-}
+class SelectAllCmd extends DbCommand {}
 
 class StoreCmd extends DbCommand {
   final String key;
   final Revision<String, int> value;
-  final SendPort replyTo;
-  StoreCmd(this.key, this.value, this.replyTo);
+  StoreCmd(this.key, this.value);
 }
 
 class DisposeCmd extends DbCommand {}
