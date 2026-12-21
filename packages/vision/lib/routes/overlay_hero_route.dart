@@ -52,10 +52,19 @@ Route<Ir> makeOverlayHeroRouteBuilder({
             onDismiss: close,
             child: Hero(
               tag: tag,
-              flightShuttleBuilder: (_, _, direction, fromContext, toContext) =>
-                  direction == HeroFlightDirection.push
-                  ? FittedBox(fit: BoxFit.fill, child: toContext.widget)
-                  : toContext.widget,
+              flightShuttleBuilder: (_, _, _, _, toContext) {
+                // Keep the destination layout fixed while the flight clip moves.
+                final size = (toContext.findRenderObject() as RenderBox).size;
+                return ClipRect(
+                  child: OverflowBox(
+                    minWidth: size.width,
+                    maxWidth: size.width,
+                    minHeight: size.height,
+                    maxHeight: size.height,
+                    child: toContext.widget,
+                  ),
+                );
+              },
               child: AnimatedBuilder(
                 animation: animation,
                 builder: (context, _) {

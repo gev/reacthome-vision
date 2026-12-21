@@ -27,6 +27,84 @@ class _Runtime extends ReactiveRuntime {
 }
 
 void main() {
+  testWidgets('keeps the destination row at full width during return', (
+    tester,
+  ) async {
+    final navigator = await _openRoute(
+      tester,
+      source: const SizedBox.square(
+        dimension: 200,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 16,
+              child: Row(
+                spacing: 8,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [SizedBox.shrink(), SizedBox.square(dimension: 42)],
+              ),
+            ),
+          ],
+        ),
+      ),
+      screen: const SizedBox.square(dimension: 36),
+    );
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(Row)).width, 168);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('reveals the scrollable Hero without shrinking its row', (
+    tester,
+  ) async {
+    await _openRoute(
+      tester,
+      source: const SizedBox.square(dimension: 218.6),
+      screen: const SizedBox.square(
+        dimension: 320,
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    SizedBox(width: 128, height: 316),
+                    SizedBox(width: 128),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      flightTime: Duration.zero,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 150));
+    final shuttle = find.byType(OverflowBox);
+    final clip = find
+        .ancestor(of: shuttle, matching: find.byType(ClipRect))
+        .first;
+    final bounds = tester.getRect(shuttle);
+    expect(bounds.width, inExclusiveRange(218.6, 320));
+    final row = find.byType(Row);
+    expect(tester.getSize(row).width, 320);
+    expect(tester.getCenter(row).dx, closeTo(bounds.center.dx, 0.01));
+    expect(find.byType(FittedBox), findsNothing);
+    expect(tester.getRect(clip), bounds);
+    expect(tester.widget<ClipRect>(clip).clipBehavior, Clip.hardEdge);
+    await tester.pumpAndSettle();
+    expect(shuttle, findsNothing);
+  });
+
   for (final direction in [-1.0, 1.0]) {
     testWidgets(
       'dismisses on release past the threshold in direction $direction',
@@ -121,7 +199,12 @@ void main() {
   }
 }
 
-Future<NavigatorState> _openRoute(WidgetTester tester) async {
+Future<NavigatorState> _openRoute(
+  WidgetTester tester, {
+  Widget? source,
+  Widget screen = const SizedBox.square(dimension: 200),
+  Duration flightTime = const Duration(milliseconds: 150),
+}) async {
   final runtime = _Runtime();
   addTearDown(runtime.dispose);
   final navigatorKey = GlobalKey<NavigatorState>();
@@ -131,7 +214,12 @@ Future<NavigatorState> _openRoute(WidgetTester tester) async {
       reactiveRuntime: runtime,
       child: MaterialApp(
         navigatorKey: navigatorKey,
-        home: const SizedBox.expand(),
+        home: source != null
+            ? Align(
+                alignment: Alignment.topLeft,
+                child: Hero(tag: 'test-hero', child: source),
+              )
+            : const SizedBox.expand(),
       ),
     ),
   );
@@ -140,7 +228,7 @@ Future<NavigatorState> _openRoute(WidgetTester tester) async {
     makeOverlayHeroRouteBuilder(
       key: GlobalKey(),
       tag: 'test-hero',
-      screen: IrNativeValue(Value(const SizedBox(width: 200, height: 200))),
+      screen: IrNativeValue(Value(screen)),
       opacity: 0.5,
       elevation: 24,
       duration: const Duration(milliseconds: 300),
@@ -149,6 +237,11 @@ Future<NavigatorState> _openRoute(WidgetTester tester) async {
       settings: const RouteSettings(),
     ),
   );
-  await tester.pumpAndSettle();
+  if (source != null) {
+    await tester.pump();
+    await tester.pump(flightTime);
+  } else {
+    await tester.pumpAndSettle();
+  }
   return navigator;
 }
