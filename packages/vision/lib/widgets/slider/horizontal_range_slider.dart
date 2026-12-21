@@ -11,6 +11,9 @@ class HorizontalRangeSlider extends StatelessWidget {
   final SliderRange values;
   final ValueChanged<SliderRange>? onChanged;
   final double min, max;
+
+  /// Independent track marker in the same units as min and max.
+  final double? referenceValue;
   final double? width, height;
   final double? thickness, focusedThickness, focusedHeight;
   final Color? activeColor, inactiveColor;
@@ -23,6 +26,7 @@ class HorizontalRangeSlider extends StatelessWidget {
     super.key,
     required this.values,
     this.onChanged,
+    this.referenceValue,
     this.min = 0,
     this.max = 1,
     this.width,
@@ -52,6 +56,7 @@ class HorizontalRangeSlider extends StatelessWidget {
       onRangeChanged: min == max ? null : onChanged,
       min: min,
       max: max,
+      referenceValue: referenceValue,
       width: width,
       height: thickness ?? height,
       focusedThickness: focusedThickness ?? focusedHeight,

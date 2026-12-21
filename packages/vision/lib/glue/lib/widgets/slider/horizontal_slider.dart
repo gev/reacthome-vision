@@ -15,6 +15,7 @@ Eval<Ir> horizontalSliderImpl(Ir props) =>
 Eval<Ir> _createHorizontalSlider(WidgetProperties properties) {
   return getRuntime().bind((runtime) {
     final sliderWidget = HorizontalSlider(
+      referenceValue: properties.getDouble('reference-value'),
       value: properties.getDouble('value') ?? 0,
       thickness: properties.getDouble('thickness'),
       focusedThickness: properties.getDouble('focused-thickness'),

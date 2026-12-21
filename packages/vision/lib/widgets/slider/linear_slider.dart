@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../value_control.dart';
+import 'slider_reference.dart';
 
 /// Shared implementation for the horizontal and vertical public sliders.
 class LinearSlider extends StatelessWidget {
   final Axis axis;
   final double value, min, max;
+  final double? referenceValue;
   final ValueChanged<double>? onChanged;
   final double? rangeStart;
   final ValueChanged<SliderRange>? onRangeChanged;
@@ -29,6 +31,7 @@ class LinearSlider extends StatelessWidget {
     this.onRangeChanged,
     required this.min,
     required this.max,
+    this.referenceValue,
     required this.jumpToTap,
     required this.enableHapticOnTap,
     required this.enableHapticOnBounds,
@@ -64,6 +67,7 @@ class LinearSlider extends StatelessWidget {
                 : (_horizontal ? 40 : 250)),
       );
       final thickness = _horizontal ? resolvedHeight : resolvedWidth;
+      final reference = normalizeSliderReference(referenceValue, min, max);
       return ValueControl(
         axis: axis,
         value: value,
@@ -72,6 +76,7 @@ class LinearSlider extends StatelessWidget {
         onRangeChanged: onRangeChanged,
         min: min,
         max: max,
+        normalizedReference: reference?.haptic,
         jumpToTap: jumpToTap,
         enableHapticOnTap: enableHapticOnTap,
         enableHapticOnBounds: enableHapticOnBounds,
@@ -96,6 +101,8 @@ class LinearSlider extends StatelessWidget {
             _horizontal,
             showMinimumMarker,
             rangeStart: rangeStart == null ? null : values.start,
+            reference: reference?.marker,
+            colors: theme.colorScheme,
           ),
         ),
       );
@@ -106,6 +113,8 @@ class LinearSlider extends StatelessWidget {
 class _SliderPainter extends CustomPainter {
   final double val;
   final double? rangeStart;
+  final double? reference;
+  final ColorScheme colors;
   final Color active, inactive;
   final double radius;
   final bool horizontal, showMinimumMarker;
@@ -117,6 +126,8 @@ class _SliderPainter extends CustomPainter {
     this.horizontal,
     this.showMinimumMarker, {
     this.rangeStart,
+    this.reference,
+    required this.colors,
   });
   @override
   void paint(Canvas canvas, Size size) {
@@ -158,6 +169,20 @@ class _SliderPainter extends CustomPainter {
       canvas.drawCircle(center, markerRadius, activePaint);
     } else {
       canvas.drawRect(rect, activePaint);
+    }
+    final reference = this.reference;
+    if (reference != null && !size.isEmpty) {
+      final length = horizontal ? size.width : size.height;
+      final thickness = horizontal ? size.height : size.width;
+      final markerRadius = math.min(5.0, math.min(length, thickness) / 3);
+      final position = (reference * length).clamp(
+        markerRadius,
+        length - markerRadius,
+      );
+      final center = horizontal
+          ? Offset(position, size.height / 2)
+          : Offset(size.width / 2, size.height - position);
+      paintSliderReference(canvas, center, markerRadius, colors);
     }
     canvas.restore();
   }

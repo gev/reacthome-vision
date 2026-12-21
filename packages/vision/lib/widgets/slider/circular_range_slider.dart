@@ -13,6 +13,7 @@ class CircularRangeSlider extends CircularSliderBase {
     super.key,
     required this.values,
     this.onChanged,
+    super.referenceValue,
     super.diameter,
     super.trimEmptySpace,
     super.min = 0,

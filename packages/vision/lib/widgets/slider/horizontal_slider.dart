@@ -7,6 +7,9 @@ class HorizontalSlider extends StatelessWidget {
   final double value;
   final ValueChanged<double>? onChanged;
   final double min, max;
+
+  /// Independent track marker in the same units as min and max.
+  final double? referenceValue;
   final bool jumpToTap, enableHapticOnTap, enableHapticOnBounds;
   final Color? activeColor, inactiveColor;
   final bool showMinimumMarker;
@@ -29,6 +32,7 @@ class HorizontalSlider extends StatelessWidget {
     super.key,
     required this.value,
     this.onChanged,
+    this.referenceValue,
     this.min = 0.0,
     this.max = 1.0,
     this.jumpToTap = true,
@@ -55,6 +59,7 @@ class HorizontalSlider extends StatelessWidget {
     onChanged: onChanged,
     min: min,
     max: max,
+    referenceValue: referenceValue,
     jumpToTap: jumpToTap,
     enableHapticOnTap: enableHapticOnTap,
     enableHapticOnBounds: enableHapticOnBounds,

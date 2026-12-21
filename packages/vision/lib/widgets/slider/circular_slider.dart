@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../value_control.dart';
+import 'slider_reference.dart';
 
 double _trackRadius(double diameter, double strokeWidth) =>
     math.max(0.0, (diameter - strokeWidth) / 2);
@@ -15,6 +16,7 @@ class CircularSlider extends CircularSliderBase {
     super.key,
     required this.value,
     this.onChanged,
+    super.referenceValue,
     super.diameter,
     super.trimEmptySpace,
     super.min,
@@ -62,6 +64,9 @@ abstract class CircularSliderBase extends StatelessWidget {
   final double min;
   final double max;
 
+  /// Independent track marker in the same units as min and max.
+  final double? referenceValue;
+
   /// Fits the smaller bounded parent dimension when omitted.
   /// Defaults to 150 when both dimensions are unbounded.
   final double? diameter;
@@ -97,6 +102,7 @@ abstract class CircularSliderBase extends StatelessWidget {
     this.trimEmptySpace = false,
     this.min = 0.0,
     this.max = 1.0,
+    this.referenceValue,
     double? thickness,
     double? focusedThickness,
     double? width,
@@ -261,6 +267,7 @@ abstract class CircularSliderBase extends StatelessWidget {
       final trimmedHeight = resolvedDiameter - bounds.height;
       final trim = trimmedWidth > 0 || trimmedHeight > 0;
       final rangeStart = trackRangeStart;
+      final reference = normalizeSliderReference(referenceValue, min, max);
       final slider = Align(
         alignment: Alignment(
           _cropAlignment(bounds.left, trimmedWidth),
@@ -277,6 +284,7 @@ abstract class CircularSliderBase extends StatelessWidget {
             onRangeChanged: onTrackRangeChanged,
             min: min,
             max: max,
+            normalizedReference: reference?.haptic,
             jumpToTap: jumpToTap,
             enableHapticOnTap: enableHapticOnTap,
             enableHapticOnBounds: enableHapticOnBounds,
@@ -298,6 +306,8 @@ abstract class CircularSliderBase extends StatelessWidget {
                 diameter: resolvedDiameter,
                 normalizedValue: values.end,
                 normalizedRangeStart: rangeStart == null ? null : values.start,
+                reference: reference?.marker,
+                colors: theme.colorScheme,
                 startAngle: startAngle,
                 endAngle: endAngle,
                 strokeWidth: thickness,
@@ -328,6 +338,8 @@ class _SliderPainter extends CustomPainter {
   final double diameter;
   final double normalizedValue;
   final double? normalizedRangeStart;
+  final double? reference;
+  final ColorScheme colors;
   final double startAngle;
   final double endAngle;
   final double strokeWidth;
@@ -342,6 +354,8 @@ class _SliderPainter extends CustomPainter {
     required this.diameter,
     required this.normalizedValue,
     required this.normalizedRangeStart,
+    required this.reference,
+    required this.colors,
     required this.startAngle,
     required this.endAngle,
     required this.strokeWidth,
@@ -491,6 +505,18 @@ class _SliderPainter extends CustomPainter {
           ..strokeCap = cap,
       );
       canvas.restore();
+    }
+
+    final reference = this.reference;
+    if (reference != null && strokeWidth > 0) {
+      final marker =
+          center + Offset.fromDirection(startAngle + sweep * reference, radius);
+      paintSliderReference(
+        canvas,
+        marker,
+        math.min(5.0, strokeWidth / 3),
+        colors,
+      );
     }
   }
 

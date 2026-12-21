@@ -25,6 +25,7 @@ final Ir horizontalRangeSlider = IrNativeFunc((Ir props) {
         .getCallback<IrList>('on-changed')
         ?.call(runtime);
     final slider = HorizontalRangeSlider(
+      referenceValue: properties.getDouble('reference-value'),
       key: properties.key,
       values: (start: start, end: end),
       min: min,

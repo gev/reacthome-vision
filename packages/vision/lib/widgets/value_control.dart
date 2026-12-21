@@ -12,6 +12,7 @@ typedef SliderRange = ({double start, double end});
 /// [axis] uses a pan recognizer; linear tracks use an axis-specific recognizer.
 class ValueControl extends StatefulWidget {
   final double value, min, max;
+  final double? normalizedReference;
   final ValueChanged<double>? onChanged;
   final double? rangeStart;
   final ValueChanged<SliderRange>? onRangeChanged;
@@ -51,6 +52,7 @@ class ValueControl extends StatefulWidget {
     required this.valueAt,
     required this.builder,
     this.rangeStart,
+    this.normalizedReference,
     this.onRangeChanged,
     this.axis,
     this.relativeDrag = false,
@@ -74,6 +76,7 @@ class _ValueControlState extends State<ValueControl>
   ({Offset position, double value})? _continuousDrag;
   bool? _dragLowerEnd;
   bool _dragHapticTriggered = false;
+  double? _previousReferenceInput;
 
   double _normalize(double value) => widget.max == widget.min
       ? 0.0
@@ -104,6 +107,11 @@ class _ValueControlState extends State<ValueControl>
     super.didUpdateWidget(oldWidget);
     _controller.duration = widget.animationDuration;
     _animation.curve = widget.animationCurve;
+    if (oldWidget.normalizedReference != widget.normalizedReference ||
+        oldWidget.min != widget.min ||
+        oldWidget.max != widget.max) {
+      _previousReferenceInput = null;
+    }
   }
 
   @override
@@ -148,8 +156,20 @@ class _ValueControlState extends State<ValueControl>
     final upper = rangeStart != null && movesStart ? values.end : 1.0;
     next = next.clamp(lower, upper);
     final current = movesStart ? values.start : values.end;
+    final reference = widget.normalizedReference;
+    var crossedReference = false;
+    if (reference != null) {
+      final previousInput = _previousReferenceInput ?? current;
+      crossedReference =
+          (previousInput < reference && next >= reference) ||
+          (previousInput > reference && next <= reference);
+      _previousReferenceInput = next;
+      if (crossedReference) HapticFeedback.mediumImpact();
+    }
     if ((current - next).abs() <= widget.changeThreshold) return;
-    if (widget.enableHapticOnBounds && (next == lower || next == upper)) {
+    if (!crossedReference &&
+        widget.enableHapticOnBounds &&
+        (next == lower || next == upper)) {
       HapticFeedback.heavyImpact();
     }
     final value = widget.min + next * (widget.max - widget.min);
@@ -173,6 +193,7 @@ class _ValueControlState extends State<ValueControl>
 
   void _beginInteraction(Offset position) {
     _dragHapticTriggered = false;
+    _previousReferenceInput = null;
     final values = _normalizedValues;
     _dragLowerEnd = null;
     if (widget.rangeStart != null) {

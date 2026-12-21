@@ -133,6 +133,7 @@ void main() {
         IrObject({
           'start': IrFloat(0.25),
           'end': IrFloat(0.75),
+          'reference-value': IrFloat(0.5),
           'trim-empty-space': IrBool(true),
           'on-changed': IrNativeFunc((value) {
             received = value;
@@ -147,6 +148,7 @@ void main() {
       (success) => to<CircularRangeSlider>(success.$1)!,
     );
     expect(slider.values, (start: 0.25, end: 0.75));
+    expect(slider.referenceValue, 0.5);
     expect(slider.trimEmptySpace, isTrue);
     slider.onChanged!((start: 0.3, end: 0.8));
     expect(received, IrList([IrFloat(0.3), IrFloat(0.8)]));

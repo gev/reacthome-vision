@@ -15,6 +15,7 @@ Eval<Ir> verticalSliderImpl(Ir props) =>
 Eval<Ir> _createVerticalSlider(WidgetProperties properties) {
   return getRuntime().bind((runtime) {
     final sliderWidget = VerticalSlider(
+      referenceValue: properties.getDouble('reference-value'),
       value: properties.getDouble('value') ?? 0,
       thickness: properties.getDouble('thickness'),
       focusedThickness: properties.getDouble('focused-thickness'),

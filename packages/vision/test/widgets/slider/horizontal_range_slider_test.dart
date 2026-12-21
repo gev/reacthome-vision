@@ -94,6 +94,7 @@ void main() {
           'max': IrInteger(30),
           'start': IrInteger(15),
           'end': IrInteger(25),
+          'reference-value': IrInteger(20),
           'on-changed': IrNativeFunc((value) {
             received = value;
             return Eval.pure(value);
@@ -107,6 +108,7 @@ void main() {
       (success) => to<HorizontalRangeSlider>(success.$1)!,
     );
     expect(slider.values, (start: 15, end: 25));
+    expect(slider.referenceValue, 20);
     slider.onChanged!((start: 16, end: 24));
     expect(received, IrList([IrFloat(16), IrFloat(24)]));
   });

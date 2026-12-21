@@ -32,6 +32,7 @@ final Ir circularRangeSlider = IrNativeFunc((Ir props) {
         .getCallback<IrList>('on-changed')
         ?.call(runtime);
     final slider = CircularRangeSlider(
+      referenceValue: properties.getDouble('reference-value'),
       key: properties.key,
       values: (start: start, end: end),
       min: min,
@@ -73,6 +74,7 @@ Eval<Ir> circularSliderImpl(Ir props) =>
 Eval<Ir> _createCircularSlider(WidgetProperties properties) {
   return getRuntime().bind((runtime) {
     final sliderWidget = CircularSlider(
+      referenceValue: properties.getDouble('reference-value'),
       value: properties.getDouble('value') ?? 0,
       thickness: properties.getDouble('thickness'),
       focusedThickness: properties.getDouble('focused-thickness'),
