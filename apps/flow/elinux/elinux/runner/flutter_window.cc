@@ -4,9 +4,8 @@
 
 #include "flutter_window.h"
 
+#include <algorithm>
 #include <chrono>
-#include <cmath>
-#include <iostream>
 #include <thread>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -39,41 +38,24 @@ void FlutterWindow::OnDestroy() {
 }
 
 void FlutterWindow::Run() {
-  // Main loop.
-  auto next_flutter_event_time =
-      std::chrono::steady_clock::time_point::clock::now();
-  while (flutter_view_controller_->view()->DispatchEvent()) {
-    // Wait until the next event.
-    {
-      auto wait_duration =
-          std::max(std::chrono::nanoseconds(0),
-                   next_flutter_event_time -
-                       std::chrono::steady_clock::time_point::clock::now());
-      std::this_thread::sleep_for(
-          std::chrono::duration_cast<std::chrono::milliseconds>(wait_duration));
-    }
-
-    // Processes any pending events in the Flutter engine, and returns the
-    // number of nanoseconds until the next scheduled event (or max, if none).
-    auto wait_duration = flutter_view_controller_->engine()->ProcessMessages();
-    {
-      auto next_event_time = std::chrono::steady_clock::time_point::max();
-      if (wait_duration != std::chrono::nanoseconds::max()) {
-        next_event_time =
-            std::min(next_event_time,
-                     std::chrono::steady_clock::time_point::clock::now() +
-                         wait_duration);
-      } else {
-        // Wait for the next frame if no events.
-        auto frame_rate = flutter_view_controller_->view()->GetFrameRate();
-        next_event_time = std::min(
-            next_event_time,
-            std::chrono::steady_clock::time_point::clock::now() +
-                std::chrono::milliseconds(
-                    static_cast<int>(std::trunc(1000000.0 / frame_rate))));
-      }
-      next_flutter_event_time =
-          std::max(next_flutter_event_time, next_event_time);
-    }
+  // On eLinux, the process crashed with a segmentation fault after libinput
+  // reported 23–36 ms of mouse input lag and Flutter logged two invalid
+  // TransformLayer matrices. A native backtrace is needed to locate the fault
+  // and determine whether either warning is related.
+  //
+  // The runner previously dispatched platform events and then slept until
+  // the next Flutter task or frame. Input arriving during that sleep could
+  // only be read on the next loop iteration.
+  // Cap the sleep at 8 ms to limit the delay added by the runner itself.
+  constexpr std::chrono::nanoseconds max_dispatch_delay =
+      std::chrono::milliseconds(8);
+  auto* view = flutter_view_controller_->view();
+  auto* engine = flutter_view_controller_->engine();
+  while (view->DispatchEvent()) {
+    // ProcessMessages runs ready tasks and returns the delay until the next
+    // task, or nanoseconds::max() if none is scheduled. Honor sooner deadlines
+    // without rounding away sub-millisecond waits.
+    const auto next_task_delay = engine->ProcessMessages();
+    std::this_thread::sleep_for(std::min(next_task_delay, max_dispatch_delay));
   }
 }
