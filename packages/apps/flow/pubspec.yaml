@@ -1,6 +1,6 @@
 name: flow
 description: "Reacthome Flow"
-version: 4.2.1
+version: 5.0.0
 publish_to: none
 resolution: workspace
 

@@ -1,6 +1,6 @@
 name: vision
 description: "Reacthome Vision."
-version: 4.1.1
+version: 5.0.0
 publish_to: "none"
 resolution: workspace
 

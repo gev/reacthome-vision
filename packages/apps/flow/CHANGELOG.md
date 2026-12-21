@@ -1,3 +1,8 @@
+## 5.0.0
+
+* Update all Flow platforms to Vision 5.0.0. In Glue scripts, replace Future-based `await` calls with `then` from `ffi.vision.then`.
+* Close databases before exiting on SIGTERM on embedded Linux.
+
 ## 4.0.0
 
 * Update to vision 4.0.0 and the `subscribe` / `publish` Glue RPC protocol.
