@@ -1,7 +1,7 @@
 [Unit]
 Description=ReactHome Flow
-Wants=pipewire-pulse.socket
-After=pipewire-pulse.socket
+Wants=pipewire.socket
+After=pipewire.socket
 
 [Service]
 Type=simple

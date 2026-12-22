@@ -19,14 +19,45 @@ sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=drm
 ```
 
-## User systemd service
+## Audio stacks
 
-From the project root, copy the service unit to the systemd user unit
-directory:
+Use `env/pipewire` for current devices and `env/pulseaudio` for legacy devices.
+Install only the configuration for the selected audio stack.
+
+PipeWire:
 
 ```sh
 sudo install -D -m 0644 \
-  env/etc/systemd/user/reacthome-flow.service \
+  env/pipewire/etc/asound.conf \
+  /etc/asound.conf
+install -D -m 0644 \
+  env/pipewire/.config/pipewire/pipewire.conf.d/10-mic-boost.conf \
+  ~/.config/pipewire/pipewire.conf.d/10-mic-boost.conf
+install -D -m 0644 \
+  env/pipewire/.config/pipewire/pipewire.conf.d/20-quantum.conf \
+  ~/.config/pipewire/pipewire.conf.d/20-quantum.conf
+```
+
+PulseAudio:
+
+```sh
+sudo install -D -m 0644 \
+  env/pulseaudio/etc/asound.conf \
+  /etc/asound.conf
+install -D -m 0644 \
+  env/pulseaudio/.config/pulse/default.pa \
+  ~/.config/pulse/default.pa
+```
+
+## User systemd service
+
+Select the same audio stack and copy its service unit to the systemd user unit
+directory:
+
+```sh
+AUDIO_STACK=pipewire # or pulseaudio
+sudo install -D -m 0644 \
+  "env/${AUDIO_STACK}/etc/systemd/user/reacthome-flow.service" \
   /etc/systemd/user/reacthome-flow.service
 ```
 
@@ -45,6 +76,37 @@ Check the service status and view logs from the current boot:
 systemctl --user status reacthome-flow.service
 journalctl --user -u reacthome-flow.service -b
 ```
+
+## PipeWire
+
+The `10-mic-boost.conf` fragment creates the stereo virtual source `mic_boost`
+from `alsa_input.platform-soc_sound.stereo-fallback`, applies +24 dB gain and
+makes it the default audio source. The `20-quantum.conf` fragment fixes the
+audio quantum at 256 frames (5.33 ms at 48 kHz) to prevent buffer underruns.
+
+Restart PipeWire and WirePlumber after installing or changing the fragment:
+
+```sh
+systemctl --user restart pipewire wireplumber
+```
+
+Check that `mic_boost` is selected as the default source:
+
+```sh
+wpctl status
+pw-metadata -n default 0 default.audio.source
+```
+
+### Gain
+
+The filter uses a linear amplitude multiplier. Convert dB to the `Mult` value
+with:
+
+```text
+Mult = 10^(dB / 20)
+```
+
+The configured +24 dB gain corresponds to `Mult = 15.848932`.
 
 ## PulseAudio
 
