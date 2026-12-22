@@ -1,5 +1,52 @@
 # Reacthome Flow for Embedded Linux
 
+See [Raspberry Pi H.264 decoding](tools/v4l2/README.md) for the optional hardware build.
+
+## WebRTC texture pacing
+
+For a Pi display where fullscreen video delays UI updates, enable pacing
+from `apps/flow/elinux` with
+
+```sh
+VISION_WEBRTC_PACING=1 flutter-elinux build elinux --release --target-backend-type=gbm
+```
+
+This works independently of the decoder. To use it with V4L2, add the
+same environment variable to the hardware build command. CMake uses
+Python 3 to generate a renderer from flutter_webrtc 1.8.0 in the build
+directory. It leaves the pub cache untouched. Reconfigure with the
+variable unset to restore the stock renderer.
+
+The renderer keeps the latest frame per texture. It requests redraws
+at least 60 ms apart and waits for Flutter to sample the texture before
+requesting another redraw, with a 500 ms retry for missed requests.
+It reuses the converted pixels when the same frame is sampled again.
+At 30 fps this typically requests about 15 redraws per second, so video
+may look less smooth. UI redraws can also sample a newer frame.
+WebRTC stats count decoded frames, not visible updates.
+
+## WebRTC decoder diagnostics
+
+From `apps/flow/elinux`, build a diagnostic release with
+
+```sh
+flutter-elinux build elinux --release --target-backend-type=gbm \
+  --dart-define=VISION_WEBRTC_STATS=true
+```
+
+Open a camera and filter the player output for `[WebRTC decoder]`.
+Each receiving peer samples its inbound video reports every five seconds.
+Views that share a pooled player also share its sampler. The texture number
+identifies that player during playback.
+
+`decoded` and `dropped` are cumulative WebRTC receive counters. They do
+not measure Flutter presentation. `meanDecodeMs` is the report's total
+decode time in milliseconds divided by its decoded frame count. A missing
+field appears as `?` or `unknown`. Check the decoder name alongside device
+activity during playback before drawing conclusions about hardware decoding.
+
+Omit the Dart define for the normal build, which does not poll WebRTC stats.
+
 ## udev rules
 
 Install the DRI symlink rule so the display DRM device is available at
