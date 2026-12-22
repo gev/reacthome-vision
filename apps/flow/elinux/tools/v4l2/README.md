@@ -6,7 +6,16 @@ Flutter texture renderer in place. Four views of a pooled track still
 use one decoder. The decoder copies I420 output before returning each
 capture buffer to the driver. YUV conversion and texture upload remain.
 
-## Build the SDK on Linux x86-64
+## Included SDK
+
+The experimental ARM64 SDK is in `../../third_party/webrtc-pi` relative
+to this directory. Its `lib/libwebrtc.so` has SHA-256
+`93c6bd20dad83ae5e0ba5d951d57e6bc8edc02a0cb6eb596831755c94a637bf6`.
+It was built from WebRTC revision `45da21b2e48019b9b7c4ef158e73aad7cfb7793e`
+and wrapper revision `584149477d9c9232fc4ea47229d88a69e8201d10`.
+The Pi module is built separately and is not included in the SDK.
+
+## Rebuild the SDK on Linux x86-64
 
 Use a dedicated directory with space for Chromium dependencies, both
 sysroots and build outputs. A 42 GB system disk was too small for the
@@ -19,8 +28,9 @@ JOBS=3 ./build-sdk.sh "$HOME/vision-sdk-build"
 
 The script pins the build driver, WebRTC and wrapper revisions, patches
 a fresh wrapper and calls the upstream ARM64 builder. PREPARE_ONLY=1
-stops before fetching the WebRTC tree. Copy the printed SDK directory
-(including include/ and lib/) to the Pi as $HOME/vision-sdk.
+stops before fetching the WebRTC tree. The full script has not yet been
+verified end to end. The included SDK was built using a manually prepared
+source tree with Rust disabled.
 
 ## Build Flow on the Pi
 
@@ -31,7 +41,8 @@ h264_v4l2m2m. Build in a separate checkout to preserve the installed
 bundle. From apps/flow/elinux run
 
 ```sh
-VISION_BUILD_V4L2=1 FLUTTER_WEBRTC_LIBWEBRTC_DIR="$HOME/vision-sdk" \
+VISION_BUILD_V4L2=1 VISION_WEBRTC_PACING=1 \
+  FLUTTER_WEBRTC_LIBWEBRTC_DIR="$PWD/third_party/webrtc-pi" \
   flutter-elinux build elinux --release --target-backend-type=gbm \
   --dart-define=VISION_WEBRTC_STATS=true
 cd build/elinux/arm64/release/bundle
