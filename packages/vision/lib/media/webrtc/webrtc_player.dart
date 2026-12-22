@@ -4,6 +4,7 @@ import 'dart:ui' show Size;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:vision/media/managed_player.dart';
+import 'package:vision/media/webrtc/decoder_diagnostics.dart';
 import 'package:vision/widgets/media/webrtc/media_track.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_server.dart';
 import 'package:vision/widgets/media/webrtc/webrtc_ice_transport_policy.dart';
@@ -97,6 +98,13 @@ abstract class WebRtcPlayer<C> extends ManagedPlayer {
     _check(session);
     peer.onTrack = (event) {
       if (!_current(session)) return;
+      if (const bool.fromEnvironment('VISION_WEBRTC_STATS') &&
+          event.track.kind == 'video') {
+        session.diagnostics ??= DecoderDiagnostics(
+          peer,
+          session.renderer.textureId,
+        );
+      }
       // Preserve native stream ownership where available. In particular, do
       // not look up an already-associated remote track by a globally shared ID.
       // Web playback and streamless tracks need an owned receiving container.
@@ -331,6 +339,7 @@ abstract class WebRtcPlayer<C> extends ManagedPlayer {
     _ended = true;
     if (session == null) return Future<void>.value();
     session.heartbeat?.cancel();
+    session.diagnostics?.dispose();
     final teardown = _release(session);
     try {
       _onStop?.call();
@@ -401,4 +410,5 @@ class _Session {
   bool hasRemoteDescription = false;
   bool hasAudio = false;
   Timer? heartbeat;
+  DecoderDiagnostics? diagnostics;
 }

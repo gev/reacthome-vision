@@ -7,7 +7,7 @@ Receive H.264 WebRTC video on Raspberry Pi 4 using its V4L2 hardware decoder, wh
 ## Investigation and design
 
 1. Capture a baseline on the Pi using one camera, with resolution, frame rate, bitrate, CPU usage, dropped frames, and latency recorded. Capture WebRTC inbound video `decoderImplementation`, `powerEfficientDecoder`, `framesDecoded`, and decode timing when available. Record which process has `/dev/video10` open.
-2. Identify the exact source revisions and build configuration for `libwebrtc.m150.7871.07`. Trace peer connection factory creation, H.264 codec negotiation, decoder factory registration, and how `flutter_webrtc` links and packages the library. Establish ABI compatibility before replacing it.
+2. Identify the exact source revisions and build configuration for `libwebrtc.m150.7871.10`. Trace peer connection factory creation, H.264 codec negotiation, decoder factory registration, and how `flutter_webrtc` links and packages the library. Establish ABI compatibility before replacing it.
 3. Evaluate a WebRTC `VideoDecoder` backed by the Pi's V4L2 decoder or the installed patched FFmpeg. Check codec profiles, H.264 packetization and access-unit format, timestamps, keyframes, asynchronous buffers, frame conversion, library dependencies, and FFmpeg symbol/version isolation. Compare the integration cost with an existing compatible implementation if one is available.
 4. Document the chosen integration point and how the decoder will fall back when hardware is unavailable, unsupported, or exhausted. Preserve existing behavior on non-eLinux platforms.
 

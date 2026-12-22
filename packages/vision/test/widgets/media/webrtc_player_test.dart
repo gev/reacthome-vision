@@ -676,7 +676,12 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(seconds: 5));
       }
-      expect(peer.statsReads, 0);
+      if (const bool.fromEnvironment('VISION_WEBRTC_STATS') &&
+          kind == 'video') {
+        expect(peer.statsReads, greaterThan(0));
+      } else {
+        expect(peer.statsReads, 0);
+      }
       expect(peer.closed, isFalse);
       expect(renderers, hasLength(1));
       lease.pause();
@@ -685,6 +690,9 @@ void main() {
       expect(lease.player.hasError, isFalse);
       lease.release();
       await tester.pump(const Duration(seconds: 30));
+      final reads = peer.statsReads;
+      await tester.pump(const Duration(seconds: 10));
+      expect(peer.statsReads, reads);
     });
   }
 

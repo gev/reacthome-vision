@@ -101,3 +101,21 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+# Pair the custom WebRTC SDK with the Pi's dynamically loaded FFmpeg module.
+# The standard build has no dependency on the system FFmpeg development files.
+if("$ENV{VISION_BUILD_V4L2}" STREQUAL "1")
+  if(NOT EXISTS "$ENV{FLUTTER_WEBRTC_LIBWEBRTC_DIR}/lib/libwebrtc.so")
+    message(FATAL_ERROR "Set FLUTTER_WEBRTC_LIBWEBRTC_DIR to the Vision ARM64 SDK")
+  endif()
+  file(STRINGS "$ENV{FLUTTER_WEBRTC_LIBWEBRTC_DIR}/lib/libwebrtc.so" VISION_DECODER_MARKER
+       REGEX "VISION_WEBRTC_V4L2" LIMIT_COUNT 1)
+  if(NOT VISION_DECODER_MARKER)
+    message(FATAL_ERROR "This WebRTC SDK lacks the Vision V4L2 decoder factory")
+  endif()
+  add_subdirectory(../tools/v4l2 vision_v4l2)
+endif()
+
+if("$ENV{VISION_WEBRTC_PACING}" STREQUAL "1")
+  include(../tools/webrtc/pace.cmake)
+endif()
