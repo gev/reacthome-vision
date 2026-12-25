@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:vision/glue/env.dart';
 import 'package:vision/glue/runtime/local/dynamic/dynamic_local_app.dart';
 import 'package:vision/glue/runtime/local/static/static_local_app.dart';
 import 'package:vision/persistent/raw_db.dart';
@@ -16,6 +17,7 @@ Future<Widget> makeFlowApp({
   return codePath != null
       ? makeDynamicLocalApp(
           title: 'Flow',
+          base: visionEnv,
           seedColor: seedColor,
           dynamicSchemeVariant: dynamicSchemeVariant,
           visualDensity: visualDensity,
@@ -23,6 +25,7 @@ Future<Widget> makeFlowApp({
         )
       : makeStaticLocalApp(
           title: 'Flow',
+          base: visionEnv,
           seedColor: seedColor,
           dynamicSchemeVariant: dynamicSchemeVariant,
           visualDensity: visualDensity,

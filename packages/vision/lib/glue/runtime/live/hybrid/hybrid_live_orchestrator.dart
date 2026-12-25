@@ -19,6 +19,7 @@ class HybridLiveOrchestrator extends LiveOrchestrator {
 
   HybridLiveOrchestrator({
     required this._peer,
+    required super.base,
     required this._getUrl,
     required super.path,
     required super.discoveryStore,

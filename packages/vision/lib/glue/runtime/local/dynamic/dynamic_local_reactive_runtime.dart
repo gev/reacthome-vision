@@ -12,6 +12,7 @@ class DynamicLocalReactiveRuntime extends LocalReactiveRuntime {
 
   DynamicLocalReactiveRuntime({
     required this._codePath,
+    required super.base,
     required super.storage,
     required super.discoveryStore,
     required super.log,

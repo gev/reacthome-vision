@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:glue/env.dart';
 import 'package:path/path.dart' as p;
 import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/runtime/local/dynamic/dynamic_local_reactive_runtime.dart';
@@ -20,6 +21,7 @@ class DynamicLocalOrchestrator {
   late final StreamSubscription<WatchEvent> _subscription;
 
   DynamicLocalOrchestrator({
+    required Env base,
     required Directory path,
     required this._codePath,
     required this._discoveryStore,
@@ -29,6 +31,7 @@ class DynamicLocalOrchestrator {
     _storage = LocalStorage(path: path, log: log);
 
     reactiveRuntime = DynamicLocalReactiveRuntime(
+      base: base,
       codePath: _codePath,
       storage: _storage,
       discoveryStore: _discoveryStore,

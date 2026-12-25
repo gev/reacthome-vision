@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:glue/env.dart';
 import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/runtime/local/local_logger.dart';
 import 'package:vision/glue/runtime/local/local_storage.dart';
@@ -15,6 +16,7 @@ class StaticLocalOrchestrator {
   late final LocalStorage _storage;
 
   StaticLocalOrchestrator({
+    required Env base,
     required Directory path,
     required this._package,
     required this._discoveryStore,
@@ -24,6 +26,7 @@ class StaticLocalOrchestrator {
     _storage = LocalStorage(path: path, log: log);
 
     reactiveRuntime = StaticLocalReactiveRuntime(
+      base: base,
       package: _package,
       storage: _storage,
       discoveryStore: _discoveryStore,

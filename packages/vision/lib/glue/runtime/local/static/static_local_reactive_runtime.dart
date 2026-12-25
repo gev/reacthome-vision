@@ -11,6 +11,7 @@ class StaticLocalReactiveRuntime extends LocalReactiveRuntime {
 
   StaticLocalReactiveRuntime({
     required this._package,
+    required super.base,
     required super.storage,
     required super.discoveryStore,
     required super.log,

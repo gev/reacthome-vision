@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:glue/either.dart';
+import 'package:glue/env.dart';
 import 'package:glue/ir.dart';
 import 'package:glue/module.dart';
 import 'package:glue/module/registry.dart';
@@ -26,6 +27,7 @@ class LiveReactiveRuntime extends ReactiveRuntime
   late final Runtime _runtime;
 
   LiveReactiveRuntime({
+    required Env base,
     required this._sink,
     required this._subscriber,
     required this._storage,
@@ -35,6 +37,7 @@ class LiveReactiveRuntime extends ReactiveRuntime
   }) {
     _runtime = Runtime.initial(
       makeLiveEnv(
+        base: base,
         sink: _sink,
         subscriber: _subscriber,
         runtime: this,
@@ -94,7 +97,10 @@ class LiveReactiveRuntime extends ReactiveRuntime
         switch (value) {
           case Right(:final value):
             if (isModuleRegistered(runtime.registry, name)) return;
-            final module = registerDeclaration(value.payload, expectedName: name);
+            final module = registerDeclaration(
+              value.payload,
+              expectedName: name,
+            );
             if (module == null) return;
             _versions[name] = value.version;
             refreshModule(module);

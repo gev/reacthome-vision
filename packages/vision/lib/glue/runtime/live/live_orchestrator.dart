@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:glue/env.dart';
 import 'package:glue/module.dart';
 import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/glue_controller.dart';
@@ -28,6 +29,7 @@ abstract class LiveOrchestrator {
   final outbound = StreamController<Uint8List>();
 
   LiveOrchestrator({
+    required Env base,
     required Directory path,
     required DiscoveryStore discoveryStore,
   }) {
@@ -40,6 +42,7 @@ abstract class LiveOrchestrator {
       log: log,
     );
     reactiveRuntime = LiveReactiveRuntime(
+      base: base,
       sink: outbound,
       subscriber: _glueSubscriber,
       storage: _storage,

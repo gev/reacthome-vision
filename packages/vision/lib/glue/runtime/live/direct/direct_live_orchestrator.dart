@@ -15,6 +15,7 @@ class DirectLiveOrchestrator extends LiveOrchestrator {
 
   DirectLiveOrchestrator({
     required this._getUrl,
+    required super.base,
     required super.path,
     required super.discoveryStore,
   });
