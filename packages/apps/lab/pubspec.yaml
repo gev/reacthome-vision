@@ -11,6 +11,8 @@ dependencies:
   flutter:
     sdk: flutter
 
+  vision:
+
   material_ui: any
   
 dev_dependencies:

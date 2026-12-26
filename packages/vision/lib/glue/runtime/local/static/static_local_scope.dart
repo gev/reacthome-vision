@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:glue/env.dart';
 import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/runtime/local/static/static_local_orchestrator.dart';
 import 'package:vision/glue/runtime/scope.dart';
 
 Widget makeStaticLocalScope({
+  required Env base,
   required Directory path,
   required String package,
   required DiscoveryStore discoveryStore,
@@ -13,6 +15,7 @@ Widget makeStaticLocalScope({
   Key? key,
 }) {
   final orchestrator = StaticLocalOrchestrator(
+    base: base,
     path: path,
     package: package,
     discoveryStore: discoveryStore,

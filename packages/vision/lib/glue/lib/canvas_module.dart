@@ -9,7 +9,7 @@ import 'package:vision/glue/lib/canvas/relative_arc_to_point.dart';
 import 'package:vision/glue/lib/canvas/relative_line_to.dart';
 import 'package:vision/glue/lib/canvas/relative_move_to.dart';
 
-final ModuleInfo canvasModule = nativeModule('ffi.vision.canvas', [
+final ModuleInfo canvasModule = nativeModule('vision.canvas', [
   ('group', group),
   ('paint-style', paintStyle),
   ('path', path),

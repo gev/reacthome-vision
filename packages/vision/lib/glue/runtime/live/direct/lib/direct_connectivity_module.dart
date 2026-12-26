@@ -4,7 +4,7 @@ import 'package:vision/glue/lib/connectivity/connection_monitor.dart';
 import 'package:vision/glue/lib/connectivity/connection_status.dart';
 
 ModuleInfo directConnectivityModule(ConnectionMonitor directConnectionMonitor) {
-  return nativeModule('ffi.vision.connectivity', [
+  return nativeModule('vision.connectivity', [
     ('connection-status', connectionStatus),
     ('direct-connection-monitor', connectionMonitor(directConnectionMonitor)),
   ]);

@@ -4,7 +4,7 @@ import 'package:glue/ir.dart';
 import 'package:glue/module.dart';
 import 'package:vision/glue/lib/util/hash.dart';
 
-final ModuleInfo utilModule = nativeModule('ffi.vision.util', [
+final ModuleInfo utilModule = nativeModule('vision.util', [
   ('hash', hashString),
   (
     'number-to-string',

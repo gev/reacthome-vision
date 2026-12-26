@@ -4,5 +4,5 @@ import 'package:vision/glue/pub_sub/glue_subscriber.dart';
 
 /// PubSub module exposing server-to-client publications.
 ModuleInfo pubSubModule(GlueSubscriber subscriber) {
-  return nativeModule('ffi.vision.pub-sub', [('publish', publish(subscriber))]);
+  return nativeModule('vision.pub-sub', [('publish', publish(subscriber))]);
 }

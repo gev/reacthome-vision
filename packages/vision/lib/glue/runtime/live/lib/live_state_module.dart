@@ -11,7 +11,7 @@ import 'package:vision/glue/runtime/live/live_storage.dart';
 
 /// State module providing reactive state management
 ModuleInfo liveStateModule(LiveStorage storage) =>
-    nativeModule('ffi.vision.state', [
+    nativeModule('vision.state', [
       ('local-state', localState),
       ('optimistic-state', optimisticState),
       (
