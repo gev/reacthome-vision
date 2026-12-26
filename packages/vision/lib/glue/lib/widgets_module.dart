@@ -23,7 +23,7 @@ import 'package:vision/glue/lib/widgets/with_seed_color.dart';
 import 'package:vision/glue/lib/widgets/with_theme.dart';
 
 ModuleInfo widgetsModule({required Ir image}) {
-  return nativeModule('ffi.vision.widgets', [
+  return nativeModule('vision.widgets', [
     ('horizontal-slider', horizontalSlider),
     ('horizontal-range-slider', horizontalRangeSlider),
     ('vertical-slider', verticalSlider),

@@ -10,7 +10,7 @@ import 'package:vision/glue/lib/navigation/push_replacement.dart';
 import 'package:vision/glue/lib/navigation/remove_route.dart';
 
 /// Navigation module providing navigation functions
-final navigationModule = nativeModule('ffi.vision.navigation', [
+final navigationModule = nativeModule('vision.navigation', [
   ('push', push(false)),
   ('push-root', push(true)),
   ('push-replacement', pushReplacement(false)),

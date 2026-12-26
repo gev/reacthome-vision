@@ -1,3 +1,4 @@
+import 'package:glue/env.dart';
 import 'package:glue/error.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
@@ -6,11 +7,12 @@ import 'package:uuid/uuid.dart';
 import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/runtime/live/hybrid/hybrid_live_applet.dart';
 
-Ir liveApplet(DiscoveryStore store) => IrNativeFunc(
-  (Ir props) => _createLiveApplet(store, props, WidgetProperties(props)),
+Ir liveApplet(Env base, DiscoveryStore store) => IrNativeFunc(
+  (Ir props) => _createLiveApplet(base, store, props, WidgetProperties(props)),
 );
 
 Eval<Ir> _createLiveApplet(
+  Env base,
   DiscoveryStore store,
   Ir args,
   WidgetProperties props,
@@ -24,6 +26,7 @@ Eval<Ir> _createLiveApplet(
     final title = props.getString('title') ?? '';
     final widget = makeHybridLiveApplet(
       id: id,
+      base: base,
       title: title,
       peer: peer,
       discoveryStore: store,

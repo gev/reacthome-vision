@@ -11,7 +11,7 @@ import 'package:vision_3d/depth_order.dart';
 import 'package:vision_3d/profile.dart';
 import 'package:vision_3d/viewport_3d.dart';
 
-final sceneModule = nativeModule('ffi.vision.scene', [
+final sceneModule = nativeModule('vision.scene', [
   (
     'circle-2d',
     _binding((p) => Circle2d(p.offset('x'), p.offset('y'), p.offset('radius'))),
