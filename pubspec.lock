@@ -399,7 +399,7 @@ packages:
     description:
       path: "dart/glue"
       ref: HEAD
-      resolved-ref: "300b57a6bc82b9fbd72e188f8cce380aa4eef6ba"
+      resolved-ref: "2274790f495d11473da9c5ed6a2250e67677cadd"
       url: "https://github.com/gev/glue.git"
     source: git
     version: "0.1.0"
@@ -408,7 +408,7 @@ packages:
     description:
       path: "flutter/glue_flutter_material_ui"
       ref: HEAD
-      resolved-ref: "300b57a6bc82b9fbd72e188f8cce380aa4eef6ba"
+      resolved-ref: "2274790f495d11473da9c5ed6a2250e67677cadd"
       url: "https://github.com/gev/glue.git"
     source: git
     version: "0.1.0"
@@ -417,7 +417,7 @@ packages:
     description:
       path: "flutter/glue_flutter_ui"
       ref: HEAD
-      resolved-ref: "300b57a6bc82b9fbd72e188f8cce380aa4eef6ba"
+      resolved-ref: "2274790f495d11473da9c5ed6a2250e67677cadd"
       url: "https://github.com/gev/glue.git"
     source: git
     version: "0.1.0"
@@ -758,10 +758,10 @@ packages:
     dependency: transitive
     description:
       name: sqlite3
-      sha256: "6739b101e64a0e7c882e64aae4bbba985a655a59cbb0fac7d67765e29ae35e24"
+      sha256: ee2510857ac90734df2daed5cf662f75214f5261fb7d18bdc78239e8ec6578d3
       url: "https://pub.dev"
     source: hosted
-    version: "3.9.4"
+    version: "3.9.5"
   stack_trace:
     dependency: transitive
     description:
@@ -870,10 +870,10 @@ packages:
     dependency: transitive
     description:
       name: video_player_android
-      sha256: dbae03b7d74b30f2265f0d0c97849b26d2763811bbe6440b93ccd2281041c03a
+      sha256: "3c0a3e6f3f1ce50f94b266af111dd08817efd413df663b127c7709fec30ad5f3"
       url: "https://pub.dev"
     source: hosted
-    version: "2.13.0"
+    version: "2.13.1"
   video_player_avfoundation:
     dependency: transitive
     description:
