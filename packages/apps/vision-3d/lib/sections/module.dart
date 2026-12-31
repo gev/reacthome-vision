@@ -20,6 +20,7 @@ final sectionModule = nativeModule('vision.sections', [
       _drawing(p.properties['marking']),
       p.properties['pitch'] == null ? null : p.number('pitch'),
       _faceImage(p),
+      _drawing(p.properties['reflection']),
     )),
   ),
   ('extrude-x', _named(_extrude)),
@@ -126,6 +127,9 @@ List<SectionEdge> _profile(IrObject p) {
 
 SectionScene _revolve(IrObject p) {
   final edges = _profile(p);
+  if (edges.any((e) => e.reflection.isNotEmpty)) {
+    throw const FormatException('Reflections require an X extrusion');
+  }
   final start = edges.first, rim = edges.last;
   if (start.y != 0 || start.z != edges[1].z || start.z >= rim.z ||
       edges.skip(1).any((edge) => edge.y <= 0)) {
@@ -251,7 +255,9 @@ SectionScene _extrudeZ(IrObject p) {
   }
   final cx = bounds.center.dx;
   final edges = [
-    SectionEdge(bounds.top, 0, bottom, const [], const [], null),
+    SectionEdge(
+      bounds.top, 0, bottom, const [], _drawing(p.properties['bottom-marking']), null,
+    ),
     SectionEdge(bounds.bottom, 0, side, const [], const [], null),
     SectionEdge(
       bounds.bottom, h, top, const [], _drawing(p.properties['marking']), null,
@@ -371,6 +377,14 @@ Color _rgb(Ir? value) {
   return Color(0xff000000 | int.parse(value.value.substring(1), radix: 16));
 }
 
+Color _ink(Ir value) {
+  if (value is IrString && RegExp(r'^#[a-fA-F0-9]{8}$').hasMatch(value.value)) {
+    final rgba = int.parse(value.value.substring(1), radix: 16);
+    return Color(((rgba & 0xff) << 24) | (rgba >>> 8));
+  }
+  return _rgb(value);
+}
+
 Offset _point(Ir? value) {
   if (value is IrList && value.elements.length == 2) {
     final x = toDouble(value.elements[0]);
@@ -418,6 +432,6 @@ Drawing _drawing(Ir? value) {
     if (entry is! IrList || entry.elements.length != 2) {
       throw const FormatException('Expected a color and a figure');
     }
-    return (_rgb(entry.elements.first), _figure(entry.elements[1]));
+    return (_ink(entry.elements.first), _figure(entry.elements[1]));
   }).toList();
 }

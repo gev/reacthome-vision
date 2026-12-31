@@ -83,14 +83,50 @@ void main() {
     }
   });
 
+  test('reflection moves over a fixed face and preserves flat alpha', () async {
+    const source = '''
+      (extrude-x :width 10 :color "#000000"
+        :profile (
+          (edge-yz :y -5 :z 0 :color "#000000")
+          (edge-yz :y 5 :z 0 :color "#000000")
+          (edge-yz :y 5 :z 1 :color "#000000"
+            :reflection (("#FFFFFF40" ((-5 -5) (5 -5) (5 15) (-5 15)))))
+          (edge-yz :y -5 :z 1 :color "#000000")))
+    ''';
+    final scene = evaluate(source);
+    final ink = Drawing2d.front(scene).paths.last;
+    expect(ink.$1, const Color(0x40ffffff));
+    expect(ink.$2.contains(const Offset(2, 5)), isTrue);
+    expect(ink.$2.contains(const Offset(7, 5)), isFalse);
+
+    Future<int> center(double yaw) async {
+      final recorder = PictureRecorder();
+      SectionPainter(scene, yaw, math.asin(0.8), 1)
+          .paint(Canvas(recorder), const Size.square(100));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(100, 100);
+      final bytes = await image.toByteData();
+      final red = bytes!.getUint8((50 * 100 + 50) * 4);
+      image.dispose();
+      picture.dispose();
+      return red;
+    }
+
+    expect(await center(-math.pi / 2), greaterThan(60));
+    expect(await center(math.pi / 2), 0);
+    expect(() => evaluate(source.replaceFirst('#FFFFFF40', '#FFFFFF4')), throwsStateError);
+  });
+
   test('a Z extrusion preserves a through bore and an open notch', () {
     const source = '''
       (extrude-z :height 2 :color "#202020"
         :outline ((0 0) (2 0) (2 1) (4 1) (4 0) (6 0) (6 4) (0 4))
+        :bottom-marking (("#115599" (:center (1 3) :radius 0.2)))
         :holes ((:center (1 2) :radius 0.5)))
     ''';
     final plate = evaluate(source).parts.single as Extrusion;
     expect(plate.x, 3);
+    expect(plate.profile.first.marking.single.$1, const Color(0xff115599));
     expect(plate.footprint, hasLength(2));
     final moved = SectionScene([plate.place(3, 5, 1, true)]);
     final front = Drawing2d.front(moved);

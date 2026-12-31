@@ -209,6 +209,7 @@ final class _Face {
       append(a.drawing, step * i);
     }
     append(a.marking, 0);
+    append(a.reflection, 0);
   }
 }
 

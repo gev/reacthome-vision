@@ -56,7 +56,11 @@ An extrusion edge can display an image with `:image (texture-asset "screens/home
 
 A rectangular `extrude-x` profile accepts `:radius-z` in millimeters. Start at the lower left of the YZ plane and move counterclockwise. The radius must be positive and smaller than half the width and half the depth. Omitting the radius or passing zero keeps square corners.
 
-Use `extrude-z` for a solid with a shaped perimeter and through holes. Supply an XY `:outline`, a positive `:height` and a wall `:color`. Each entry in the optional `:holes` list, like the outline, can be a polygon or a circle such as `(:center (0 0) :radius 2)`. Keep each hole strictly inside the outline and separate from the others. Coordinates are in millimeters, with Y pointing up. The extrusion starts at Z = 0. The optional `:top` and `:bottom` colors default to the wall color. The top `:marking` uses coordinates from the upper left of the bounding rectangle.
+Use `extrude-z` for a solid with a shaped perimeter and through holes. Supply an XY `:outline`, a positive `:height` and a wall `:color`. Each entry in the optional `:holes` list, like the outline, can be a polygon or a circle such as `(:center (0 0) :radius 2)`. Keep each hole strictly inside the outline and separate from the others. Coordinates are in millimeters, with Y pointing up. The extrusion starts at Z = 0. The optional `:top` and `:bottom` colors default to the wall color. The top `:marking` starts at minimum X and maximum Y, with V pointing down. The underside `:bottom-marking` starts at minimum X and minimum Y, with V pointing up. U follows X on both faces.
+
+For drawing and marking layers, use `#RRGGBB` or `#RRGGBBAA` with the alpha byte last. Translucent ink blends over the face color. Solids remain opaque.
+
+On an `extrude-x` face, `:reflection` accepts a drawing in the same coordinates as `:marking`. It sits above the other artwork. Extend it beyond the face so it can move within the clip. Flat projections show the layer at normal incidence. Flutter shifts it with the viewing direction and boosts it at grazing angles. GLB assigns a low-roughness material to the extrusion and leaves the reflection out of the texture so the viewer can light it.
 
 For a rectangular extrusion, pair `:openings-z` with `:inside`. Each opening is a polygon in the top face's coordinates. The same pattern cuts through the opposite face. The inner assembly uses local coordinates and moves with the enclosure. The flat drawing clips its paths to the openings. The orbit view projects the inner parts at their own depths.
 

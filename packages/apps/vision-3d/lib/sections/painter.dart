@@ -118,7 +118,7 @@ final class SectionPainter extends CustomPainter {
           canvas.transform(matrix);
           final face = Rect.fromLTWH(0, 0, part.width, length);
           final decorated = a.image != null || a.drawing.isNotEmpty ||
-              a.marking.isNotEmpty;
+              a.marking.isNotEmpty || a.reflection.isNotEmpty;
           final capMask = a.z == b.z ? part.openings : null;
           final holes = capMask == null || a.y > b.y
               ? capMask
@@ -158,6 +158,18 @@ final class SectionPainter extends CustomPainter {
             canvas.restore();
             for (final (color, path) in a.marking) {
               canvas.drawPath(path, paint..color = color);
+            }
+            if (a.reflection.isNotEmpty) {
+              // Project the view direction onto the two local face axes.
+              // At normal incidence the reflection matches the flat preview.
+              final u = dx * part.sign;
+              final w = (side * (b.y - a.y) + v * (b.z - a.z)) / length;
+              final grazing = 1.0 - math.min(1.0, facing / length);
+              canvas.translate(-u * face.width * 0.45, -w * face.height * 0.35);
+              for (final (color, path) in a.reflection) {
+                final alpha = math.min(1.0, color.a * (1 + 1.8 * grazing * grazing));
+                canvas.drawPath(path, paint..color = color.withValues(alpha: alpha));
+              }
             }
           }
           canvas.restore();
@@ -254,6 +266,11 @@ final class SectionPainter extends CustomPainter {
     canvas.drawPath(cap, paint..color = face.color);
     if (face.marking.isNotEmpty) {
       canvas.clipPath(cap);
+      if (v < 0) {
+        // The underside measures V from the minimum Y edge, like extrude-x.
+        canvas.translate(0, top.y - face.y);
+        canvas.scale(1, -1);
+      }
       for (final (color, path) in face.marking) {
         canvas.drawPath(path, paint..color = color);
       }

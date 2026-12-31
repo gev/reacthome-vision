@@ -306,7 +306,9 @@ void main() {
     await tester.pumpWidget(loadScreen());
     await selectPreview(tester, 10);
     final scene = current(tester).model;
-    final display = scene.parts.last.profile[2].image!;
+    final glass = scene.parts.last.profile[2];
+    expect(glass.reflection.single.$1, const Color(0x10b8d5ef));
+    final display = glass.image!;
     expect(display.image.width, 1125);
     expect(display.image.height, 715);
     expect(display.destination(255, 173), const Rect.fromLTWH(15, 15, 225, 143));
@@ -372,6 +374,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the Glass catalog shows complete switches with a common base', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    expect(find.text('Bottom'), findsNothing);
+    for (final (index, variant, buttons) in [
+      (12, '2G', 2), (13, '4G', 4), (14, '4GD', 4), (15, '6G', 6),
+    ]) {
+      expect(find.text('Smart $variant'), findsOneWidget);
+      expect(find.text('Top $variant'), findsNothing);
+      await selectPreview(tester, index);
+      final parts = current(tester).model.parts;
+      final glass = parts.last;
+      expect(parts.first.width, 52);
+      expect(parts.first.profile.first.marking, isNotEmpty);
+      expect(glass.width, 100);
+      expect(glass.z + glass.profile[2].z, closeTo(33.5, 1e-6));
+      expect(glass.profile[2].reflection.single.$1, const Color(0x10b8d5ef));
+      final preview = front(tester, index);
+      expect(preview.size, const Size.square(100));
+      expect(preview.paths.where((p) => p.$1 == const Color(0xfff9efa9)), hasLength(buttons));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('numeric contours and holes in labels', (tester) async {
     await tester.pumpWidget(loadScreen());
     await selectPreview(tester, 1);
@@ -395,7 +422,7 @@ void main() {
     expect(initial.yaw, closeTo(26 * math.pi / 180, 1e-6));
     expect(initial.elevation, closeTo(32 * math.pi / 180, 1e-6));
     expect(drawing, findsOneWidget);
-    expect(previews, findsNWidgets(12));
+    expect(previews, findsNWidgets(16));
     expect(find.text('DIM12'), findsOneWidget);
     expect(find.text('Relay12'), findsOneWidget);
     expect(find.text('Hub4'), findsOneWidget);

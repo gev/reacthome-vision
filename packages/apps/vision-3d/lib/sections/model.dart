@@ -41,11 +41,12 @@ final class SectionEdge {
     this.marking,
     this.pitch, [
     this.image,
+    this.reflection = const [],
   ]);
 
   final double y, z;
   final Color color;
-  final Drawing drawing, marking;
+  final Drawing drawing, marking, reflection;
   final double? pitch;
   final FaceImage? image;
 }
