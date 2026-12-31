@@ -62,10 +62,9 @@ void main() {
     final flipped = SectionScene([scene.parts.single.place(1, 2, 0, true)]);
     final paths = Drawing2d.front(flipped).paths;
     expect(paths.last.$2.getBounds().center, const Offset(4, 5));
-    expect(Drawing2d.front(scene, markings: false).paths, hasLength(2));
     for (final angle in [-1.5, -0.5, 0.0, 0.5, 1.5]) {
       final recorder = PictureRecorder();
-      SectionPainter(scene, 0.3, angle, 1, true)
+      SectionPainter(scene, 0.3, angle, 1)
           .paint(Canvas(recorder), const Size.square(160));
       recorder.endRecording().dispose();
     }
@@ -94,7 +93,7 @@ void main() {
     expect(moved.radiusZ, 1);
     for (final angle in [-1.4, 0.0, 0.7]) {
       final recorder = PictureRecorder();
-      SectionPainter(scene, 0.6, angle, 1, true)
+      SectionPainter(scene, 0.6, angle, 1)
           .paint(Canvas(recorder), const Size.square(160));
       recorder.endRecording().dispose();
     }
@@ -120,17 +119,17 @@ void main() {
     final source = block.replaceFirst(':width 6', ':width 6 $window :inside $insert');
     final scene = evaluate(source);
     final box = scene.parts.single as Extrusion;
-    final front = Drawing2d.front(scene, markings: false);
+    final front = Drawing2d.front(scene);
     final inner = front.paths.firstWhere((p) => p.$1 == const Color(0xff00aa00));
     expect(inner.$2.contains(const Offset(2.5, 2)), isTrue);
     expect(inner.$2.contains(const Offset(3.5, 2)), isFalse);
     final moved = box.place(1, 2, 0, true) as Extrusion;
-    final back = Drawing2d.front(SectionScene([moved]), markings: false);
+    final back = Drawing2d.front(SectionScene([moved]));
     final reversed = back.paths.firstWhere((p) => p.$1 == const Color(0xff00aa00));
     expect(reversed.$2.contains(const Offset(3.5, 2)), isTrue);
     for (final angle in [-1.4, 0.0, 0.7]) {
       final recorder = PictureRecorder();
-      SectionPainter(scene, 0.5, angle, 1, true)
+      SectionPainter(scene, 0.5, angle, 1)
           .paint(Canvas(recorder), const Size.square(160));
       recorder.endRecording().dispose();
     }
@@ -180,7 +179,7 @@ void main() {
     expect(backToFront([a, z], 0, 0, -1), orderedEquals([z, a]));
   });
 
-  test('flat drawing uses SVG coordinates, repeats and optional markings', () {
+  test('flat drawing uses SVG coordinates, repeats and markings', () {
     final scene = evaluate(block);
     final front = Drawing2d.front(scene);
     expect(front.size, const Size(6, 4));
@@ -189,7 +188,6 @@ void main() {
     expect(front.paths[1].$2.getBounds(), const Rect.fromLTWH(0, 0, 2, 2));
     expect(front.paths[2].$2.getBounds(), const Rect.fromLTWH(3, 0, 2, 2));
     expect(front.paths.last.$2.getBounds(), const Rect.fromLTWH(2.5, 0.5, 1, 1));
-    expect(Drawing2d.front(scene, markings: false).paths, hasLength(3));
     final recorder = PictureRecorder();
     front.draw(Canvas(recorder), const Rect.fromLTWH(20, 30, 240, 160));
     recorder.endRecording().dispose();
@@ -221,7 +219,7 @@ void main() {
 
   test('projection renders a stand-alone solid on a canvas', () {
     final recorder = PictureRecorder();
-    final painter = SectionPainter(evaluate(block), 0.5, 0.3, 1, true);
+    final painter = SectionPainter(evaluate(block), 0.5, 0.3, 1);
     painter.paint(Canvas(recorder), const Size(240, 160));
     recorder.endRecording().dispose();
   });

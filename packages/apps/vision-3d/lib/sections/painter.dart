@@ -7,11 +7,10 @@ import 'package:vision_3d/sections/order.dart';
 
 /// Orthographic projection of extruded and revolved profiles.
 final class SectionPainter extends CustomPainter {
-  SectionPainter(this.model, this.yaw, this.elevation, this.zoom, this.ink);
+  SectionPainter(this.model, this.yaw, this.elevation, this.zoom);
 
   final SectionScene model;
   final double yaw, elevation, zoom;
-  final bool ink;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -103,7 +102,8 @@ final class SectionPainter extends CustomPainter {
           ]);
           canvas.transform(matrix);
           final face = Rect.fromLTWH(0, 0, part.width, length);
-          final decorated = a.drawing.isNotEmpty || (ink && a.marking.isNotEmpty);
+          final decorated = a.image != null || a.drawing.isNotEmpty ||
+              a.marking.isNotEmpty;
           final capMask = a.z == b.z ? part.openings : null;
           final holes = capMask == null || a.y > b.y
               ? capMask
@@ -130,6 +130,7 @@ final class SectionPainter extends CustomPainter {
             if (decorated) canvas.clipRect(wall);
           }
           if (decorated) {
+            a.image?.draw(canvas, part.width, length);
             final step = a.pitch ?? part.width;
             final n = (part.width / step).round();
             canvas.save();
@@ -140,10 +141,8 @@ final class SectionPainter extends CustomPainter {
               canvas.translate(step, 0);
             }
             canvas.restore();
-            if (ink) {
-              for (final (color, path) in a.marking) {
-                canvas.drawPath(path, paint..color = color);
-              }
+            for (final (color, path) in a.marking) {
+              canvas.drawPath(path, paint..color = color);
             }
           }
           canvas.restore();
@@ -261,7 +260,7 @@ final class SectionPainter extends CustomPainter {
         ], true);
       }
       canvas.drawPath(path, paint..color = a.color);
-      if (a.drawing.isEmpty && (!ink || a.marking.isEmpty)) continue;
+      if (a.drawing.isEmpty && a.marking.isEmpty) continue;
 
       // Disc artwork uses the top left of its bounding square as origin.
       final radius = math.max(a.y, b.y);
@@ -275,7 +274,7 @@ final class SectionPainter extends CustomPainter {
         0, -h * a.z, 0, 1,
       ]));
       canvas.translate(-radius, -radius);
-      for (final (color, shape) in [...a.drawing, if (ink) ...a.marking]) {
+      for (final (color, shape) in [...a.drawing, ...a.marking]) {
         canvas.drawPath(shape, paint..color = color);
       }
       canvas.restore();
@@ -285,5 +284,5 @@ final class SectionPainter extends CustomPainter {
   @override
   bool shouldRepaint(SectionPainter old) =>
       old.model != model || old.yaw != yaw || old.elevation != elevation ||
-      old.zoom != zoom || old.ink != ink;
+      old.zoom != zoom;
 }

@@ -1,6 +1,35 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 typedef Drawing = List<(Color, Path)>;
+
+/// A shared decoded image. Insets are millimetres in face coordinates.
+final class FaceImage {
+  const FaceImage(this.image, this.left, this.top, this.right, this.bottom);
+
+  final Image image;
+  final double left, top, right, bottom;
+
+  Rect destination(double width, double height) {
+    final box = Rect.fromLTRB(left, top, width - right, height - bottom);
+    if (box.isEmpty) throw const FormatException('Image insets must fit the face');
+    final scale = math.min(box.width / image.width, box.height / image.height);
+    return Rect.fromCenter(
+      center: box.center,
+      width: image.width * scale,
+      height: image.height * scale,
+    );
+  }
+
+  void draw(Canvas canvas, double width, double height) {
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      destination(width, height),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+}
 
 /// Cross-section in millimetres. The material covers the outgoing edge.
 final class SectionEdge {
@@ -10,13 +39,15 @@ final class SectionEdge {
     this.color,
     this.drawing,
     this.marking,
-    this.pitch,
-  );
+    this.pitch, [
+    this.image,
+  ]);
 
   final double y, z;
   final Color color;
   final Drawing drawing, marking;
   final double? pitch;
+  final FaceImage? image;
 }
 
 sealed class SectionPart {

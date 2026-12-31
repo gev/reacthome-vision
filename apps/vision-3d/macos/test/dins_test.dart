@@ -21,6 +21,7 @@ import 'package:vision/glue/runtime/local/local_logger.dart';
 import 'package:vision/glue/runtime/reactive_runtime.dart';
 import 'package:vision/glue/runtime/scope.dart';
 import 'package:vision_3d/scene_module.dart';
+import 'package:vision_3d/sections/assets.dart';
 import 'package:vision_3d/sections/drawing.dart';
 import 'package:vision_3d/sections/model.dart' show Extrusion;
 import 'package:vision_3d/sections/module.dart';
@@ -39,16 +40,21 @@ class _GalleryRuntime extends ReactiveRuntime {
   Future<Iterable<ModuleExpr>> preloadModules() async => [];
 }
 
+late final ModuleInfo images;
+
 Widget loadScreen() {
   Ir parse(String text) =>
       parseGlue(text).match((e) => throw StateError(e.toString()), compile);
   // Keep the actual Glue entry point and screen, without starting a navigator.
   final properties = IrNativeFunc((arg) => Eval.pure(arg));
-  final env = envFromModules([
-    moduleModule,
+  final base = envFromModules([
     sceneModule,
+    images,
     sectionModule,
     drawingModule,
+  ]).addAll(visionEnv);
+  final env = envFromModules([
+    moduleModule,
     nativeModule('test.state', [
       ('local-state', localState),
       ('listen', listen),
@@ -56,7 +62,7 @@ Widget loadScreen() {
     ]),
     nativeModule('test.navigation', [('app', properties), ('route', properties)]),
   ]);
-  var runtime = Runtime.initial(visionEnv.addAll(env));
+  var runtime = Runtime.initial(base.addAll(env));
   final root = Directory('examples/korolab-equipment').resolveSymbolicLinksSync();
   for (final entity in Directory(root).listSync(recursive: true, followLinks: false)) {
     if (entity is! File || !entity.path.endsWith('.glue')) continue;
@@ -112,6 +118,11 @@ SectionPainter current(WidgetTester tester) =>
     tester.widget<CustomPaint>(drawing).painter! as SectionPainter;
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    images = await loadImageModule('examples/korolab-equipment');
+  });
+
   testWidgets('shared Relay12 geometry and artwork', (tester) async {
     await tester.pumpWidget(loadScreen());
     await selectPreview(tester, 1);
@@ -288,6 +299,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the gallery and orbit view share the TouchPanel asset', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 10);
+    final scene = current(tester).model;
+    final display = scene.parts.last.profile[2].image!;
+    expect(display.image.width, 1125);
+    expect(display.image.height, 715);
+    expect(display.destination(255, 173), const Rect.fromLTWH(15, 15, 225, 143));
+    final preview = front(tester, 10);
+    expect(preview.size, const Size(258, 176));
+    expect(preview.imageCount, 1);
+    await tester.drag(drawing, const Offset(80, 120));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('MIX-H shows the closed controller and the lid lettering', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 11);
+    final box = current(tester).model.parts.single as Extrusion;
+    expect(box.radiusZ, 5);
+    expect(box.profile[2].z, 42.1);
+    expect(box.profile[2].marking.single.$2.computeMetrics(), hasLength(4));
+    final preview = front(tester, 11);
+    expect(preview.size, const Size(190, 59));
+    expect(preview.paths.where((p) => p.$1 == const Color(0xff100f10)), hasLength(4));
+    expect(preview.paths.where((p) => p.$1 == const Color(0xffc2bfbd)), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('numeric contours and holes in labels', (tester) async {
     await tester.pumpWidget(loadScreen());
     await selectPreview(tester, 1);
@@ -310,9 +355,8 @@ void main() {
     final initial = current(tester);
     expect(initial.yaw, closeTo(26 * math.pi / 180, 1e-6));
     expect(initial.elevation, closeTo(32 * math.pi / 180, 1e-6));
-    expect(initial.ink, isTrue);
     expect(drawing, findsOneWidget);
-    expect(previews, findsNWidgets(10));
+    expect(previews, findsNWidgets(12));
     expect(find.text('DIM12'), findsOneWidget);
     expect(find.text('Relay12'), findsOneWidget);
     expect(find.text('Hub4'), findsOneWidget);
@@ -323,6 +367,8 @@ void main() {
     expect(find.text('Doppler 5'), findsOneWidget);
     expect(find.text('LKG'), findsOneWidget);
     expect(find.text('SoundBox'), findsOneWidget);
+    expect(find.text('TouchPanel'), findsOneWidget);
+    expect(find.text('MIX-H'), findsOneWidget);
     final first = front(tester, 0), second = front(tester, 1);
     expect(first.size.width, closeTo(110, 1e-6));
     expect(first.size.height, closeTo(91.98, 1e-6));

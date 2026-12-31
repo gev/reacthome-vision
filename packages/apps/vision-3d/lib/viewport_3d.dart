@@ -75,7 +75,6 @@ Widget sectionViewport(
   required double yaw,
   required double pitch,
   required double distance,
-  required bool markings,
 }) => OrbitControls(
   yaw: yaw,
   pitch: pitch,
@@ -91,7 +90,6 @@ Widget sectionViewport(
         math.atan2(position.x, position.z),
         math.atan2(position.y, horizontal),
         5 / position.length,
-        markings,
       ),
     );
   },

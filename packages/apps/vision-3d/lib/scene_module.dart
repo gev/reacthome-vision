@@ -121,17 +121,11 @@ final sceneModule = nativeModule('vision.scene', [
       final distance = p.properties['distance'] == null ? 5.0 : p.size('distance');
       final sections = to<SectionScene>(solid);
       if (sections != null) {
-        final flag = p.properties['markings'];
-        final markings = flag == null ? true : toBool(flag);
-        if (markings == null) {
-          throw const FormatException('Expected boolean :markings');
-        }
         return sectionViewport(
           sections,
           yaw: yaw,
           pitch: pitch,
           distance: distance,
-          markings: markings,
         );
       }
       final assembly = to<Shape>(solid);

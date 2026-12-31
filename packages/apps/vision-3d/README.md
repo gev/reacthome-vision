@@ -5,10 +5,11 @@ The `vision_3d` package provides geometry, Flutter renderers and Glue bindings. 
 ## Modules
 
 - `vision.scene` builds meshes, positions objects and displays them with `scene-3d`. See `glue/` and `examples/` for examples.
+- `vision.images` supplies `texture-asset` for local JPEG and PNG files under the Glue root. The local app decodes them at startup and shares the decoded images across the gallery. Restart the app after replacing a file.
 - `vision.sections` extrudes profiles along X or revolves them around Z. Both kinds of solid can carry vector artwork. The resulting Dart value is a `SectionScene`. For these scenes, `scene-3d` draws an orthographic projection on a Flutter Canvas.
 - `vision.drawing` provides `drawing-2d`, a flat vector view that follows the same projection rules as `Vision.Svg.renderSvg`.
 
-Glue defines the interface. The `scene-3d` function takes a `:solid`, camera angles `:yaw` and `:pitch` in degrees, and a camera distance `:distance`. For section scenes, `:markings false` hides the `:marking` layer. Both 3D renderers use the same orbit and zoom controls.
+Glue defines the interface. The `scene-3d` function takes a `:solid`, camera angles `:yaw` and `:pitch` in degrees, and a camera distance `:distance`. Both 3D renderers use the same orbit and zoom controls.
 
 ## Flat views in an editor
 
@@ -19,7 +20,7 @@ Register `sectionModule` and `drawingModule` from `package:vision_3d/sections/mo
     :child (drawing-2d :solid model))
 ```
 
-Use `:markings false` to hide labels. The renderer projects visible faces onto the XY plane from +Z and accounts for rotation and repeated artwork. Paths use millimeters measured from the top left. The widget preserves the aspect ratio. The editor controls zoom, selection and panning.
+The renderer projects visible faces onto the XY plane from +Z and accounts for rotation and repeated artwork. Paths use millimeters measured from the top left. The widget preserves the aspect ratio. The editor controls zoom, selection and panning.
 
 To draw directly on a Flutter Canvas, call `Drawing2d.front(model)` whenever the model changes. The result exposes `size`, the flat vector `paths`, and `draw(canvas, destination)`, where `destination` is a `Rect`.
 
@@ -50,6 +51,8 @@ flutter test test/sections_test.dart
 The tests build a profile in memory and check artwork, transforms, drawing order and Canvas output.
 
 ## Rounded vertical edges
+
+An extrusion edge can display an image with `:image (texture-asset "screens/home.jpg")`. The optional `:inset (left top right bottom)` values use millimeters. Both the flat drawing and the orbit view center the image, preserve its aspect ratio and apply the same face transform as the vector artwork.
 
 A rectangular `extrude-x` profile accepts `:radius-z` in millimeters. Start at the lower left of the YZ plane and move counterclockwise. The radius must be positive and smaller than half the width and half the depth. Omitting the radius or passing zero keeps square corners.
 

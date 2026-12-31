@@ -18,6 +18,7 @@ final sectionModule = nativeModule('vision.sections', [
       _drawing(p.properties['drawing']),
       _drawing(p.properties['marking']),
       p.properties['pitch'] == null ? null : p.number('pitch'),
+      _faceImage(p),
     )),
   ),
   ('extrude-x', _named(_extrude)),
@@ -55,12 +56,7 @@ final drawingModule = nativeModule('vision.drawing', [
   (
     'drawing-2d',
     _named((p) {
-      final flag = p.properties['markings'];
-      final markings = flag == null ? true : toBool(flag);
-      if (markings == null) {
-        throw const FormatException('Expected boolean :markings');
-      }
-      final drawing = Drawing2d.front(p.solid, markings: markings);
+      final drawing = Drawing2d.front(p.solid);
       return CustomPaint(
         size: drawing.size,
         painter: Drawing2dPainter(drawing),
@@ -92,6 +88,26 @@ extension on IrObject {
 
   SectionScene get solid => to<SectionScene>(properties['solid']) ??
       (throw const FormatException('Expected a scene in :solid'));
+}
+
+FaceImage? _faceImage(IrObject p) {
+  final asset = p.properties['image'];
+  final inset = p.properties['inset'];
+  if (asset == null && inset == null) return null;
+  final image = to<Image>(asset);
+  if (image == null) throw const FormatException('Expected a texture-asset');
+  if (inset == null) return FaceImage(image, 0, 0, 0, 0);
+  if (inset is! IrList || inset.elements.length != 4) {
+    throw const FormatException('Expected four image insets');
+  }
+  final sides = inset.elements.map((item) {
+    final value = toDouble(item);
+    if (value == null || !value.isFinite || value < 0) {
+      throw const FormatException('Expected non-negative image insets');
+    }
+    return value;
+  }).toList();
+  return FaceImage(image, sides[0], sides[1], sides[2], sides[3]);
 }
 
 List<SectionEdge> _profile(IrObject p) {
@@ -126,6 +142,9 @@ SectionScene _revolve(IrObject p) {
         throw const FormatException('Overlapping radial edges');
       }
     }
+    if (a.image != null) {
+      throw const FormatException('Images require an extrusion');
+    }
     if (a.pitch != null) {
       throw const FormatException('Pitch requires an extrusion');
     }
@@ -156,6 +175,7 @@ SectionScene _extrude(IrObject p) {
     if (a.y == b.y && a.z == b.z) {
       throw const FormatException('Zero-length profile edge');
     }
+    a.image?.destination(width, Offset(a.y - b.y, a.z - b.z).distance);
     area += a.y * b.z - b.y * a.z;
   }
   if (area <= 0) throw const FormatException('Expected a CCW profile');

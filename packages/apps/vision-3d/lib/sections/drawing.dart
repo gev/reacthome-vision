@@ -4,15 +4,36 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:vision_3d/sections/model.dart';
 
-/// Flat vector artwork in millimetres. Origin and axes match the SVG viewBox.
+/// Images follow their projected face in the same depth order as vector paths.
+final class _Photo {
+  const _Photo(this.image, this.matrix, this.width, this.height);
+
+  final FaceImage image;
+  final Float64List matrix;
+  final double width, height;
+
+  void draw(Canvas canvas, Path clip) {
+    canvas.save();
+    canvas.clipPath(clip);
+    canvas.transform(matrix);
+    image.draw(canvas, width, height);
+    canvas.restore();
+  }
+}
+
+/// Flat artwork in millimetres. Origin and axes match the SVG viewBox.
 final class Drawing2d {
-  Drawing2d._(this.size, Drawing paths) : paths = List.unmodifiable(paths);
+  Drawing2d._(this.size, Drawing paths, this._photos)
+      : paths = List.unmodifiable(paths);
+
+  final Map<Path, _Photo> _photos;
+  int get imageCount => _photos.length;
 
   final Size size;
   final Drawing paths;
 
   /// Same +Z projection and stable depth order as Vision.Svg.renderSvg.
-  factory Drawing2d.front(SectionScene scene, {bool markings = true}) {
+  factory Drawing2d.front(SectionScene scene) {
     Rect? bounds;
     for (final part in scene.parts) {
       for (final a in part.profile) {
@@ -26,14 +47,15 @@ final class Drawing2d {
     if (bounds == null || bounds.isEmpty) {
       throw const FormatException('Expected a non-empty projection');
     }
-    final paths = _project(scene.parts, bounds.topLeft, markings);
-    return Drawing2d._(bounds.size, paths);
+    final photos = <Path, _Photo>{};
+    final paths = _project(scene.parts, bounds.topLeft, photos);
+    return Drawing2d._(bounds.size, paths, photos);
   }
 
   static Drawing _project(
     List<SectionPart> parts,
     Offset origin,
-    bool markings,
+    Map<Path, _Photo> photos,
   ) {
     final faces = <_Face>[];
     for (final part in parts) {
@@ -49,7 +71,7 @@ final class Drawing2d {
     });
     final paths = <(Color, Path)>[];
     for (final face in faces) {
-      face.flatten(paths, origin, markings);
+      face.flatten(paths, origin, photos);
     }
     return paths;
   }
@@ -69,6 +91,7 @@ final class Drawing2d {
     canvas.clipRect(Offset.zero & size);
     for (final (color, path) in paths) {
       canvas.drawPath(path, paint..color = color);
+      _photos[path]?.draw(canvas, path);
     }
     canvas.restore();
   }
@@ -83,13 +106,17 @@ final class _Face {
 
   double get depth => part.z + (a.z + b.z) / 2;
 
-  void flatten(Drawing paths, Offset origin, bool markings) {
+  void flatten(
+    Drawing paths,
+    Offset origin,
+    Map<Path, _Photo> photos,
+  ) {
     final sign = part.sign;
     if (part is Revolution) {
       final center = Offset(part.x, -part.y) - origin;
       final disc = Rect.fromCircle(center: center, radius: a.y);
       paths.add((a.color, Path()..addOval(disc)));
-      if (a.drawing.isEmpty && (!markings || a.marking.isEmpty)) return;
+      if (a.drawing.isEmpty && a.marking.isEmpty) return;
       final corner = center - Offset(sign * a.y, sign * a.y);
       final transform = Float64List.fromList([
         sign, 0, 0, 0,
@@ -97,7 +124,7 @@ final class _Face {
         0, 0, 1, 0,
         corner.dx, corner.dy, 0, 1,
       ]);
-      for (final (color, path) in [...a.drawing, if (markings) ...a.marking]) {
+      for (final (color, path) in [...a.drawing, ...a.marking]) {
         paths.add((color, path.transform(transform)));
       }
       return;
@@ -129,25 +156,36 @@ final class _Face {
       ]));
       outline = Path.combine(PathOperation.difference, outline, holes);
       final extents = holes.getBounds();
-      final inner = Drawing2d._project(box.contents, origin, markings);
+      final images = <Path, _Photo>{};
+      final inner = Drawing2d._project(box.contents, origin, images);
       for (final (color, path) in inner) {
         if (!path.getBounds().overlaps(extents)) continue;
         final cropped = Path.combine(PathOperation.intersect, path, holes);
-        if (!cropped.getBounds().isEmpty) paths.add((color, cropped));
+        if (cropped.getBounds().isEmpty) continue;
+        paths.add((color, cropped));
+        final photo = images[path];
+        if (photo != null) photos[cropped] = photo;
       }
     }
     final clip = radius > 0 || (box is Extrusion && box.openings != null);
     paths.add((a.color, outline));
 
-    final scaleY = sign * height / Offset(height, a.z - b.z).distance;
+    final length = Offset(height, a.z - b.z).distance;
+    final scaleY = sign * height / length;
+    Float64List transform(double offset) => Float64List.fromList([
+      sign, 0, 0, 0,
+      0, scaleY, 0, 0,
+      0, 0, 1, 0,
+      x + sign * offset, y, 0, 1,
+    ]);
+    final image = a.image;
+    if (image != null) {
+      photos[outline] = _Photo(image, transform(0), part.width, length);
+    }
+
     void append(Drawing artwork, double offset) {
       if (artwork.isEmpty) return;
-      final matrix = Float64List.fromList([
-        sign, 0, 0, 0,
-        0, scaleY, 0, 0,
-        0, 0, 1, 0,
-        x + sign * offset, y, 0, 1,
-      ]);
+      final matrix = transform(offset);
       for (final (color, path) in artwork) {
         final shape = path.transform(matrix);
         final projected = clip
@@ -162,7 +200,7 @@ final class _Face {
     for (var i = 0; i < count; i++) {
       append(a.drawing, step * i);
     }
-    if (markings) append(a.marking, 0);
+    append(a.marking, 0);
   }
 }
 
