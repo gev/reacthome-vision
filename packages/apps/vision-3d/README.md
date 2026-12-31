@@ -74,6 +74,10 @@ For a polished metal finish, set `:metallic true` on `revolve-z`. Flutter shades
 
 Set `:material "glass"` on an `edge-yz` of an `extrude-x` profile for a polished face. The default is `"matte"`. Flutter computes the highlight from the light direction, surface normal and camera position. GLB assigns a low roughness to the glass face. SVG and flat previews contain only the original artwork.
 
+Use `:material "anodized-aluminum"` for a colored finish or `:material "aluminum"` for exposed metal. On `edge-yz` the finish covers the outgoing face of an `extrude-x` profile or the outgoing band of a `revolve-z` profile. The last band covers the front disc. Use `:end-material` on `extrude-x` for its two end caps and rounded corners. On `extrude-z` it covers both caps and all walls, including the walls of holes. Set `:top-material` to override the upper cap independently of its `:top` color.
+
+The `"plastic"`, `"copper"` and `"steel"` finishes also work on nested relief contours. The wall inherits the contact material unless `:wall-material` specifies a separate finish. For example, a copper contact inside an insulating recess can use `:material "copper" :wall-material "matte"`. Each finish uses the same metallic and roughness factors in Flutter and GLB. The flat projection keeps the declared colors.
+
 For a rectangular extrusion, pair `:openings-z` with `:inside`. Each opening is a polygon in the top face's coordinates. The same pattern cuts through the opposite face. The inner assembly uses local coordinates and moves with the enclosure. The flat drawing clips its paths to the openings. The orbit view projects the inner parts at their own depths.
 
 The rounding follows the four vertical edges. Drawings and labels keep their original face coordinates. Both the flat renderer and the orbit view clip artwork at the rounded boundary.

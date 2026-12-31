@@ -190,7 +190,7 @@ void main() {
     final socket = rim.children.first;
     expect(socket.depth, 9);
     expect(socket.children, hasLength(8));
-    expect(socket.children.every((p) => p.metallic && p.depth == 5.6), isTrue);
+    expect(socket.children.every((p) => p.material == FaceMaterial.copper && p.depth == 5.6), isTrue);
     expect(front(tester, 2).size.height, closeTo(91.98, 1e-6));
     expect(tester.takeException(), isNull);
   });
@@ -254,7 +254,7 @@ void main() {
     expect(profile.last.relief.single.children.first.children, hasLength(8));
     final preview = front(tester, 5);
     expect(preview.paths.any((p) => p.$1 == const Color(0xffa8fea8)), isTrue);
-    expect(preview.paths.any((p) => p.$1 == const Color(0xffc4a46c)), isFalse);
+    expect(preview.paths.any((p) => p.$1 == const Color(0xffc77d52)), isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -273,6 +273,13 @@ void main() {
     final cone = current(tester).model.parts;
     expect(cone.last.profile.last.z, 57);
     expect(cone.first.profile, same(flat.first.profile));
+    for (final parts in [flat, cone]) {
+      expect(parts.last.profile.every((e) =>
+          e.color == const Color(0xffffffff) && e.material == FaceMaterial.plastic), isTrue);
+      expect(parts.first.profile.first.color, const Color(0xff444343));
+    }
+    final inlets = plugs.expand((p) => p.profile.first.relief);
+    expect(inlets.every((p) => p.children.single.material == FaceMaterial.copper), isTrue);
     for (final index in [6, 7]) {
       final preview = front(tester, index);
       expect(preview.size, const Size(78.8, 78.8));
@@ -282,6 +289,11 @@ void main() {
       );
     }
     await selectPreview(tester, 8);
+    final shell = current(tester).model.parts;
+    expect(shell.first.profile.first.material, FaceMaterial.anodizedAluminum);
+    expect(shell.last.profile[1].material, FaceMaterial.anodizedAluminum);
+    expect(shell.last.profile[1].color, const Color(0xffc3c7c9));
+    expect(shell.last.profile[3].material, FaceMaterial.matte);
     final lkg = front(tester, 8);
     expect(lkg.size, const Size(38, 38));
     final ring = lkg.paths.singleWhere((p) => p.$1 == const Color(0xfffe9292));
@@ -307,7 +319,13 @@ void main() {
     final power = ports.last.children.single;
     expect(power.depth, 10);
     expect(power.children, hasLength(2));
-    expect(power.children.every((pin) => pin.metallic && pin.depth == 1.7), isTrue);
+    for (final pin in power.children) {
+      expect(pin.depth, 1.7);
+      expect(pin.material, FaceMaterial.steel);
+      expect(pin.children.single.material, FaceMaterial.steel);
+    }
+    expect(ports.first.children.first.children.every((pin) =>
+        pin.material == FaceMaterial.copper), isTrue);
     expect(box.inside.map((part) => part.width), [86, 9, 9, 118, 9, 9]);
     for (final board in box.inside.where((part) => part.width > 10)) {
       expect(board.profile.first.drawing, isNotEmpty);
@@ -328,10 +346,23 @@ void main() {
     final scene = current(tester).model;
     final mounts = scene.parts.whereType<Revolution>();
     expect(mounts, hasLength(4));
-    expect(mounts.every((m) => m.metallic && m.width == 20), isTrue);
+    for (final magnet in mounts) {
+      expect(magnet.width, 20);
+      expect(magnet.profile.every((e) => e.material == FaceMaterial.steel), isTrue);
+    }
+    final cover = scene.parts.first as Extrusion;
+    expect(cover.endColor, const Color(0xff444343));
+    expect(cover.endMaterial, FaceMaterial.plastic);
+    expect(cover.profile.every((e) => e.material == FaceMaterial.plastic), isTrue);
+    final bezel = scene.parts[scene.parts.length - 2] as Extrusion;
+    expect(bezel.endColor, const Color(0xffc3c7c9));
+    expect(bezel.endMaterial, FaceMaterial.anodizedAluminum);
+    expect(bezel.profile.every((e) => e.material == FaceMaterial.anodizedAluminum), isTrue);
     final contacts = scene.parts.whereType<Extrusion>()
-        .where((p) => p.endColor == const Color(0xffc4a46c));
+        .where((p) => p.endColor == const Color(0xffc77d52));
     expect(contacts, hasLength(16));
+    expect(contacts.every((p) => p.endMaterial == FaceMaterial.copper &&
+        p.profile.every((e) => e.material == FaceMaterial.copper)), isTrue);
     expect(contacts.where((p) => p.y < -33.4), hasLength(8));
     expect(contacts.every((p) => p.x < -42 && p.x > -60), isTrue);
     final glass = scene.parts.last.profile[2];
@@ -379,7 +410,7 @@ void main() {
     expect(mesh.shapes.every((s) => s.data.indexCount > 0), isTrue);
     final preview = front(tester, 11);
     expect(preview.size, const Size(190, 59));
-    final cover = preview.paths.lastWhere((p) => p.$1 == const Color(0xff3d3a39)).$2;
+    final cover = preview.paths.lastWhere((p) => p.$1 == const Color(0xff444343)).$2;
     expect(cover.contains(const Offset(95, 29.5)), isTrue);
     for (final x in [7.0, 183.0]) {
       for (final y in [7.0, 52.0]) {
@@ -410,7 +441,7 @@ void main() {
           .expand((well) => well.children)
           .expand((collar) => collar.children);
       expect(pins, hasLength(15));
-      expect(pins.every((p) => p.metallic && p.depth == 1.6), isTrue);
+      expect(pins.every((p) => p.material == FaceMaterial.copper && p.depth == 1.6), isTrue);
       expect(parts.first.profile.first.marking, isNotEmpty);
       expect(glass.width, 100);
       expect(glass.z + glass.profile[2].z, closeTo(33.5, 1e-6));
@@ -454,12 +485,133 @@ void main() {
     }
   });
 
+  testWidgets('AT keys follow the theme and the 4ATD display stays black', (
+    tester,
+  ) async {
+    final platform = tester.binding.platformDispatcher;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    platform.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpWidget(loadScreen());
+
+    for (final (mode, color) in [
+      (Brightness.light, const Color(0xffc3c7c9)),
+      (Brightness.dark, const Color(0xff14191d)),
+    ]) {
+      platform.platformBrightnessTestValue = mode;
+      await tester.pumpAndSettle();
+      for (final (index, variant, buttons, strips) in [
+        (16, '2AT', 2, 1),
+        (17, '4AT', 4, 1),
+        (18, '4ATD', 4, 2),
+        (19, '6AT', 6, 2),
+      ]) {
+        expect(find.text('Smart $variant'), findsOneWidget);
+        expect(find.text('Top $variant'), findsNothing);
+        await selectPreview(tester, index);
+        final parts = current(tester).model.parts;
+        expect((parts.first as Extrusion).footprint, hasLength(29));
+        final keys = parts.where((p) => p.profile[2].material == FaceMaterial.aluminum);
+        expect(keys, hasLength(buttons));
+        for (final key in keys) {
+          expect(key.profile.first.material, FaceMaterial.anodizedAluminum);
+          expect(key.profile.first.color, color);
+          expect(key.profile[2].color, const Color(0xffe1e3e4));
+          expect(key.profile[2].marking, isEmpty);
+          expect(key.z + key.profile[2].z, closeTo(33.44, 1e-6));
+        }
+        final coating = parts.where((p) =>
+            p.profile[2].material == FaceMaterial.anodizedAluminum);
+        expect(coating.where((p) => (p as Extrusion).footprint!.length > 1).length,
+            greaterThanOrEqualTo(buttons));
+        for (final layer in coating) {
+          expect(layer.profile.every((e) => e.color == color), isTrue);
+          expect(layer.z + layer.profile[2].z, closeTo(33.5, 1e-6));
+        }
+        final guides = parts.where((p) => p.profile[2].color == const Color(0xffffffff));
+        expect(guides, hasLength(strips));
+        for (final guide in guides) {
+          expect(guide.z + guide.profile[2].z, closeTo(31.5, 1e-6));
+        }
+        final screens = parts.where((p) => p.profile[2].material == FaceMaterial.glass);
+        expect(screens, hasLength(variant == '4ATD' ? 1 : 0));
+        if (variant == '4ATD') {
+          final screen = screens.single;
+          expect(screen.width, 100);
+          expect(screen.profile.every((e) => e.color == const Color(0xff000000)), isTrue);
+          expect(screen.profile[2].marking.map((p) => p.$1),
+              const [Color(0xff5278ff), Color(0xffed2038)]);
+        }
+        final preview = front(tester, index);
+        expect(preview.size, const Size.square(100));
+        expect(preview.paths.any((p) => p.$1 == color), isTrue);
+        expect(preview.paths.any((p) => p.$1 == const Color(0xffe1e3e4)), isTrue);
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets('outlet plates follow the theme and keep their recessed sockets', (
+    tester,
+  ) async {
+    final platform = tester.binding.platformDispatcher;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    platform.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpWidget(loadScreen());
+
+    for (final (mode, color) in [
+      (Brightness.light, const Color(0xffc3c7c9)),
+      (Brightness.dark, const Color(0xff14191d)),
+    ]) {
+      platform.platformBrightnessTestValue = mode;
+      await tester.pumpAndSettle();
+      for (final (index, label, depth, cutouts) in [
+        (20, 'Ethernet', 34, 4),
+        (21, 'C13', 41, 4),
+        (22, 'Schuko', 57, 1),
+        (23, 'USB', 57, 3),
+      ]) {
+        expect(find.text(label), findsOneWidget);
+        await selectPreview(tester, index);
+        final parts = current(tester).model.parts;
+        final plate = parts[3] as Extrusion;
+        expect(plate.width, 100);
+        expect(plate.z + plate.profile[2].z, depth);
+        expect(plate.footprint, hasLength(cutouts + 1));
+        expect(plate.profile.every((face) =>
+            face.color == color && face.material == FaceMaterial.anodizedAluminum), isTrue);
+        expect(parts.first.profile.first.color, const Color(0xff444343));
+        final preview = front(tester, index);
+        expect(preview.size, const Size.square(100));
+        expect(preview.paths.any((p) => p.$1 == color), isTrue);
+        if (label == 'Ethernet') {
+          final pins = parts.skip(4).expand((part) =>
+              part.profile[2].relief.single.children.first.children);
+          expect(pins, hasLength(32));
+          expect(pins.every((p) => p.material == FaceMaterial.copper), isTrue);
+          expect(preview.paths.where((p) => p.$1 == const Color(0xffc77d52)), hasLength(32));
+        } else if (label == 'C13') {
+          final cores = parts.skip(4).whereType<Extrusion>()
+              .where((p) => p.footprint!.length == 4);
+          expect(cores, hasLength(4));
+        } else {
+          expect((parts[5] as Extrusion).footprint, hasLength(3));
+          final liners = parts.skip(7).where((p) =>
+              p.profile.every((edge) => edge.material == FaceMaterial.steel));
+          expect(liners, hasLength(label == 'USB' ? 2 : 0));
+        }
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
   testWidgets('numeric contours and holes in labels', (tester) async {
     await tester.pumpWidget(loadScreen());
     await selectPreview(tester, 1);
     final parts = current(tester).model.parts;
     final mouth = parts[1].profile[1].relief.first;
     expect(mouth.children.single.depth, 6.9);
+    expect(mouth.children.single.material, FaceMaterial.copper);
+    expect(mouth.children.single.wallMaterial, FaceMaterial.matte);
     final well = parts[1].profile[2].relief.last;
     final screw = Path()..addPolygon(well.ring, true);
     expect(screw.contains(const Offset(2.5, 5.3)), isTrue);
@@ -476,10 +628,10 @@ void main() {
 
   testWidgets('all catalog entries compile into static GPU buffers', (tester) async {
     await tester.pumpWidget(loadScreen());
-    for (var i = 0; i < 16; i++) {
+    for (var i = 0; i < 24; i++) {
       await selectPreview(tester, i);
       final mesh = SectionGeometry(current(tester).model);
-      expect(mesh.shapes.length, inInclusiveRange(1, 3));
+      expect(mesh.shapes.length, inInclusiveRange(1, SectionFinish.values.length));
       for (final shape in mesh.shapes) {
         final data = shape.build();
         expect(data.vertices.every((v) => v.isFinite), isTrue);
@@ -487,6 +639,26 @@ void main() {
         expect(shape.build(), same(data));
       }
     }
+  });
+
+  testWidgets('preview cards tint only the background and accept taps on padding', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    final cards = find.byType(Card);
+    Card card(int index) => tester.widget<Card>(cards.at(index));
+    expect(cards, findsNWidgets(24));
+    expect(card(0).color!.a, closeTo(0.7, 1e-6));
+    expect(card(1).color!.a, closeTo(0.3, 1e-6));
+    expect(card(1).clipBehavior, Clip.antiAlias);
+    expect(card(1).child, isA<InkWell>());
+    expect((card(1).child! as InkWell).child, isA<Padding>());
+
+    await tester.tapAt(tester.getRect(cards.at(1)).centerLeft + const Offset(6, 0));
+    await tester.pumpAndSettle();
+    expect(card(0).color!.a, closeTo(0.3, 1e-6));
+    expect(card(1).color!.a, closeTo(0.7, 1e-6));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Glue selects the camera and the shared orbit rotates the scene', (
@@ -499,7 +671,7 @@ void main() {
     expect(initial.centerY, closeTo(0.39, 1e-6));
     expect(initial.distance, closeTo(6.2, 1e-6));
     expect(drawing, findsOneWidget);
-    expect(previews, findsNWidgets(16));
+    expect(previews, findsNWidgets(24));
     expect(find.text('DIM12'), findsOneWidget);
     expect(find.text('Relay12'), findsOneWidget);
     expect(find.text('Hub4'), findsOneWidget);

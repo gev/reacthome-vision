@@ -20,11 +20,7 @@ final sectionModule = nativeModule('vision.sections', [
       _drawing(p.properties['marking']),
       p.properties['pitch'] == null ? null : p.number('pitch'),
       _faceImage(p),
-      switch (p.properties['material']) {
-        null || IrString(value: 'matte') => FaceMaterial.matte,
-        IrString(value: 'glass') => FaceMaterial.glass,
-        _ => throw const FormatException('Expected "matte" or "glass" for :material'),
-      },
+      _faceMaterial(p),
       _relief(p.properties['relief']),
     )),
   ),
@@ -130,20 +126,32 @@ List<SectionEdge> _profile(IrObject p) {
   }).toList();
 }
 
+FaceMaterial _faceMaterial(IrObject p, [
+  String key = 'material',
+  FaceMaterial fallback = FaceMaterial.matte,
+]) => switch (p.properties[key]) {
+  null => fallback,
+  IrString(value: 'matte') => FaceMaterial.matte,
+  IrString(value: 'glass') => FaceMaterial.glass,
+  IrString(value: 'anodized-aluminum') => FaceMaterial.anodizedAluminum,
+  IrString(value: 'aluminum') => FaceMaterial.aluminum,
+  IrString(value: 'plastic') => FaceMaterial.plastic,
+  IrString(value: 'copper') => FaceMaterial.copper,
+  IrString(value: 'steel') => FaceMaterial.steel,
+  _ => throw FormatException('Unknown material for :$key'),
+};
+
 SectionScene _revolve(IrObject p) {
   final edges = _profile(p);
   if (edges.any((e) => e.relief.isNotEmpty)) {
     throw const FormatException('Relief requires a planar face');
-  }
-  if (edges.any((e) => e.material != FaceMaterial.matte)) {
-    throw const FormatException('Glass faces require an X extrusion');
   }
   final start = edges.first, rim = edges.last;
   if (start.y != 0 || start.z != edges[1].z || start.z >= rim.z ||
       edges.skip(1).any((edge) => edge.y <= 0)) {
     throw const FormatException('Expected a rear centre, rim and positive radii');
   }
-  edges.add(SectionEdge(0, rim.z, rim.color, const [], const [], null));
+  edges.add(SectionEdge(0, rim.z, rim.color, const [], const [], null, null, rim.material));
   var radius = 0.0;
   for (var i = 0; i + 1 < edges.length; i++) {
     final a = edges[i], b = edges[i + 1];
@@ -170,6 +178,9 @@ SectionScene _revolve(IrObject p) {
   final flag = p.properties['metallic'];
   final metal = flag == null ? false : toBool(flag);
   if (metal == null) throw const FormatException('Expected boolean :metallic');
+  if (metal && edges.any((e) => e.material != FaceMaterial.matte)) {
+    throw const FormatException('Specify either edge materials or :metallic');
+  }
   return SectionScene([
     Revolution(radius * 2, List.unmodifiable(edges), metallic: metal),
   ]);
@@ -247,9 +258,14 @@ List<FaceRelief> _relief(Ir? value) {
     final flag = item.properties['metallic'];
     final metal = flag == null ? false : toBool(flag);
     if (metal == null) throw const FormatException('Expected boolean :metallic');
+    if (flag != null && item.properties.containsKey('material')) {
+      throw const FormatException('Specify either :material or :metallic');
+    }
+    final material = metal ? FaceMaterial.metal : _faceMaterial(item);
+    final wallMaterial = _faceMaterial(item, 'wall-material', material);
     final children = _relief(item.properties['relief']);
     _checkRelief(ring, children);
-    return FaceRelief(ring, depth, color, wall, metal, children);
+    return FaceRelief(ring, depth, color, wall, material, wallMaterial, children);
   }).toList();
 }
 
@@ -302,15 +318,18 @@ SectionScene _extrudeZ(IrObject p) {
     bounds = bounds.expandToInclude(Rect.fromPoints(p, p));
   }
   final cx = bounds.center.dx;
+  final material = _faceMaterial(p);
+  final topMaterial = _faceMaterial(p, 'top-material', material);
+  SectionEdge edge(double y, double z, Color color, [Drawing ink = const []]) =>
+      SectionEdge(y, z, color, const [], ink, null, null, material);
   final edges = [
-    SectionEdge(
-      bounds.top, 0, bottom, const [], _drawing(p.properties['bottom-marking']), null,
-    ),
-    SectionEdge(bounds.bottom, 0, side, const [], const [], null),
+    edge(bounds.top, 0, bottom, _drawing(p.properties['bottom-marking'])),
+    edge(bounds.bottom, 0, side),
     SectionEdge(
       bounds.bottom, h, top, const [], _drawing(p.properties['marking']), null,
+      null, topMaterial,
     ),
-    SectionEdge(bounds.top, h, side, const [], const [], null),
+    edge(bounds.top, h, side),
   ];
   return SectionScene([
     Extrusion(
@@ -422,6 +441,7 @@ SectionScene _extrude(IrObject p) {
   return SectionScene([
     Extrusion(
       width, _rgb(p.properties['color']), edges,
+      endMaterial: _faceMaterial(p, 'end-material'),
       radiusZ: radius, openingLoops: openings, inside: inside,
     ),
   ]);

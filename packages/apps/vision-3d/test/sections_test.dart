@@ -129,7 +129,16 @@ void main() {
     final paths = Drawing2d.front(scene).paths;
     expect(paths.last.$1, const Color(0xffcccccc));
     expect(paths.last.$2.getBounds(), const Rect.fromLTRB(4, 4, 6, 6));
+    final contact = source.replaceFirst(
+      ':metallic true', ':material "copper" :wall-material "plastic"',
+    );
+    final finishes = checked(evaluate(contact)).shapes.map((s) => s.finish);
+    expect(finishes, unorderedEquals([
+      SectionFinish.matte, SectionFinish.copper, SectionFinish.plastic,
+    ]));
     for (final invalid in [
+      contact.replaceFirst('"plastic"', '"unknown"'),
+      contact.replaceFirst(':material', ':metallic true :material'),
       source.replaceFirst(':depth 3', ':depth -1'),
       source.replaceFirst('(4 4)', '(0 0)'),
     ]) {
@@ -228,6 +237,37 @@ void main() {
     final polished = groups.singleWhere((s) => s.finish == SectionFinish.glass);
     expect(polished.data.indexCount, 6);
     expect(checked(matte).shapes.single.finish, SectionFinish.matte);
+  });
+
+  test('X end caps and revolved bands keep their own finishes', () {
+    final sided = evaluate(block.replaceFirst(':width', ':end-material "copper" :width'));
+    final placed = sided.parts.single.place(1, 2, 3, true) as Extrusion;
+    expect(placed.endMaterial, FaceMaterial.copper);
+    expect(checked(SectionScene([placed])).shapes.map((s) => s.finish),
+        unorderedEquals([SectionFinish.copper, SectionFinish.matte]));
+    final rings = evaluate(turned.replaceFirst(':color', ':material "steel" :color'));
+    expect(checked(rings).shapes.map((s) => s.finish),
+        unorderedEquals([SectionFinish.steel, SectionFinish.matte]));
+  });
+
+  test('anodized plates use the same material on both caps and walls', () {
+    const source = '''
+      (extrude-z :height 4 :outline ((-5 -4) (5 -4) (5 4) (-5 4))
+        :holes ((:center (0 0) :radius 1))
+        :color "#14191D" :material "anodized-aluminum")
+    ''';
+    final plate = evaluate(source);
+    final finish = checked(plate).shapes.single.finish;
+    expect(finish, SectionFinish.anodizedAluminum);
+    expect(finish.metallic, 0.72);
+    expect(finish.roughness, 0.43);
+    expect(Drawing2d.front(plate).paths.single.$1, const Color(0xff14191d));
+    final exposed = evaluate(source.replaceFirst(
+      ':color', ':top-material "aluminum" :color',
+    ));
+    expect(checked(exposed).shapes.map((s) => s.finish),
+        unorderedEquals([SectionFinish.anodizedAluminum, SectionFinish.aluminum]));
+    expect(() => evaluate(source.replaceFirst('anodized-aluminum', 'other')), throwsStateError);
   });
 
   test('a Z extrusion preserves a through bore and an open notch', () {

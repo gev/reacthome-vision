@@ -118,12 +118,8 @@ final class _SectionViewState extends State<SectionView> {
               drawOrder: shape.finish == SectionFinish.glass ? -1 : 0,
               material: RenderMaterial(
                 albedo: texture,
-                metallic: shape.finish == SectionFinish.metal ? 0.88 : 0.0,
-                roughness: switch (shape.finish) {
-                  SectionFinish.matte => 0.84,
-                  SectionFinish.glass => 0.22,
-                  SectionFinish.metal => 0.18,
-                },
+                metallic: shape.finish.metallic,
+                roughness: shape.finish.roughness,
               ),
             ),
         ];

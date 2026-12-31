@@ -31,19 +31,26 @@ final class FaceImage {
   }
 }
 
-enum FaceMaterial { matte, glass }
+enum FaceMaterial {
+  matte, glass, metal, anodizedAluminum, aluminum, plastic, copper, steel,
+}
 
 /// Nested contours in the face's UV plane. Every depth is in millimetres
 /// measured inward from the original face, including raised inserts.
 final class FaceRelief {
-  const FaceRelief(this.ring, this.depth, this.color, this.wall, this.metallic,
-      this.children);
+  const FaceRelief(this.ring, this.depth, this.color, this.wall, this.material,
+      this.wallMaterial, this.children);
 
   final List<Offset> ring;
   final double depth;
   final Color color, wall;
-  final bool metallic;
+  final FaceMaterial material, wallMaterial;
   final List<FaceRelief> children;
+
+  bool get metallic => switch (material) {
+    FaceMaterial.matte || FaceMaterial.glass || FaceMaterial.plastic => false,
+    _ => true,
+  };
 }
 
 /// Cross-section in millimetres. The material covers the outgoing edge.
@@ -94,7 +101,7 @@ sealed class SectionPart {
       Extrusion box => Extrusion(
         width, box.endColor, profile,
         radiusZ: box.radiusZ, openingLoops: box.openingLoops, inside: box.inside,
-        footprint: box.footprint,
+        footprint: box.footprint, endMaterial: box.endMaterial,
         x: px, y: py, z: pz, reversed: flip,
       ),
       Revolution(:final metallic) => Revolution(
@@ -109,6 +116,7 @@ final class Extrusion extends SectionPart {
     super.width,
     this.endColor,
     super.profile, {
+    this.endMaterial = FaceMaterial.matte,
     this.radiusZ = 0,
     this.footprint,
     this.openingLoops = const [],
@@ -120,6 +128,7 @@ final class Extrusion extends SectionPart {
   });
 
   final Color endColor;
+  final FaceMaterial endMaterial;
   final double radiusZ;
 
   /// Local XY loops for Z extrusion. The outer loop is counterclockwise

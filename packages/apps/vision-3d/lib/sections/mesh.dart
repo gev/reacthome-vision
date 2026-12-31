@@ -7,7 +7,31 @@ import 'package:vision_3d/sections/atlas.dart';
 import 'package:vision_3d/sections/model.dart';
 import 'package:vision_3d/sections/triangles.dart';
 
-enum SectionFinish { matte, glass, metal }
+enum SectionFinish {
+  matte(0, 0.84),
+  glass(0, 0.22),
+  metal(0.88, 0.18),
+  anodizedAluminum(0.72, 0.43),
+  aluminum(0.90, 0.32),
+  plastic(0, 0.62),
+  copper(0.96, 0.27),
+  steel(0.90, 0.22);
+
+  const SectionFinish(this.metallic, this.roughness);
+  final double metallic;
+  final double roughness;
+
+  static SectionFinish fromMaterial(FaceMaterial material) => switch (material) {
+    FaceMaterial.matte => matte,
+    FaceMaterial.glass => glass,
+    FaceMaterial.metal => metal,
+    FaceMaterial.anodizedAluminum => anodizedAluminum,
+    FaceMaterial.aluminum => aluminum,
+    FaceMaterial.plastic => plastic,
+    FaceMaterial.copper => copper,
+    FaceMaterial.steel => steel,
+  };
+}
 
 /// One immutable indexed mesh per finish. Orbit changes never rebuild a mesh.
 final class SectionShape extends Shape {
@@ -115,15 +139,14 @@ final class _Builder {
   _Face _face(SectionPart part, SectionEdge edge, double w, double h) {
     final finish = part is Revolution && part.metallic
         ? SectionFinish.metal
-        : edge.material == FaceMaterial.glass
-            ? SectionFinish.glass
-            : SectionFinish.matte;
+        : SectionFinish.fromMaterial(edge.material);
     return _Face(batches.putIfAbsent(finish, _Batch.new), part,
         atlas.tile(edge.color, edge, w, h));
   }
 
-  _Face _plain(Extrusion part, Color color) => _Face(
-    batches.putIfAbsent(SectionFinish.matte, _Batch.new), part, atlas.tile(color),
+  _Face _plain(Extrusion part, Color color, FaceMaterial material) => _Face(
+    batches.putIfAbsent(SectionFinish.fromMaterial(material), _Batch.new),
+    part, atlas.tile(color),
   );
 
   void add(SectionPart part) {
@@ -144,7 +167,7 @@ final class _Builder {
   void _extrude(Extrusion part) {
     final edges = part.profile;
     final half = part.width / 2;
-    final end = _plain(part, part.endColor);
+    final end = _plain(part, part.endColor, part.endMaterial);
     int cap(Offset p, double side) => end.vertex(side * half, p.dx, p.dy, side, 0, 0);
     triangulateLoops([[for (final e in edges) Offset(e.y, e.z)]], (a, b, c) {
       end.batch.triangle(cap(a, 1), cap(b, 1), cap(c, 1));
@@ -176,11 +199,6 @@ final class _Builder {
     final surface = _face(part, a, width, length);
     final count = (width / step).round();
 
-    _Face patch(FaceRelief detail, Color color) {
-      final finish = detail.metallic ? SectionFinish.metal : SectionFinish.matte;
-      return _Face(batches.putIfAbsent(finish, _Batch.new), part, atlas.tile(color));
-    }
-
     for (var i = 0; i < count; i++) {
       final x = i * step;
       int vertex(_Face face, Offset p, double depth, double nx, double ny, double nz) =>
@@ -198,9 +216,9 @@ final class _Builder {
           face.batch.triangle(at(p), at(r), at(q));
         });
         for (final f in features) {
-          cap(patch(f, f.color), f.ring, f.depth, f.children);
+          cap(_plain(part, f.color, f.material), f.ring, f.depth, f.children);
           if (f.depth == depth) continue;
-          final wall = patch(f, f.wall);
+          final wall = _plain(part, f.wall, f.wallMaterial);
           final sign = (f.depth - depth).sign;
           var p = f.ring.last;
           for (final q in f.ring) {
@@ -268,7 +286,9 @@ final class _Builder {
       top.batch.triangle(upper(a), upper(b), upper(c));
       bottom.batch.triangle(lower(a), lower(c), lower(b));
     });
-    final end = _plain(part, part.endColor);
+    final end = part.footprint == null
+        ? _plain(part, part.endColor, part.endMaterial)
+        : _face(part, back, width, lid.z - base.z);
     for (final ring in loops) {
       final outer = identical(ring, loops.first) && part.footprint == null;
       var a = ring.last;
