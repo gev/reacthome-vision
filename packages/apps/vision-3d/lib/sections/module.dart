@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart' show CustomPaint;
@@ -22,6 +23,7 @@ final sectionModule = nativeModule('vision.sections', [
     )),
   ),
   ('extrude-x', _named(_extrude)),
+  ('extrude-z', _named(_extrudeZ)),
   ('revolve-z', _named(_revolve)),
   (
     'place-part',
@@ -154,6 +156,113 @@ SectionScene _revolve(IrObject p) {
     if (a.y > radius) radius = a.y;
   }
   return SectionScene([Revolution(radius * 2, List.unmodifiable(edges))]);
+}
+
+List<Offset> _boundary(Ir? value, {required bool outer}) {
+  final List<Offset> points;
+  if (value is IrObject) {
+    final center = _point(value.properties['center']);
+    final radius = value.number('radius');
+    if (radius <= 0) throw const FormatException('Expected a positive radius');
+    points = [
+      for (var i = 0; i < 24; i++)
+        center + Offset.fromDirection(i * math.pi / 12, radius),
+    ];
+  } else if (value is IrList && value.elements.length >= 3) {
+    points = value.elements.map(_point).toList();
+  } else {
+    throw const FormatException('Expected a circle or a single contour');
+  }
+  var area = 0.0;
+  for (var i = 0; i < points.length; i++) {
+    final a = points[i], b = points[(i + 1) % points.length];
+    if (a == b) throw const FormatException('Zero-length contour edge');
+    area += a.dx * b.dy - a.dy * b.dx;
+  }
+  if (area == 0) throw const FormatException('Empty contour');
+  return (area > 0) == outer ? points : points.reversed.toList();
+}
+
+// Endpoints alone cannot detect an edge crossing a concavity or a bore.
+void _validateLoops(List<List<Offset>> loops) {
+  final points = <Offset>{};
+  final edges = <(Offset, Offset)>[];
+  double turn(Offset a, Offset b, Offset c) =>
+      (b.dx - a.dx) * (c.dy - a.dy) - (b.dy - a.dy) * (c.dx - a.dx);
+  bool between(Offset a, Offset b, Offset p) =>
+      (p.dx - a.dx) * (p.dx - b.dx) <= 0 &&
+      (p.dy - a.dy) * (p.dy - b.dy) <= 0;
+  bool straddles(Offset a, Offset b, Offset c, Offset d) {
+    final p = turn(a, b, c), q = turn(a, b, d);
+    return p * q < 0 ||
+        (p == 0 && between(a, b, c)) ||
+        (q == 0 && between(a, b, d));
+  }
+
+  for (final ring in loops) {
+    var a = ring.last;
+    for (final b in ring) {
+      if (!points.add(b)) throw const FormatException('Repeated vertex');
+      for (final (c, d) in edges) {
+        if (a == d || b == c) continue;
+        if (straddles(a, b, c, d) && straddles(c, d, a, b)) {
+          throw const FormatException('Expected simple, disjoint contours');
+        }
+      }
+      edges.add((a, b));
+      a = b;
+    }
+  }
+}
+
+SectionScene _extrudeZ(IrObject p) {
+  final h = p.number('height');
+  if (h <= 0) throw const FormatException('Expected positive height');
+  final side = _rgb(p.properties['color']);
+  final top = _rgb(p.properties['top'] ?? p.properties['color']);
+  final bottom = _rgb(p.properties['bottom'] ?? p.properties['color']);
+  final outer = _boundary(p.properties['outline'], outer: true);
+  final holes = p.properties['holes'];
+  if (holes != null && holes is! IrList) {
+    throw const FormatException('Expected a list of holes');
+  }
+  final perimeter = Path()..addPolygon(outer, true);
+  final loops = [outer];
+  final windows = <Path>[];
+  if (holes is IrList) {
+    for (final item in holes.elements) {
+      final ring = _boundary(item, outer: false);
+      final window = Path()..addPolygon(ring, true);
+      if (!ring.every(perimeter.contains) ||
+          windows.any((other) => other.contains(ring.first)) ||
+          loops.skip(1).any((other) => window.contains(other.first))) {
+        throw const FormatException('Expected separate holes inside the outline');
+      }
+      windows.add(window);
+      loops.add(ring);
+    }
+  }
+  _validateLoops(loops);
+  final bounds = perimeter.getBounds();
+  final cx = bounds.center.dx;
+  final edges = [
+    SectionEdge(bounds.top, 0, bottom, const [], const [], null),
+    SectionEdge(bounds.bottom, 0, side, const [], const [], null),
+    SectionEdge(
+      bounds.bottom, h, top, const [], _drawing(p.properties['marking']), null,
+    ),
+    SectionEdge(bounds.top, h, side, const [], const [], null),
+  ];
+  return SectionScene([
+    Extrusion(
+      bounds.width, side, edges, x: cx,
+      footprint: [
+        for (final ring in loops) [
+          for (final pt in ring) Offset(pt.dx - cx, pt.dy),
+        ],
+      ],
+    ),
+  ]);
 }
 
 SectionScene _extrude(IrObject p) {

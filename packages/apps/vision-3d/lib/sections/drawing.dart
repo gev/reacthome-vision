@@ -140,13 +140,20 @@ final class _Face {
       Extrusion(:final radiusZ) => radiusZ,
       Revolution() => 0.0,
     };
+    final box = part;
     var outline = Path();
-    if (radius > 0) {
+    if (box is Extrusion && box.footprint != null) {
+      outline = box.capPath().transform(Float64List.fromList([
+        sign, 0, 0, 0,
+        0, sign, 0, 0,
+        0, 0, 1, 0,
+        x, y, 0, 1,
+      ]));
+    } else if (radius > 0) {
       outline.addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
     } else {
       outline.addRect(rect);
     }
-    final box = part;
     if (box is Extrusion && box.openings != null) {
       final holes = box.openings!.transform(Float64List.fromList([
         sign, 0, 0, 0,
@@ -167,7 +174,8 @@ final class _Face {
         if (photo != null) photos[cropped] = photo;
       }
     }
-    final clip = radius > 0 || (box is Extrusion && box.openings != null);
+    final clip = radius > 0 ||
+        (box is Extrusion && (box.openings != null || box.footprint != null));
     paths.add((a.color, outline));
 
     final length = Offset(height, a.z - b.z).distance;

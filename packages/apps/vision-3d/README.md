@@ -6,7 +6,7 @@ The `vision_3d` package provides geometry, Flutter renderers and Glue bindings. 
 
 - `vision.scene` builds meshes, positions objects and displays them with `scene-3d`. See `glue/` and `examples/` for examples.
 - `vision.images` supplies `texture-asset` for local JPEG and PNG files under the Glue root. The local app decodes them at startup and shares the decoded images across the gallery. Restart the app after replacing a file.
-- `vision.sections` extrudes profiles along X or revolves them around Z. Both kinds of solid can carry vector artwork. The resulting Dart value is a `SectionScene`. For these scenes, `scene-3d` draws an orthographic projection on a Flutter Canvas.
+- `vision.sections` extrudes profiles along X or Z and revolves them around Z. The solids can carry vector artwork. The resulting Dart value is a `SectionScene`. For these scenes, `scene-3d` draws an orthographic projection on a Flutter Canvas.
 - `vision.drawing` provides `drawing-2d`, a flat vector view that follows the same projection rules as `Vision.Svg.renderSvg`.
 
 Glue defines the interface. The `scene-3d` function takes a `:solid`, camera angles `:yaw` and `:pitch` in degrees, and a camera distance `:distance`. Both 3D renderers use the same orbit and zoom controls.
@@ -55,6 +55,8 @@ The tests build a profile in memory and check artwork, transforms, drawing order
 An extrusion edge can display an image with `:image (texture-asset "screens/home.jpg")`. The optional `:inset (left top right bottom)` values use millimeters. Both the flat drawing and the orbit view center the image, preserve its aspect ratio and apply the same face transform as the vector artwork.
 
 A rectangular `extrude-x` profile accepts `:radius-z` in millimeters. Start at the lower left of the YZ plane and move counterclockwise. The radius must be positive and smaller than half the width and half the depth. Omitting the radius or passing zero keeps square corners.
+
+Use `extrude-z` for a solid with a shaped perimeter and through holes. Supply an XY `:outline`, a positive `:height` and a wall `:color`. Each entry in the optional `:holes` list, like the outline, can be a polygon or a circle such as `(:center (0 0) :radius 2)`. Keep each hole strictly inside the outline and separate from the others. Coordinates are in millimeters, with Y pointing up. The extrusion starts at Z = 0. The optional `:top` and `:bottom` colors default to the wall color. The top `:marking` uses coordinates from the upper left of the bounding rectangle.
 
 For a rectangular extrusion, pair `:openings-z` with `:inside`. Each opening is a polygon in the top face's coordinates. The same pattern cuts through the opposite face. The inner assembly uses local coordinates and moves with the enclosure. The flat drawing clips its paths to the openings. The orbit view projects the inner parts at their own depths.
 

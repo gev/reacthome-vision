@@ -322,13 +322,27 @@ void main() {
   ) async {
     await tester.pumpWidget(loadScreen());
     await selectPreview(tester, 11);
-    final box = current(tester).model.parts.single as Extrusion;
-    expect(box.radiusZ, 5);
-    expect(box.profile[2].z, 42.1);
-    expect(box.profile[2].marking.single.$2.computeMetrics(), hasLength(4));
+    final parts = current(tester).model.parts;
+    final base = parts.first as Extrusion;
+    final lid = parts.last as Extrusion;
+    expect(base.footprint, hasLength(10));
+    expect(base.capPath().contains(const Offset(95, 55)), isFalse);
+    expect(base.capPath().contains(const Offset(95, 40)), isTrue);
+    expect(base.capPath().contains(const Offset(14, 50)), isFalse);
+    expect(parts.where((p) => p.z == 8.6), hasLength(9));
+    expect(parts.where((p) => p.z == 26.1), hasLength(4));
+    expect(lid.footprint, hasLength(5));
+    expect(lid.z + lid.profile[2].z, 42.1);
+    expect(lid.profile[2].marking.single.$2.computeMetrics(), hasLength(4));
     final preview = front(tester, 11);
     expect(preview.size, const Size(190, 59));
-    expect(preview.paths.where((p) => p.$1 == const Color(0xff100f10)), hasLength(4));
+    final cover = preview.paths.lastWhere((p) => p.$1 == const Color(0xff3d3a39)).$2;
+    expect(cover.contains(const Offset(95, 29.5)), isTrue);
+    for (final x in [7.0, 183.0]) {
+      for (final y in [7.0, 52.0]) {
+        expect(cover.contains(Offset(x, y)), isFalse);
+      }
+    }
     expect(preview.paths.where((p) => p.$1 == const Color(0xffc2bfbd)), hasLength(1));
     expect(tester.takeException(), isNull);
   });

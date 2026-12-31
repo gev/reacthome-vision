@@ -70,6 +70,10 @@ final class SectionPainter extends CustomPainter {
           continue;
         }
         if (part is! Extrusion) continue;
+        if (part.footprint != null) {
+          _paintPlate(canvas, part, paint, c, s, h, v);
+          continue;
+        }
         final edges = part.profile;
         final radius = part.radiusZ;
         if (radius > 0) {
@@ -174,6 +178,58 @@ final class SectionPainter extends CustomPainter {
     }
 
     drawParts(model.parts);
+    canvas.restore();
+  }
+
+  // Outer and inner walls have opposite winding. Only a segment running
+  // left to right on screen faces the viewer. The near cap covers the rest.
+  void _paintPlate(
+    Canvas canvas,
+    Extrusion part,
+    Paint paint,
+    double c,
+    double s,
+    double h,
+    double v,
+  ) {
+    final top = part.profile[2];
+    final rise = Offset(0, -h * top.z);
+    final sign = part.sign;
+    Offset project(Offset p) {
+      final x = part.x + sign * p.dx;
+      final y = part.y + sign * p.dy;
+      return Offset(x * c + y * s, (x * s - y * c) * v - part.z * h);
+    }
+
+    final walls = Path();
+    for (final ring in part.footprint!) {
+      var a = project(ring.last);
+      for (final p in ring) {
+        final b = project(p);
+        if (b.dx > a.dx) walls.addPolygon([a, b, b + rise, a + rise], true);
+        a = b;
+      }
+    }
+    canvas.drawPath(walls, paint..color = part.endColor);
+    if (v.abs() < 1e-8) return;
+    final face = v > 0 ? top : part.profile.first;
+    final start = project(Offset(-part.width / 2, top.y)) +
+        (v > 0 ? rise : Offset.zero);
+    canvas.save();
+    canvas.transform(Float64List.fromList([
+      sign * c, sign * s * v, 0, 0,
+      -sign * s, sign * c * v, 0, 0,
+      0, 0, 1, 0,
+      start.dx, start.dy, 0, 1,
+    ]));
+    final cap = part.capPath();
+    canvas.drawPath(cap, paint..color = face.color);
+    if (face.marking.isNotEmpty) {
+      canvas.clipPath(cap);
+      for (final (color, path) in face.marking) {
+        canvas.drawPath(path, paint..color = color);
+      }
+    }
     canvas.restore();
   }
 

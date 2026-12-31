@@ -75,6 +75,7 @@ sealed class SectionPart {
       Extrusion box => Extrusion(
         width, box.endColor, profile,
         radiusZ: box.radiusZ, openings: box.openings, inside: box.inside,
+        footprint: box.footprint,
         x: px, y: py, z: pz, reversed: flip,
       ),
       Revolution() => Revolution(
@@ -90,6 +91,7 @@ final class Extrusion extends SectionPart {
     this.endColor,
     super.profile, {
     this.radiusZ = 0,
+    this.footprint,
     this.openings,
     this.inside = const [],
     super.x,
@@ -100,6 +102,21 @@ final class Extrusion extends SectionPart {
 
   final Color endColor;
   final double radiusZ;
+
+  /// Local XY loops for Z extrusion. The outer loop is counterclockwise
+  /// and each bore is clockwise so its inner wall faces the opening.
+  final List<List<Offset>>? footprint;
+
+  Path capPath() {
+    final path = Path()..fillType = PathFillType.evenOdd;
+    final origin = Offset(width / 2, profile[1].y);
+    for (final ring in footprint!) {
+      path.addPolygon([
+        for (final p in ring) origin + Offset(p.dx, -p.dy),
+      ], true);
+    }
+    return path;
+  }
 
   /// Cap coordinates viewed along +Z. Contents use the box's local axes.
   final Path? openings;

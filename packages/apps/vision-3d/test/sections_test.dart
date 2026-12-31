@@ -82,6 +82,32 @@ void main() {
     }
   });
 
+  test('a Z extrusion preserves a through bore and an open notch', () {
+    const source = '''
+      (extrude-z :height 2 :color "#202020"
+        :outline ((0 0) (2 0) (2 1) (4 1) (4 0) (6 0) (6 4) (0 4))
+        :holes ((:center (1 2) :radius 0.5)))
+    ''';
+    final plate = evaluate(source).parts.single as Extrusion;
+    expect(plate.x, 3);
+    expect(plate.footprint, hasLength(2));
+    final moved = SectionScene([plate.place(3, 5, 1, true)]);
+    final front = Drawing2d.front(moved);
+    expect(front.size, const Size(6, 4));
+    final path = front.paths.single.$2;
+    expect(path.contains(const Offset(5, 2)), isFalse);
+    expect(path.contains(const Offset(3, 0.5)), isFalse);
+    expect(path.contains(const Offset(3, 2)), isTrue);
+    for (final angle in [-1.4, -0.5, 0.0, 0.5, 1.4]) {
+      final recorder = PictureRecorder();
+      SectionPainter(moved, 0.3, angle, 1)
+          .paint(Canvas(recorder), const Size.square(160));
+      recorder.endRecording().dispose();
+    }
+    expect(() => evaluate(source.replaceFirst(':height 2', ':height 0')), throwsStateError);
+    expect(() => evaluate(source.replaceFirst('(1 2)', '(8 2)')), throwsStateError);
+  });
+
   test('rounding follows the Z axis and preserves face coordinates', () {
     final rounded = block.replaceFirst(':width 6', ':width 6 :radius-z 1');
     final scene = evaluate(rounded);
