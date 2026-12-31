@@ -31,6 +31,8 @@ final class FaceImage {
   }
 }
 
+enum FaceMaterial { matte, glass }
+
 /// Cross-section in millimetres. The material covers the outgoing edge.
 final class SectionEdge {
   const SectionEdge(
@@ -41,12 +43,13 @@ final class SectionEdge {
     this.marking,
     this.pitch, [
     this.image,
-    this.reflection = const [],
+    this.material = FaceMaterial.matte,
   ]);
 
   final double y, z;
   final Color color;
-  final Drawing drawing, marking, reflection;
+  final Drawing drawing, marking;
+  final FaceMaterial material;
   final double? pitch;
   final FaceImage? image;
 }
@@ -75,7 +78,7 @@ sealed class SectionPart {
     return switch (this) {
       Extrusion box => Extrusion(
         width, box.endColor, profile,
-        radiusZ: box.radiusZ, openings: box.openings, inside: box.inside,
+        radiusZ: box.radiusZ, openingLoops: box.openingLoops, inside: box.inside,
         footprint: box.footprint,
         x: px, y: py, z: pz, reversed: flip,
       ),
@@ -93,7 +96,7 @@ final class Extrusion extends SectionPart {
     super.profile, {
     this.radiusZ = 0,
     this.footprint,
-    this.openings,
+    this.openingLoops = const [],
     this.inside = const [],
     super.x,
     super.y,
@@ -120,7 +123,17 @@ final class Extrusion extends SectionPart {
   }
 
   /// Cap coordinates viewed along +Z. Contents use the box's local axes.
-  final Path? openings;
+  final List<List<Offset>> openingLoops;
+
+  Path? get openings {
+    if (openingLoops.isEmpty) return null;
+    final path = Path()..fillType = PathFillType.evenOdd;
+    for (final loop in openingLoops) {
+      path.addPolygon(loop, true);
+    }
+    return path;
+  }
+
   final List<SectionPart> inside;
 
   List<SectionPart> get contents => [

@@ -6,10 +6,10 @@ The `vision_3d` package provides geometry, Flutter renderers and Glue bindings. 
 
 - `vision.scene` builds meshes, positions objects and displays them with `scene-3d`. See `glue/` and `examples/` for examples.
 - `vision.images` supplies `texture-asset` for local JPEG and PNG files under the Glue root. The local app decodes them at startup and shares the decoded images across the gallery. Restart the app after replacing a file.
-- `vision.sections` extrudes profiles along X or Z and revolves them around Z. The solids can carry vector artwork. The resulting Dart value is a `SectionScene`. For these scenes, `scene-3d` draws an orthographic projection on a Flutter Canvas.
+- `vision.sections` extrudes profiles along X or Z and revolves them around Z. The solids can carry vector artwork. The resulting Dart value is a `SectionScene`. The `scene-3d` widget draws sections with Flutter GPU through Impeller.
 - `vision.drawing` provides `drawing-2d`, a flat vector view that follows the same projection rules as `Vision.Svg.renderSvg`.
 
-Glue defines the interface. The `scene-3d` function takes a `:solid`, camera angles `:yaw` and `:pitch` in degrees, and a camera distance `:distance`. Both 3D renderers use the same orbit and zoom controls.
+Glue defines the interface. The `scene-3d` function takes a `:solid`, camera angles `:yaw` and `:pitch` in degrees, and a camera distance `:distance`. Mesh and section scenes share the same orbit and zoom controls. Section scenes also accept `:center-y`, the vertical position of the orbit pivot as a fraction of the window height measured from the top (default `0.5`). They use a fixed lens during rotation. A scroll or pinch changes the zoom.
 
 ## Flat views in an editor
 
@@ -40,7 +40,13 @@ List vertices counterclockwise in the YZ plane. The last vertex connects to the 
 
 Use `place-part` to position a solid or assembly. With `:reverse true`, it rotates the part 180° around Z before translating it by `:x`, `:y` and `:z`. Use `assemble-parts` to combine solids into one scene.
 
-The 3D renderer splits groups along planes perpendicular to the X, Y and Z axes and draws them from back to front. For Z extrusions in the same layer, it orders overlapping walls by their depth at the same horizontal screen position, then draws the visible caps. It also tries diagonal cuts in the XY plane to separate parts beside a sloped edge. If no cut separates a group, the renderer uses center depth as an approximation.
+## GPU rendering
+
+`SectionGeometry` triangulates the profiles, including through holes, when the model changes. It groups triangles by material and packs face artwork into one texture atlas. The viewport retains the buffers while the user rotates or zooms. The GPU handles perspective, depth testing, lighting, reflections and shadow maps. The 2D preview keeps its vector paths.
+
+Glass is an opaque polished finish. Its faces draw first so the depth buffer can reject covered surfaces. All models use the full viewport during motion and at rest.
+
+Use the macOS app's `run.sh` to enable Impeller and Flutter GPU. The section view registers only the Impeller backend. If it cannot start, the view reports the device error. A successful launch logs `[vision-3d] backend: Impeller`.
 
 ## Tests
 
@@ -48,7 +54,7 @@ The 3D renderer splits groups along planes perpendicular to the X, Y and Z axes 
 flutter test test/sections_test.dart
 ```
 
-The tests build a profile in memory and check artwork, transforms, drawing order and Canvas output.
+The tests build a profile in memory and check artwork, transforms, mesh winding, depth and camera framing.
 
 ## Rounded vertical edges
 
@@ -62,7 +68,7 @@ For drawing and marking layers, use `#RRGGBB` or `#RRGGBBAA` with the alpha byte
 
 For a polished metal finish, set `:metallic true` on `revolve-z`. Flutter shades the cap and rim as the camera moves. GLB uses a metallic material with low roughness. The flat projection keeps the original colors.
 
-On an `extrude-x` face, `:reflection` accepts a drawing in the same coordinates as `:marking`. It sits above the other artwork. Extend it beyond the face so it can move within the clip. Flat projections show the layer at normal incidence. Flutter shifts it with the viewing direction and boosts it at grazing angles. GLB assigns a low-roughness material to the extrusion and leaves the reflection out of the texture so the viewer can light it.
+Set `:material "glass"` on an `edge-yz` of an `extrude-x` profile for a polished face. The default is `"matte"`. Flutter computes the highlight from the light direction, surface normal and camera position. GLB assigns a low roughness to the glass face. SVG and flat previews contain only the original artwork.
 
 For a rectangular extrusion, pair `:openings-z` with `:inside`. Each opening is a polygon in the top face's coordinates. The same pattern cuts through the opposite face. The inner assembly uses local coordinates and moves with the enclosure. The flat drawing clips its paths to the openings. The orbit view projects the inner parts at their own depths.
 
@@ -80,4 +86,4 @@ The rounding follows the four vertical edges. Drawings and labels keep their ori
     (edge-yz :y 9 :z 8 :color "#F0F0F0")))
 ```
 
-The first and last edges accept drawings and markings in millimeters from the top left of each disc's bounding square. The flat view draws circles directly. The orbit view projects the visible arcs and discs onto the canvas.
+The first and last edges accept drawings and markings in millimeters from the top left of each disc's bounding square. The flat view draws circles directly. The orbit view uses 96 sectors per revolution with smooth radial normals.

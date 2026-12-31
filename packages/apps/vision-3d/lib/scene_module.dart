@@ -121,11 +121,16 @@ final sceneModule = nativeModule('vision.scene', [
       final distance = p.properties['distance'] == null ? 5.0 : p.size('distance');
       final sections = to<SectionScene>(solid);
       if (sections != null) {
+        final centerY = p.properties['center-y'] == null ? 0.5 : p.offset('center-y');
+        if (centerY < 0 || centerY > 1) {
+          throw const FormatException('Expected :center-y between 0 and 1');
+        }
         return sectionViewport(
           sections,
           yaw: yaw,
           pitch: pitch,
           distance: distance,
+          centerY: centerY,
         );
       }
       final assembly = to<Shape>(solid);

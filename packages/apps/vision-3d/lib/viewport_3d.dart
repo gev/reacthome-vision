@@ -7,7 +7,7 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:vision_3d/assembly.dart';
 import 'package:vision_3d/sections/model.dart';
-import 'package:vision_3d/sections/painter.dart';
+import 'package:vision_3d/sections/view.dart';
 
 export 'package:vision_3d/assembly.dart' show SolidShape;
 
@@ -69,33 +69,28 @@ class _Viewport3dState extends State<Viewport3d> {
   }
 }
 
-/// Use the same orbit as a mesh, with an orthographic projection on Canvas.
+/// Use the same orbit and GPU renderer for procedural section models.
 Widget sectionViewport(
   SectionScene scene, {
   required double yaw,
   required double pitch,
   required double distance,
-}) => OrbitControls(
+  double centerY = 0.5,
+}) => _Orbit(
   yaw: yaw,
   pitch: pitch,
-  distance: distance,
-  builder: (position, _) {
-    final horizontal = math.sqrt(
-      position.x * position.x + position.z * position.z,
-    );
-    return CustomPaint(
-      size: Size.infinite,
-      painter: SectionPainter(
-        scene,
-        math.atan2(position.x, position.z),
-        math.atan2(position.y, horizontal),
-        5 / position.length,
-      ),
-    );
-  },
+  builder: (yaw, pitch, scale, moving) => SectionView(
+    model: scene,
+    yaw: yaw,
+    elevation: pitch,
+    distance: distance,
+    centerY: centerY,
+    zoom: 1 / scale,
+    moving: moving,
+  ),
 );
 
-class OrbitControls extends StatefulWidget {
+class OrbitControls extends StatelessWidget {
   const OrbitControls({
     required this.distance,
     required this.builder,
@@ -107,10 +102,35 @@ class OrbitControls extends StatefulWidget {
   final Widget Function(Vector3 position, bool moving) builder;
 
   @override
-  State<OrbitControls> createState() => _OrbitControlsState();
+  Widget build(BuildContext context) => _Orbit(
+    yaw: yaw,
+    pitch: pitch,
+    builder: (yaw, pitch, scale, moving) {
+      final radius = distance * scale;
+      final horizontal = radius * math.cos(pitch);
+      return builder(
+        Vector3(
+          horizontal * math.sin(yaw),
+          radius * math.sin(pitch),
+          horizontal * math.cos(yaw),
+        ),
+        moving,
+      );
+    },
+  );
 }
 
-class _OrbitControlsState extends State<OrbitControls> {
+class _Orbit extends StatefulWidget {
+  const _Orbit({required this.yaw, required this.pitch, required this.builder});
+
+  final double yaw, pitch;
+  final Widget Function(double yaw, double pitch, double scale, bool moving) builder;
+
+  @override
+  State<_Orbit> createState() => _OrbitState();
+}
+
+class _OrbitState extends State<_Orbit> {
   late double yaw = widget.yaw;
   late double pitch = widget.pitch;
   double zoom = 1;
@@ -141,8 +161,6 @@ class _OrbitControlsState extends State<OrbitControls> {
 
   @override
   Widget build(BuildContext context) {
-    final radius = widget.distance * zoom;
-    final horizontal = radius * math.cos(pitch);
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerSignal: (event) {
@@ -171,14 +189,7 @@ class _OrbitControlsState extends State<OrbitControls> {
           pitch = widget.pitch;
           zoom = 1;
         }),
-        child: widget.builder(
-          Vector3(
-            horizontal * math.sin(yaw),
-            radius * math.sin(pitch),
-            horizontal * math.cos(yaw),
-          ),
-          _settle != null,
-        ),
+        child: widget.builder(yaw, pitch, zoom, _settle != null),
       ),
     );
   }

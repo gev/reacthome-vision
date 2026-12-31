@@ -25,10 +25,10 @@ import 'package:vision/glue/widgets/glue_widget.dart';
 import 'package:vision_3d/scene_module.dart';
 import 'package:vision_3d/sections/assets.dart';
 import 'package:vision_3d/sections/drawing.dart';
-import 'package:vision_3d/sections/model.dart' show Extrusion, Revolution;
+import 'package:vision_3d/sections/mesh.dart';
+import 'package:vision_3d/sections/model.dart' show Extrusion, FaceMaterial, Revolution;
 import 'package:vision_3d/sections/module.dart';
-import 'package:vision_3d/sections/order.dart';
-import 'package:vision_3d/sections/painter.dart';
+import 'package:vision_3d/sections/view.dart';
 
 class _GalleryRuntime extends ReactiveRuntime {
   _GalleryRuntime(this.runtime) : super(log: LocalLogger());
@@ -107,9 +107,7 @@ Widget loadScreen() {
   );
 }
 
-Finder get drawing => find.byWidgetPredicate(
-  (widget) => widget is CustomPaint && widget.painter is SectionPainter,
-);
+Finder get drawing => find.byType(SectionView);
 
 Finder get previews => find.byWidgetPredicate(
   (widget) => widget is CustomPaint && widget.painter is Drawing2dPainter,
@@ -125,8 +123,7 @@ Future<void> selectPreview(WidgetTester tester, int index) async {
   await tester.pumpAndSettle();
 }
 
-SectionPainter current(WidgetTester tester) =>
-    tester.widget<CustomPaint>(drawing).painter! as SectionPainter;
+SectionView current(WidgetTester tester) => tester.widget<SectionView>(drawing);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -325,7 +322,7 @@ void main() {
     expect(contacts.where((p) => p.y < -33.4), hasLength(8));
     expect(contacts.every((p) => p.x < -42 && p.x > -60), isTrue);
     final glass = scene.parts.last.profile[2];
-    expect(glass.reflection.single.$1, const Color(0x10b8d5ef));
+    expect(glass.material, FaceMaterial.glass);
     final display = glass.image!;
     expect(display.image.width, 1125);
     expect(display.image.height, 715);
@@ -361,24 +358,10 @@ void main() {
     final board = parts.singleWhere((p) => p.width == 180.6);
     final terminals = parts.where((p) => p.z == 8.6);
     expect(posts, hasLength(12));
-    for (final dx in [-0.6, 0.6]) {
-      for (final dy in [-0.8, 0.8]) {
-        for (final dz in [-0.5, 0.0, 0.5]) {
-          final order = backToFront(parts, dx, dy, dz).toList();
-          final near = walls.singleWhere((wall) => wall.reversed == (dy > 0));
-          for (final terminal in terminals) {
-            if (dz < 0) {
-              expect(order.indexOf(terminal), lessThan(order.indexOf(board)));
-            } else if (dz > 0) {
-              expect(order.indexOf(board), lessThan(order.indexOf(terminal)));
-            }
-          }
-          for (final post in posts) {
-            expect(order.indexOf(post), lessThan(order.indexOf(near)));
-          }
-        }
-      }
-    }
+    expect(terminals, hasLength(9));
+    expect(board.z, lessThan(terminals.first.z));
+    final mesh = SectionGeometry(current(tester).model);
+    expect(mesh.shapes.single.data.indexCount, greaterThan(0));
     final preview = front(tester, 11);
     expect(preview.size, const Size(190, 59));
     final cover = preview.paths.lastWhere((p) => p.$1 == const Color(0xff3d3a39)).$2;
@@ -409,7 +392,7 @@ void main() {
       expect(parts.first.profile.first.marking, isNotEmpty);
       expect(glass.width, 100);
       expect(glass.z + glass.profile[2].z, closeTo(33.5, 1e-6));
-      expect(glass.profile[2].reflection.single.$1, const Color(0x10b8d5ef));
+      expect(glass.profile[2].material, FaceMaterial.glass);
       final preview = front(tester, index);
       expect(preview.size, const Size.square(100));
       expect(glass.profile[2].color, const Color(0xffc9c8c4));
@@ -464,6 +447,21 @@ void main() {
     expect(text.computeMetrics().length, 9);
   });
 
+  testWidgets('all catalog entries compile into static GPU buffers', (tester) async {
+    await tester.pumpWidget(loadScreen());
+    for (var i = 0; i < 16; i++) {
+      await selectPreview(tester, i);
+      final mesh = SectionGeometry(current(tester).model);
+      expect(mesh.shapes.length, inInclusiveRange(1, 3));
+      for (final shape in mesh.shapes) {
+        final data = shape.build();
+        expect(data.vertices.every((v) => v.isFinite), isTrue);
+        expect(data.indices.every((j) => j < data.vertexCount), isTrue);
+        expect(shape.build(), same(data));
+      }
+    }
+  });
+
   testWidgets('Glue selects the camera and the shared orbit rotates the scene', (
     tester,
   ) async {
@@ -471,6 +469,8 @@ void main() {
     final initial = current(tester);
     expect(initial.yaw, closeTo(26 * math.pi / 180, 1e-6));
     expect(initial.elevation, closeTo(32 * math.pi / 180, 1e-6));
+    expect(initial.centerY, closeTo(0.39, 1e-6));
+    expect(initial.distance, closeTo(6.2, 1e-6));
     expect(drawing, findsOneWidget);
     expect(previews, findsNWidgets(16));
     expect(find.text('DIM12'), findsOneWidget);
@@ -486,11 +486,14 @@ void main() {
     expect(find.text('TouchPanel'), findsOneWidget);
     expect(find.text('MIX-H'), findsOneWidget);
     final first = front(tester, 0), second = front(tester, 1);
+    final image = tester.getRect(previews.first);
+    expect(image.size, const Size(120, 90));
+    expect(tester.getTopLeft(find.text('DIM12')).dy - image.bottom, closeTo(12, 0.01));
     expect(first.size.width, closeTo(110, 1e-6));
     expect(first.size.height, closeTo(91.98, 1e-6));
     expect(first.paths.any((p) => p.$1 == const Color(0xfffec2a8)), isTrue);
     expect(second.paths.any((p) => p.$1 == const Color(0xfffea8fe)), isTrue);
-    expect(tester.getBottomLeft(drawing).dy, lessThan(tester.getTopLeft(previews.first).dy));
+    expect(tester.getRect(drawing).contains(image.center), isTrue);
     await tester.drag(
       drawing,
       const Offset(80, -70),
@@ -498,6 +501,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
     expect(current(tester).yaw, isNot(initial.yaw));
+    expect(current(tester).distance, initial.distance);
+    expect(current(tester).zoom, initial.zoom);
+    expect(current(tester).centerY, initial.centerY);
     expect(current(tester).model, same(initial.model));
     final yaw = current(tester).yaw;
     await selectPreview(tester, 1);

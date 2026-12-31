@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter3d/flutter3d.dart' show Vector3;
 import 'package:glue/compile.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
@@ -10,10 +11,10 @@ import 'package:glue/lib/builtin.dart';
 import 'package:glue/module.dart';
 import 'package:glue/parse.dart';
 import 'package:vision_3d/sections/drawing.dart';
+import 'package:vision_3d/sections/mesh.dart';
 import 'package:vision_3d/sections/model.dart';
 import 'package:vision_3d/sections/module.dart';
-import 'package:vision_3d/sections/order.dart';
-import 'package:vision_3d/sections/painter.dart';
+import 'package:vision_3d/sections/view.dart';
 
 const block = '''
   (extrude-x :width 6 :color "#202020"
@@ -49,6 +50,58 @@ const turned = '''
       :marking (("#884422" (:center (4 3) :radius 0.5))))))
 ''';
 
+
+SectionGeometry checked(SectionScene scene) {
+  final geometry = SectionGeometry(scene);
+  for (final shape in geometry.shapes) {
+    final data = shape.build();
+    expect(shape.build(), same(data));
+    final stride = data.layout.floatsPerVertex;
+    final values = data.vertices;
+    Vector3 read(int i) => Vector3(values[i], values[i + 1], values[i + 2]);
+    for (var i = 0; i < values.length; i += stride) {
+      expect(read(i + 3).length, closeTo(1, 1e-5));
+      expect(values[i + 6], inInclusiveRange(0, 1));
+      expect(values[i + 7], inInclusiveRange(0, 1));
+    }
+    for (var i = 0; i < data.indices.length; i += 3) {
+      final a = data.indices[i] * stride;
+      final b = data.indices[i + 1] * stride;
+      final c = data.indices[i + 2] * stride;
+      final normal = (read(b) - read(a)).cross(read(c) - read(a));
+      expect(normal.dot(read(a + 3)), greaterThan(0));
+    }
+  }
+  return geometry;
+}
+
+// Probe the same triangles that participate in the hardware depth test.
+double? depthAt(SectionGeometry geometry, Vector3 start, Vector3 direction) {
+  double? nearest;
+  for (final shape in geometry.shapes) {
+    final data = shape.data;
+    Vector3 vertex(int i) {
+      final j = data.indices[i] * data.layout.floatsPerVertex;
+      return Vector3(data.vertices[j], data.vertices[j + 1], data.vertices[j + 2]);
+    }
+    for (var i = 0; i < data.indices.length; i += 3) {
+      final a = vertex(i);
+      final u = vertex(i + 1) - a, v = vertex(i + 2) - a;
+      final p = direction.cross(v);
+      final det = u.dot(p);
+      if (det < 1e-9) continue;
+      final t = start - a;
+      final x = t.dot(p) / det;
+      final q = t.cross(u);
+      final y = direction.dot(q) / det;
+      if (x < -1e-6 || y < -1e-6 || x + y > 1.000001) continue;
+      final depth = v.dot(q) / det;
+      if (depth >= 0 && (nearest == null || depth < nearest)) nearest = depth;
+    }
+  }
+  return nearest;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -63,12 +116,8 @@ void main() {
     final flipped = SectionScene([scene.parts.single.place(1, 2, 0, true)]);
     final paths = Drawing2d.front(flipped).paths;
     expect(paths.last.$2.getBounds().center, const Offset(4, 5));
-    for (final angle in [-1.5, -0.5, 0.0, 0.5, 1.5]) {
-      final recorder = PictureRecorder();
-      SectionPainter(scene, 0.3, angle, 1)
-          .paint(Canvas(recorder), const Size.square(160));
-      recorder.endRecording().dispose();
-    }
+    final mesh = checked(flipped);
+    expect(mesh.shapes.single.data.indexCount, 96 * 6 * 3);
   });
 
   test('the metallic finish follows a placed disc through rotation', () {
@@ -76,12 +125,8 @@ void main() {
     final part = scene.parts.single.place(1, 2, 0, true) as Revolution;
     expect(part.metallic, isTrue);
     expect((evaluate(turned).parts.single as Revolution).metallic, isFalse);
-    for (final angle in [-1.4, -0.5, 0.0, 0.5, 1.4]) {
-      final recorder = PictureRecorder();
-      SectionPainter(SectionScene([part]), 0.3, angle, 1)
-          .paint(Canvas(recorder), const Size.square(160));
-      recorder.endRecording().dispose();
-    }
+    final mesh = checked(SectionScene([part]));
+    expect(mesh.shapes.single.finish, SectionFinish.metal);
     expect(
       () => evaluate(turned.replaceFirst(':profile', ':metallic 2 :profile')),
       throwsStateError,
@@ -100,39 +145,57 @@ void main() {
     }
   });
 
-  test('reflection moves over a fixed face and preserves flat alpha', () async {
+  test('one fixed projection frames a complete orbit above the center', () {
+    final mesh = checked(evaluate(block));
+    final buffer = mesh.shapes.single.build();
+    const distance = 6.2;
+    final frustum = SectionCamera.projection(
+      size: const Size(800, 600),
+      radius: mesh.radius,
+      distance: distance,
+      centerY: 0.39,
+      zoom: 1,
+    );
+    expect(frustum.tanUp / (frustum.tanUp - frustum.tanDown), closeTo(0.39, 1e-9));
+    for (var i = 0; i < 36; i++) {
+      final camera = SectionCamera(i * math.pi / 18, (i - 18) / 12);
+      expect((camera.view * distance).length, closeTo(distance, 1e-5));
+      for (var j = 0; j < buffer.vertices.length; j += buffer.layout.floatsPerVertex) {
+        final v = buffer.vertices;
+        final p = Vector3(v[j], v[j + 1], v[j + 2]);
+        final depth = distance - camera.view.dot(p);
+        expect(depth, inInclusiveRange(frustum.near, frustum.far));
+        expect(camera.right.dot(p) / depth,
+            inInclusiveRange(frustum.tanLeft, frustum.tanRight));
+        expect(camera.up.dot(p) / depth,
+            inInclusiveRange(frustum.tanDown, frustum.tanUp));
+      }
+    }
+  });
+
+  test('only the polished face gets the glass shader and flat art stays clean', () {
     const source = '''
       (extrude-x :width 10 :color "#000000"
         :profile (
           (edge-yz :y -5 :z 0 :color "#000000")
           (edge-yz :y 5 :z 0 :color "#000000")
-          (edge-yz :y 5 :z 1 :color "#000000"
-            :reflection (("#FFFFFF40" ((-5 -5) (5 -5) (5 15) (-5 15)))))
+          (edge-yz :y 5 :z 1 :color "#000000" :material "glass")
           (edge-yz :y -5 :z 1 :color "#000000")))
     ''';
-    final scene = evaluate(source);
-    final ink = Drawing2d.front(scene).paths.last;
-    expect(ink.$1, const Color(0x40ffffff));
-    expect(ink.$2.getBounds(), const Rect.fromLTWH(0, 0, 5, 10));
-    expect(ink.$2.contains(const Offset(2, 5)), isTrue);
-    expect(ink.$2.contains(const Offset(7, 5)), isFalse);
+    final glass = evaluate(source);
+    final matte = evaluate(source.replaceFirst('glass', 'matte'));
+    expect(glass.parts.single.profile[2].material, FaceMaterial.glass);
+    expect(matte.parts.single.profile[2].material, FaceMaterial.matte);
+    expect(() => evaluate(source.replaceFirst('glass', 'unknown')), throwsStateError);
+    final flat = Drawing2d.front(glass);
+    expect(flat.paths.single.$1, const Color(0xff000000));
+    expect(flat.paths.single.$2.getBounds(), const Rect.fromLTWH(0, 0, 10, 10));
 
-    Future<int> center(double yaw) async {
-      final recorder = PictureRecorder();
-      SectionPainter(scene, yaw, math.asin(0.8), 1)
-          .paint(Canvas(recorder), const Size.square(100));
-      final picture = recorder.endRecording();
-      final image = await picture.toImage(100, 100);
-      final bytes = await image.toByteData();
-      final red = bytes!.getUint8((50 * 100 + 50) * 4);
-      image.dispose();
-      picture.dispose();
-      return red;
-    }
-
-    expect(await center(-math.pi / 2), greaterThan(60));
-    expect(await center(math.pi / 2), 0);
-    expect(() => evaluate(source.replaceFirst('#FFFFFF40', '#FFFFFF4')), throwsStateError);
+    final groups = checked(glass).shapes;
+    expect(groups, hasLength(2));
+    final polished = groups.singleWhere((s) => s.finish == SectionFinish.glass);
+    expect(polished.data.indexCount, 6);
+    expect(checked(matte).shapes.single.finish, SectionFinish.matte);
   });
 
   test('a Z extrusion preserves a through bore and an open notch', () {
@@ -153,12 +216,11 @@ void main() {
     expect(path.contains(const Offset(5, 2)), isFalse);
     expect(path.contains(const Offset(3, 0.5)), isFalse);
     expect(path.contains(const Offset(3, 2)), isTrue);
-    for (final angle in [-1.4, -0.5, 0.0, 0.5, 1.4]) {
-      final recorder = PictureRecorder();
-      SectionPainter(moved, 0.3, angle, 1)
-          .paint(Canvas(recorder), const Size.square(160));
-      recorder.endRecording().dispose();
-    }
+    final geometry = checked(moved);
+    final down = Vector3(0, -1, 0);
+    expect(depthAt(geometry, Vector3(2 / 3, 3, 0), down), isNull);
+    expect(depthAt(geometry, Vector3(0, 3, -0.5), down), isNull);
+    expect(depthAt(geometry, Vector3(0, 3, 0), down), isNotNull);
     expect(() => evaluate(source.replaceFirst(':height 2', ':height 0')), throwsStateError);
     expect(() => evaluate(source.replaceFirst('(1 2)', '(8 2)')), throwsStateError);
   });
@@ -179,8 +241,7 @@ void main() {
     final [wall, lip, post] = scene.parts;
     expect(wall.profile[1].y, lip.profile[0].y);
     expect(post.profile[0].y, closeTo(lip.profile[1].y, 1e-12));
-    expect(backToFront(scene.parts, 0.6, -0.8, 0).last, same(wall));
-    expect(backToFront(scene.parts, -0.6, 0.8, 0).first, same(wall));
+    checked(scene);
   });
 
   test('a frame occludes a post even when the post centre is closer', () {
@@ -192,20 +253,18 @@ void main() {
         (extrude-z :height 4 :color "#202020"
           :outline (:center (4 -2) :radius 1)))
     ''');
-    final plates = scene.parts.cast<Extrusion>();
+    final mesh = checked(scene);
     for (var degrees = 0; degrees < 360; degrees += 5) {
       final angle = degrees * math.pi / 180;
-      final c = math.cos(angle), s = math.sin(angle);
-      final x = 4 * c - 2 * s + 0.11;
-      final walls = plateWalls(plates, c, s)
-          .where((w) => w.a.dx <= x && x < w.b.dx);
-      expect(walls.map((w) => w.color), orderedEquals([
-        plates.first.endColor, plates.last.endColor, plates.first.endColor,
-      ]), reason: 'yaw $degrees');
+      final ray = Vector3(math.cos(angle), 0, math.sin(angle));
+      final start = Vector3(4 / 9, 0, 2 / 9) - ray * 3;
+      final t = depthAt(mesh, start, ray)!;
+      final hit = start + ray * t;
+      expect(math.max(hit.x.abs(), hit.z.abs() * 1.5), closeTo(1, 1e-5));
     }
   });
 
-  test('a post inside a frame is visible only through the open cap', () async {
+  test('a post inside a frame is visible only through the open cap', () {
     final scene = evaluate('''
       (assemble-parts
         (extrude-z :height 4 :color "#aa2222"
@@ -214,23 +273,11 @@ void main() {
         (extrude-z :height 4 :color "#22aa22"
           :outline (:center (0 -2) :radius 1)))
     ''');
-    Future<int> redAt(double elevation, int y) async {
-      final recorder = PictureRecorder();
-      SectionPainter(scene, 0, elevation, 1)
-          .paint(Canvas(recorder), const Size.square(200));
-      final picture = recorder.endRecording();
-      final image = await picture.toImage(200, 200);
-      final bytes = await image.toByteData();
-      final red = bytes!.getUint8((y * 200 + 100) * 4);
-      image.dispose();
-      picture.dispose();
-      return red;
-    }
-
-    expect(await redAt(0, 100), 0xaa);
-    expect(await redAt(0.1, 100), 0xaa);
-    expect(await redAt(-0.1, 100), 0xaa);
-    expect(await redAt(math.pi / 2, 136), 0x22);
+    final mesh = checked(scene);
+    final down = Vector3(0, -1, 0);
+    expect(depthAt(mesh, Vector3(0, 3, 0), down), isNull);
+    expect(depthAt(mesh, Vector3(0, 3, 0.4), down), closeTo(2.6, 1e-6));
+    expect(depthAt(mesh, Vector3(0, 0, 3), Vector3(0, 0, -1)), closeTo(2, 1e-6));
   });
 
   test('rounding follows the Z axis and preserves face coordinates', () {
@@ -242,12 +289,7 @@ void main() {
     expect(front.paths[1].$2.contains(const Offset(0.1, 0.1)), isFalse);
     final moved = scene.parts.single.place(1, 2, 3, true) as Extrusion;
     expect(moved.radiusZ, 1);
-    for (final angle in [-1.4, 0.0, 0.7]) {
-      final recorder = PictureRecorder();
-      SectionPainter(scene, 0.6, angle, 1)
-          .paint(Canvas(recorder), const Size.square(160));
-      recorder.endRecording().dispose();
-    }
+    checked(SectionScene([moved]));
     for (final invalid in [
       rounded.replaceFirst(':radius-z 1', ':radius-z -1'),
       rounded.replaceFirst(':radius-z 1', ':radius-z 2'),
@@ -278,12 +320,10 @@ void main() {
     final back = Drawing2d.front(SectionScene([moved]));
     final reversed = back.paths.firstWhere((p) => p.$1 == const Color(0xff00aa00));
     expect(reversed.$2.contains(const Offset(3.5, 2)), isTrue);
-    for (final angle in [-1.4, 0.0, 0.7]) {
-      final recorder = PictureRecorder();
-      SectionPainter(scene, 0.5, angle, 1)
-          .paint(Canvas(recorder), const Size.square(160));
-      recorder.endRecording().dispose();
-    }
+    final mesh = checked(scene);
+    final down = Vector3(0, -1, 0);
+    expect(depthAt(mesh, Vector3(-1 / 6, 3, 0), down), closeTo(3, 1e-6));
+    expect(depthAt(mesh, Vector3(1 / 6, 3, 0), down), closeTo(3 - 1 / 3, 1e-6));
     for (final invalid in [
       source.replaceFirst(window, ''),
       source.replaceFirst('(2 1)', '(-1 1)'),
@@ -317,17 +357,6 @@ void main() {
     expect((moved.x, moved.y, moved.z), (4.0, 4.0, 10.0));
     expect(moved.reversed, isTrue);
     expect(moved.profile.length, scene.parts.first.profile.length);
-  });
-
-  test('the camera determines drawing order along all three axes', () {
-    final a = evaluate(block).parts.single;
-    final x = a.place(6, 0, 0, false);
-    final y = a.place(0, 4, 0, false);
-    final z = a.place(0, 0, 2, false);
-    expect(backToFront([x, a], 1, 0, 0), orderedEquals([a, x]));
-    expect(backToFront([a, y], 0, -1, 0), orderedEquals([y, a]));
-    expect(backToFront([z, a], 0, 0, 1), orderedEquals([a, z]));
-    expect(backToFront([a, z], 0, 0, -1), orderedEquals([z, a]));
   });
 
   test('flat drawing uses SVG coordinates, repeats and markings', () {
@@ -368,10 +397,11 @@ void main() {
     expect(front.paths.last.$2.getBounds(), const Rect.fromLTWH(2.5, 2.5, 1, 1));
   });
 
-  test('projection renders a stand-alone solid on a canvas', () {
-    final recorder = PictureRecorder();
-    final painter = SectionPainter(evaluate(block), 0.5, 0.3, 1);
-    painter.paint(Canvas(recorder), const Size(240, 160));
-    recorder.endRecording().dispose();
+  test('the artwork atlas can be rasterized before device upload', () async {
+    final geometry = checked(evaluate(block));
+    final image = await geometry.atlas.rasterize();
+    expect(image.width, greaterThan(0));
+    expect(image.height, greaterThan(0));
+    image.dispose();
   });
 }

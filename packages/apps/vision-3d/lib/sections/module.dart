@@ -20,7 +20,11 @@ final sectionModule = nativeModule('vision.sections', [
       _drawing(p.properties['marking']),
       p.properties['pitch'] == null ? null : p.number('pitch'),
       _faceImage(p),
-      _drawing(p.properties['reflection']),
+      switch (p.properties['material']) {
+        null || IrString(value: 'matte') => FaceMaterial.matte,
+        IrString(value: 'glass') => FaceMaterial.glass,
+        _ => throw const FormatException('Expected "matte" or "glass" for :material'),
+      },
     )),
   ),
   ('extrude-x', _named(_extrude)),
@@ -127,8 +131,8 @@ List<SectionEdge> _profile(IrObject p) {
 
 SectionScene _revolve(IrObject p) {
   final edges = _profile(p);
-  if (edges.any((e) => e.reflection.isNotEmpty)) {
-    throw const FormatException('Reflections require an X extrusion');
+  if (edges.any((e) => e.material != FaceMaterial.matte)) {
+    throw const FormatException('Glass faces require an X extrusion');
   }
   final start = edges.first, rim = edges.last;
   if (start.y != 0 || start.z != edges[1].z || start.z >= rim.z ||
@@ -307,7 +311,7 @@ SectionScene _extrude(IrObject p) {
   final radius = p.number('radius-z', 0);
   final holes = p.properties['openings-z'];
   final interior = p.properties['inside'];
-  Path? openings;
+  final openings = <List<Offset>>[];
   List<SectionPart> inside = const [];
   if (radius != 0 || holes != null || interior != null) {
     if (edges.length != 4) {
@@ -332,7 +336,6 @@ SectionScene _extrude(IrObject p) {
       );
       bool fits(Offset pt) =>
           pt.dx > 0 && pt.dy > 0 && region.contains(pt);
-      final mask = Path()..fillType = PathFillType.evenOdd;
       for (final ring in holes.elements) {
         if (ring is! IrList || ring.elements.length < 3) {
           throw const FormatException('Expected polygon contours in :openings-z');
@@ -341,9 +344,8 @@ SectionScene _extrude(IrObject p) {
         if (!points.every(fits)) {
           throw const FormatException('Opening outside the cap');
         }
-        mask.addPolygon(points, true);
+        openings.add(points);
       }
-      openings = mask;
       inside = child.parts;
       for (final part in inside) {
         final center = Offset(part.x + width / 2, b.y - part.y);
@@ -370,7 +372,7 @@ SectionScene _extrude(IrObject p) {
   return SectionScene([
     Extrusion(
       width, _rgb(p.properties['color']), edges,
-      radiusZ: radius, openings: openings, inside: inside,
+      radiusZ: radius, openingLoops: openings, inside: inside,
     ),
   ]);
 }

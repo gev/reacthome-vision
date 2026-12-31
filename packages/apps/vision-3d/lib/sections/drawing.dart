@@ -154,8 +154,9 @@ final class _Face {
     } else {
       outline.addRect(rect);
     }
-    if (box is Extrusion && box.openings != null) {
-      final holes = box.openings!.transform(Float64List.fromList([
+    final apertures = box is Extrusion ? box.openings : null;
+    if (box is Extrusion && apertures != null) {
+      final holes = apertures.transform(Float64List.fromList([
         sign, 0, 0, 0,
         0, sign, 0, 0,
         0, 0, 1, 0,
@@ -174,8 +175,8 @@ final class _Face {
         if (photo != null) photos[cropped] = photo;
       }
     }
-    final clip = radius > 0 || a.reflection.isNotEmpty ||
-        (box is Extrusion && (box.openings != null || box.footprint != null));
+    final clip = radius > 0 ||
+        (box is Extrusion && (apertures != null || box.footprint != null));
     paths.add((a.color, outline));
 
     final length = Offset(height, a.z - b.z).distance;
@@ -209,7 +210,6 @@ final class _Face {
       append(a.drawing, step * i);
     }
     append(a.marking, 0);
-    append(a.reflection, 0);
   }
 }
 
