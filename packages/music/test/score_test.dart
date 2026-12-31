@@ -1,0 +1,71 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music/composition.dart';
+import 'package:music/music.dart';
+
+Score readPhrase(String expr) => readComposition('''
+  (module test
+    (export piece)
+    (def piece (score :title "test" :tempo 120 :parts (
+      (part :name "Lead" :phrase $expr)))))
+''');
+
+void main() {
+  test('pitch spelling, octave boundaries and reference tuning', () {
+    expect(Pitch.parse('C-1').key, 0);
+    expect(Pitch.parse('Db4').key, Pitch.parse('C#4').key);
+    expect(Pitch.parse('B#3').key, Pitch.parse('C4').key);
+    expect(Pitch.parse('G9').key, 127);
+    expect(Pitch.parse('A4').hertz, 440);
+    expect(() => Pitch.parse('G#9'), throwsFormatException);
+  });
+
+  test('nesting and chord transforms preserve exact fractional time', () {
+    final score = readPhrase('''
+      (augment :factor "3/2" :phrase (retrograde
+        (transpose :semitones -2 :phrase (phrase
+          (note :pitch "C4" :length "1/12")
+          (rest :length "1/12")
+          (chord :pitches ("D4" "F4") :length "1/6" :velocity 75)))))
+    ''');
+    final events = score.parts.single.phrase.timeline.toList();
+    expect(events.first.step.pitches.map((p) => p.key), [60, 63]);
+    expect(events.first.step.velocity, 75);
+    expect(events[1].step.pitches, isEmpty);
+    expect(events.last.start, Rational.fromInt(3, 8));
+    expect(events.last.step.pitches.single.key, 58);
+    expect(score.length, Rational.fromInt(1, 2));
+    expect(score.duration, const Duration(seconds: 1));
+  });
+
+  test('bad input reaches the caller as a Glue evaluation error', () {
+    for (final form in [
+      '(note :pitch "H4" :length "1/8")',
+      '(rest :length "1/0")',
+      '(rest :length -1)',
+      '(note :pitch "C4" :velocity 128 :length 1)',
+      '(chord :pitches ("A4" "A4") :length "1/2")',
+      '(phrase (rest :length 1) "not music")',
+      '(transpose :phrase (note :pitch "C-1" :length 1) :semitones -1)',
+    ]) {
+      expect(() => readPhrase(form), throwsFormatException, reason: form);
+    }
+  });
+
+  test('track endings retain trailing rests and skip percussion channel', () {
+    final part = readPhrase('''(phrase (note :pitch "C4" :length "1/4")
+      (rest :length "3/4"))''').parts.single;
+    final bytes = encodeMidi(Score('Ten', List.filled(10, part)));
+    expect(bytes.take(4), 'MThd'.codeUnits);
+    expect(bytes[11], 11);
+    expect(bytes, containsAllInOrder([0xca, 0, 0, 0x9a, 60, 88]));
+    expect(bytes.sublist(bytes.length - 5), [0x96, 0x40, 0xff, 0x2f, 0]);
+    expect(
+      () => encodeMidi(Score('Overflow', List.filled(16, part))),
+      throwsFormatException,
+    );
+    expect(
+      () => encodeMidi(readPhrase('(note :pitch "C4" :length "1/9000")')),
+      throwsFormatException,
+    );
+  });
+}

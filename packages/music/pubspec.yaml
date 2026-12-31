@@ -1,0 +1,13 @@
+name: music
+description: Immutable scores, Glue bindings and Standard MIDI File export.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.13.0
+dependencies:
+  glue:
+  rational: ^2.2.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

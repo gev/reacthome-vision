@@ -1,0 +1,132 @@
+import 'package:glue/error.dart';
+import 'package:glue/eval.dart';
+import 'package:glue/ir.dart';
+import 'package:glue/module.dart';
+import 'package:music/music.dart';
+
+/// Notes, chords, rests and whole phrases are interchangeable in a sequence.
+final scoreModule = nativeModule('music.score', [
+  ('note', _named((p) => p.single([Pitch.parse(p.text('pitch'))]))),
+  ('rest', _named((p) => Phrase([Step([], p.fraction('length'))]))),
+  (
+    'chord',
+    _named((p) {
+      final pitches = p.items('pitches').map((v) {
+        if (v is! IrString) throw const FormatException('Expected pitch names');
+        return Pitch.parse(v.value);
+      });
+      if (pitches.isEmpty) throw const FormatException('Empty chord');
+      return p.single(pitches);
+    }),
+  ),
+  (
+    'phrase',
+    IrSpecial(
+      (args) => sequenceAll(args.map(eval).toList()).bind(
+        (values) => _checked(
+          () => Phrase(values.expand((item) => _phrase(item).steps)),
+        ),
+      ),
+    ),
+  ),
+  (
+    'transpose',
+    _named(
+      (p) => _phrase(p.properties['phrase']).transpose(p.number('semitones')),
+    ),
+  ),
+  (
+    'retrograde',
+    IrNativeFunc((arg) => _checked(() => _phrase(arg).retrograde())),
+  ),
+  (
+    'augment',
+    _named(
+      (p) => _phrase(p.properties['phrase']).stretch(p.fraction('factor')),
+    ),
+  ),
+  (
+    'part',
+    _named(
+      (p) => Part(
+        p.text('name'),
+        _phrase(p.properties['phrase']),
+        program: p.number('program', 0),
+      ),
+    ),
+  ),
+  (
+    'score',
+    _named(
+      (p) => Score(
+        p.text('title'),
+        p
+            .items('parts')
+            .map(
+              (item) =>
+                  to<Part>(item) ??
+                  (throw const FormatException('Expected a part')),
+            ),
+        tempo: p.number('tempo', 120),
+      ),
+    ),
+  ),
+]);
+
+Phrase _phrase(Ir? value) =>
+    to<Phrase>(value) ??
+    (throw const FormatException('Expected a note, rest, chord or phrase'));
+
+Ir _named(Object Function(IrObject) build) => IrNativeFunc(
+  (arg) => _checked(() {
+    if (arg is! IrObject) {
+      throw const FormatException('Expected named arguments');
+    }
+    return build(arg);
+  }),
+);
+
+Eval<Ir> _checked(Object Function() build) {
+  try {
+    return Eval.pure(toIr(build()));
+  } on FormatException catch (error) {
+    return throwError(wrongArgumentType([error.message]));
+  }
+}
+
+extension on IrObject {
+  String text(String key) => switch (properties[key]) {
+    IrString(:final value) => value,
+    _ => throw FormatException('Expected string :$key'),
+  };
+
+  int number(String key, [int? fallback]) {
+    if (properties[key] == null && fallback != null) return fallback;
+    return toInt(properties[key]) ??
+        (throw FormatException('Expected integer :$key'));
+  }
+
+  Iterable<Ir> items(String key) => switch (properties[key]) {
+    IrList(:final elements) => elements,
+    _ => throw FormatException('Expected list :$key'),
+  };
+
+  Rational fraction(String key) {
+    final value = properties[key];
+    if (value is IrInteger && value.value > 0) {
+      return Rational.fromInt(value.value);
+    }
+    if (value is IrString) {
+      final match = RegExp(r'^([1-9][0-9]*)/([1-9][0-9]*)$')
+          .firstMatch(value.value);
+      if (match != null) {
+        return Rational(BigInt.parse(match[1]!), BigInt.parse(match[2]!));
+      }
+    }
+    throw FormatException('Expected positive :$key, e.g. "1/8"');
+  }
+
+  Phrase single(Iterable<Pitch> pitches) => Phrase([
+    Step(pitches, fraction('length'), velocity: number('velocity', 88)),
+  ]);
+}
