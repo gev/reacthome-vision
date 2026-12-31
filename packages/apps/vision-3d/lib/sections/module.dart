@@ -243,7 +243,12 @@ SectionScene _extrudeZ(IrObject p) {
     }
   }
   _validateLoops(loops);
-  final bounds = perimeter.getBounds();
+  // Path stores single-precision coordinates. Keep the model bounds in
+  // doubles so touching plates and adjacent X extrusions share a plane.
+  var bounds = Rect.fromPoints(outer.first, outer.first);
+  for (final p in outer.skip(1)) {
+    bounds = bounds.expandToInclude(Rect.fromPoints(p, p));
+  }
   final cx = bounds.center.dx;
   final edges = [
     SectionEdge(bounds.top, 0, bottom, const [], const [], null),

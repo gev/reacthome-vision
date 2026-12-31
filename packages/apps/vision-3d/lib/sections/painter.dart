@@ -58,9 +58,10 @@ final class SectionPainter extends CustomPainter {
     canvas.translate(-bounds.center.dx, -bounds.center.dy);
 
     void drawParts(List<SectionPart> group) {
-      final parts = backToFront(group, dx, dy, v);
+      final parts = backToFront(group, dx, dy, v).toList();
       final paint = Paint();
-      for (final part in parts) {
+      for (var index = 0; index < parts.length; index++) {
+        final part = parts[index];
         if (part is Revolution) {
           canvas.save();
           final center = axis(part, 0);
@@ -71,7 +72,17 @@ final class SectionPainter extends CustomPainter {
         }
         if (part is! Extrusion) continue;
         if (part.footprint != null) {
-          _paintPlate(canvas, part, paint, c, s, h, v);
+          final layer = [part];
+          while (index + 1 < parts.length) {
+            final next = parts[index + 1];
+            if (next is! Extrusion || next.footprint == null ||
+                next.z != part.z || next.profile[2].z != part.profile[2].z) {
+              break;
+            }
+            layer.add(next);
+            index++;
+          }
+          _paintPlates(canvas, layer, paint, c, s, h, v);
           continue;
         }
         final edges = part.profile;
@@ -181,9 +192,40 @@ final class SectionPainter extends CustomPainter {
     canvas.restore();
   }
 
-  // Outer and inner walls have opposite winding. Only a segment running
-  // left to right on screen faces the viewer. The near cap covers the rest.
-  void _paintPlate(
+  void _paintPlates(
+    Canvas canvas,
+    List<Extrusion> layer,
+    Paint paint,
+    double c,
+    double s,
+    double h,
+    double v,
+  ) {
+    final base = layer.first.z * h;
+    final rise = Offset(0, -h * layer.first.profile[2].z);
+    Offset project(Offset p) => Offset(p.dx, p.dy * v - base);
+
+    final path = Path();
+    Color? color;
+    for (final wall in plateWalls(layer, c, s)) {
+      if (color != null && color != wall.color) {
+        canvas.drawPath(path, paint..color = color);
+        path.reset();
+      }
+      color = wall.color;
+      final a = project(wall.a), b = project(wall.b);
+      path.addPolygon([a, b, b + rise, a + rise], true);
+    }
+    if (color != null) canvas.drawPath(path, paint..color = color);
+
+    // Every visible cap in this layer is in front of all its walls.
+    if (v.abs() < 1e-8) return;
+    for (final plate in layer) {
+      _paintPlateCap(canvas, plate, paint, c, s, h, v);
+    }
+  }
+
+  void _paintPlateCap(
     Canvas canvas,
     Extrusion part,
     Paint paint,
@@ -193,28 +235,14 @@ final class SectionPainter extends CustomPainter {
     double v,
   ) {
     final top = part.profile[2];
-    final rise = Offset(0, -h * top.z);
-    final sign = part.sign;
-    Offset project(Offset p) {
-      final x = part.x + sign * p.dx;
-      final y = part.y + sign * p.dy;
-      return Offset(x * c + y * s, (x * s - y * c) * v - part.z * h);
-    }
-
-    final walls = Path();
-    for (final ring in part.footprint!) {
-      var a = project(ring.last);
-      for (final p in ring) {
-        final b = project(p);
-        if (b.dx > a.dx) walls.addPolygon([a, b, b + rise, a + rise], true);
-        a = b;
-      }
-    }
-    canvas.drawPath(walls, paint..color = part.endColor);
-    if (v.abs() < 1e-8) return;
     final face = v > 0 ? top : part.profile.first;
-    final start = project(Offset(-part.width / 2, top.y)) +
-        (v > 0 ? rise : Offset.zero);
+    final sign = part.sign;
+    final x = part.x - sign * part.width / 2;
+    final y = part.y + sign * top.y;
+    final start = Offset(
+      x * c + y * s,
+      (x * s - y * c) * v - (part.z + face.z) * h,
+    );
     canvas.save();
     canvas.transform(Float64List.fromList([
       sign * c, sign * s * v, 0, 0,

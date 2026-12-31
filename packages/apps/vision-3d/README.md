@@ -40,7 +40,7 @@ List vertices counterclockwise in the YZ plane. The last vertex connects to the 
 
 Use `place-part` to position a solid or assembly. With `:reverse true`, it rotates the part 180° around Z before translating it by `:x`, `:y` and `:z`. Use `assemble-parts` to combine solids into one scene.
 
-The 3D renderer splits groups along planes perpendicular to the X, Y and Z axes and draws them from back to front. If no such plane separates the parts, the renderer approximates their order using the depth of each center.
+The 3D renderer splits groups along planes perpendicular to the X, Y and Z axes and draws them from back to front. For Z extrusions in the same layer, it orders overlapping walls by their depth at the same horizontal screen position, then draws the visible caps. It also tries diagonal cuts in the XY plane to separate parts beside a sloped edge. If no cut separates a group, the renderer uses center depth as an approximation.
 
 ## Tests
 

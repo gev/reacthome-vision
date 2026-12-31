@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -106,6 +107,76 @@ void main() {
     }
     expect(() => evaluate(source.replaceFirst(':height 2', ':height 0')), throwsStateError);
     expect(() => evaluate(source.replaceFirst('(1 2)', '(8 2)')), throwsStateError);
+  });
+
+  test('adjacent Z and X extrusions keep their shared plane', () {
+    final scene = evaluate('''
+      (assemble-parts
+        (extrude-z :height 5 :color "#303030"
+          :outline ((-10 -29.5) (10 -29.5) (10 -27.8) (-10 -27.8)))
+        (extrude-x :width 2 :color "#404040"
+          :profile ((edge-yz :y -27.8 :z 0 :color "#404040")
+                    (edge-yz :y -26.4 :z 0 :color "#404040")
+                    (edge-yz :y -26.4 :z 5 :color "#404040")
+                    (edge-yz :y -27.8 :z 5 :color "#404040")))
+        (extrude-z :height 5 :color "#202020"
+          :outline (:center (6 -22.5) :radius 3.9)))
+    ''');
+    final [wall, lip, post] = scene.parts;
+    expect(wall.profile[1].y, lip.profile[0].y);
+    expect(post.profile[0].y, closeTo(lip.profile[1].y, 1e-12));
+    expect(backToFront(scene.parts, 0.6, -0.8, 0).last, same(wall));
+    expect(backToFront(scene.parts, -0.6, 0.8, 0).first, same(wall));
+  });
+
+  test('a frame occludes a post even when the post centre is closer', () {
+    final scene = evaluate('''
+      (assemble-parts
+        (extrude-z :height 4 :color "#303030"
+          :outline ((-9 -6) (9 -6) (9 6) (-9 6))
+          :holes (((-8 -5) (8 -5) (8 5) (-8 5))))
+        (extrude-z :height 4 :color "#202020"
+          :outline (:center (4 -2) :radius 1)))
+    ''');
+    final plates = scene.parts.cast<Extrusion>();
+    for (var degrees = 0; degrees < 360; degrees += 5) {
+      final angle = degrees * math.pi / 180;
+      final c = math.cos(angle), s = math.sin(angle);
+      final x = 4 * c - 2 * s + 0.11;
+      final walls = plateWalls(plates, c, s)
+          .where((w) => w.a.dx <= x && x < w.b.dx);
+      expect(walls.map((w) => w.color), orderedEquals([
+        plates.first.endColor, plates.last.endColor, plates.first.endColor,
+      ]), reason: 'yaw $degrees');
+    }
+  });
+
+  test('a post inside a frame is visible only through the open cap', () async {
+    final scene = evaluate('''
+      (assemble-parts
+        (extrude-z :height 4 :color "#aa2222"
+          :outline ((-5 -5) (5 -5) (5 5) (-5 5))
+          :holes (((-4 -4) (4 -4) (4 4) (-4 4))))
+        (extrude-z :height 4 :color "#22aa22"
+          :outline (:center (0 -2) :radius 1)))
+    ''');
+    Future<int> redAt(double elevation, int y) async {
+      final recorder = PictureRecorder();
+      SectionPainter(scene, 0, elevation, 1)
+          .paint(Canvas(recorder), const Size.square(200));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(200, 200);
+      final bytes = await image.toByteData();
+      final red = bytes!.getUint8((y * 200 + 100) * 4);
+      image.dispose();
+      picture.dispose();
+      return red;
+    }
+
+    expect(await redAt(0, 100), 0xaa);
+    expect(await redAt(0.1, 100), 0xaa);
+    expect(await redAt(-0.1, 100), 0xaa);
+    expect(await redAt(math.pi / 2, 136), 0x22);
   });
 
   test('rounding follows the Z axis and preserves face coordinates', () {

@@ -25,6 +25,7 @@ import 'package:vision_3d/sections/assets.dart';
 import 'package:vision_3d/sections/drawing.dart';
 import 'package:vision_3d/sections/model.dart' show Extrusion;
 import 'package:vision_3d/sections/module.dart';
+import 'package:vision_3d/sections/order.dart';
 import 'package:vision_3d/sections/painter.dart';
 
 class _GalleryRuntime extends ReactiveRuntime {
@@ -334,6 +335,30 @@ void main() {
     expect(lid.footprint, hasLength(5));
     expect(lid.z + lid.profile[2].z, 42.1);
     expect(lid.profile[2].marking.single.$2.computeMetrics(), hasLength(4));
+    final walls = parts.where((p) => p.width == 185 && p.z == 7.1);
+    expect(walls, hasLength(2));
+    final posts = parts.where((p) => p.x.abs() == 88 && p.y.abs() == 22.5);
+    final board = parts.singleWhere((p) => p.width == 180.6);
+    final terminals = parts.where((p) => p.z == 8.6);
+    expect(posts, hasLength(12));
+    for (final dx in [-0.6, 0.6]) {
+      for (final dy in [-0.8, 0.8]) {
+        for (final dz in [-0.5, 0.0, 0.5]) {
+          final order = backToFront(parts, dx, dy, dz).toList();
+          final near = walls.singleWhere((wall) => wall.reversed == (dy > 0));
+          for (final terminal in terminals) {
+            if (dz < 0) {
+              expect(order.indexOf(terminal), lessThan(order.indexOf(board)));
+            } else if (dz > 0) {
+              expect(order.indexOf(board), lessThan(order.indexOf(terminal)));
+            }
+          }
+          for (final post in posts) {
+            expect(order.indexOf(post), lessThan(order.indexOf(near)));
+          }
+        }
+      }
+    }
     final preview = front(tester, 11);
     expect(preview.size, const Size(190, 59));
     final cover = preview.paths.lastWhere((p) => p.$1 == const Color(0xff3d3a39)).$2;
