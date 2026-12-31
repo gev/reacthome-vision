@@ -25,6 +25,7 @@ final sectionModule = nativeModule('vision.sections', [
         IrString(value: 'glass') => FaceMaterial.glass,
         _ => throw const FormatException('Expected "matte" or "glass" for :material'),
       },
+      _relief(p.properties['relief']),
     )),
   ),
   ('extrude-x', _named(_extrude)),
@@ -131,6 +132,9 @@ List<SectionEdge> _profile(IrObject p) {
 
 SectionScene _revolve(IrObject p) {
   final edges = _profile(p);
+  if (edges.any((e) => e.relief.isNotEmpty)) {
+    throw const FormatException('Relief requires a planar face');
+  }
   if (edges.any((e) => e.material != FaceMaterial.matte)) {
     throw const FormatException('Glass faces require an X extrusion');
   }
@@ -228,6 +232,41 @@ void _validateLoops(List<List<Offset>> loops) {
   }
 }
 
+List<FaceRelief> _relief(Ir? value) {
+  if (value == null) return const [];
+  if (value is! IrList) {
+    throw const FormatException('Expected a list of relief contours');
+  }
+  return value.elements.map((item) {
+    if (item is! IrObject) throw const FormatException('Expected a relief contour');
+    final ring = _boundary(item.properties['outline'], outer: true);
+    final depth = item.number('depth');
+    if (depth < 0) throw const FormatException('Negative relief depth');
+    final color = _rgb(item.properties['color']);
+    final wall = _rgb(item.properties['wall'] ?? item.properties['color']);
+    final flag = item.properties['metallic'];
+    final metal = flag == null ? false : toBool(flag);
+    if (metal == null) throw const FormatException('Expected boolean :metallic');
+    final children = _relief(item.properties['relief']);
+    _checkRelief(ring, children);
+    return FaceRelief(ring, depth, color, wall, metal, children);
+  }).toList();
+}
+
+void _checkRelief(List<Offset> rim, List<FaceRelief> children) {
+  _validateLoops([rim, for (final child in children) child.ring]);
+  if (children.isEmpty) return;
+  final parent = Path()..addPolygon(rim, true);
+  final paths = [for (final child in children) Path()..addPolygon(child.ring, true)];
+  for (var i = 0; i < children.length; i++) {
+    final point = children[i].ring.first;
+    if (!parent.contains(point) ||
+        paths.any((p) => p != paths[i] && p.contains(point))) {
+      throw const FormatException('Each relief contour must fit its parent');
+    }
+  }
+}
+
 SectionScene _extrudeZ(IrObject p) {
   final h = p.number('height');
   if (h <= 0) throw const FormatException('Expected positive height');
@@ -289,6 +328,9 @@ SectionScene _extrude(IrObject p) {
   final width = p.number('width');
   if (width <= 0) throw const FormatException('Expected positive width');
   final edges = _profile(p);
+  final radius = p.number('radius-z', 0);
+  final holes = p.properties['openings-z'];
+  final interior = p.properties['inside'];
   for (final edge in edges) {
     final d = edge.pitch;
     if (d != null) {
@@ -304,13 +346,21 @@ SectionScene _extrude(IrObject p) {
     if (a.y == b.y && a.z == b.z) {
       throw const FormatException('Zero-length profile edge');
     }
-    a.image?.destination(width, Offset(a.y - b.y, a.z - b.z).distance);
+    final length = Offset(a.y - b.y, a.z - b.z).distance;
+    a.image?.destination(width, length);
+    if (a.relief.isNotEmpty) {
+      if ((radius != 0 || holes != null || interior != null) && a.y != b.y) {
+        throw const FormatException('Box relief requires a vertical side');
+      }
+      final right = (a.pitch ?? width) - radius;
+      _checkRelief([
+        Offset(radius, 0), Offset(right, 0),
+        Offset(right, length), Offset(radius, length),
+      ], a.relief);
+    }
     area += a.y * b.z - b.y * a.z;
   }
   if (area <= 0) throw const FormatException('Expected a CCW profile');
-  final radius = p.number('radius-z', 0);
-  final holes = p.properties['openings-z'];
-  final interior = p.properties['inside'];
   final openings = <List<Offset>>[];
   List<SectionPart> inside = const [];
   if (radius != 0 || holes != null || interior != null) {

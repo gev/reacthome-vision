@@ -204,10 +204,18 @@ final class _Face {
       }
     }
 
+    void flattenRelief(List<FaceRelief> features, double offset) {
+      for (final detail in features) {
+        append([(detail.color, Path()..addPolygon(detail.ring, true))], offset);
+        flattenRelief(detail.children, offset);
+      }
+    }
+
     final step = a.pitch ?? part.width;
     final count = (part.width / step).round();
     for (var i = 0; i < count; i++) {
       append(a.drawing, step * i);
+      flattenRelief(a.relief, step * i);
     }
     append(a.marking, 0);
   }

@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show PathFillType, PointerDeviceKind;
+import 'dart:ui' show Path, PathFillType, PointerDeviceKind;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glue/compile.dart';
@@ -183,10 +183,14 @@ void main() {
     final profile = parts.first.profile;
     expect(profile[3].marking.single.$2.computeMetrics().length, 40);
     expect(profile[6].drawing.last.$1, const Color(0xfffefea7));
-    final panel = profile.last.drawing;
-    expect(panel.first.$2.getBounds().width, 15);
-    expect(panel.first.$2.getBounds().height, closeTo(12.5, 1e-5));
-    expect(panel[3].$2.computeMetrics().length, 8);
+    final rim = profile.last.relief.single;
+    final path = Path()..addPolygon(rim.ring, true);
+    expect(path.getBounds().width, 15);
+    expect(path.getBounds().height, closeTo(12.5, 1e-5));
+    final socket = rim.children.first;
+    expect(socket.depth, 9);
+    expect(socket.children, hasLength(8));
+    expect(socket.children.every((p) => p.metallic && p.depth == 5.6), isTrue);
     expect(front(tester, 2).size.height, closeTo(91.98, 1e-6));
     expect(tester.takeException(), isNull);
   });
@@ -247,10 +251,10 @@ void main() {
     final profile = parts.first.profile;
     expect(profile[6].marking.single.$2.computeMetrics().length, 4);
     expect(profile[6].drawing.last.$1, const Color(0xffa8fea8));
-    expect(profile.last.drawing[3].$2.computeMetrics().length, 8);
+    expect(profile.last.relief.single.children.first.children, hasLength(8));
     final preview = front(tester, 5);
     expect(preview.paths.any((p) => p.$1 == const Color(0xffa8fea8)), isTrue);
-    expect(preview.paths.any((p) => p.$1 == const Color(0xff8a746b)), isFalse);
+    expect(preview.paths.any((p) => p.$1 == const Color(0xffc4a46c)), isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -261,6 +265,9 @@ void main() {
     await selectPreview(tester, 6);
     final flat = current(tester).model.parts;
     expect(flat.last.profile.last.z, 35.4);
+    final plugs = flat.skip(5).take(3);
+    expect(plugs.map((p) => p.profile.first.relief.length), [2, 4, 6]);
+    expect(plugs.map((p) => p.profile[7].relief.length), [2, 4, 6]);
     expect(flat.first.profile.first.marking.single.$2.computeMetrics().length, 28);
     await selectPreview(tester, 7);
     final cone = current(tester).model.parts;
@@ -295,6 +302,12 @@ void main() {
     expect(lid.marking.single.$2.computeMetrics().length, 19);
     final box = parts.first as Extrusion;
     expect(box.openings!.computeMetrics(), hasLength(114));
+    final ports = box.profile[1].relief;
+    expect(ports.first.children.first.children, hasLength(8));
+    final power = ports.last.children.single;
+    expect(power.depth, 10);
+    expect(power.children, hasLength(2));
+    expect(power.children.every((pin) => pin.metallic && pin.depth == 1.7), isTrue);
     expect(box.inside.map((part) => part.width), [86, 9, 9, 118, 9, 9]);
     for (final board in box.inside.where((part) => part.width > 10)) {
       expect(board.profile.first.drawing, isNotEmpty);
@@ -361,7 +374,9 @@ void main() {
     expect(terminals, hasLength(9));
     expect(board.z, lessThan(terminals.first.z));
     final mesh = SectionGeometry(current(tester).model);
-    expect(mesh.shapes.single.data.indexCount, greaterThan(0));
+    expect(terminals.every((p) => p.profile[2].relief.isNotEmpty), isTrue);
+    expect(mesh.shapes.map((s) => s.finish), contains(SectionFinish.metal));
+    expect(mesh.shapes.every((s) => s.data.indexCount > 0), isTrue);
     final preview = front(tester, 11);
     expect(preview.size, const Size(190, 59));
     final cover = preview.paths.lastWhere((p) => p.$1 == const Color(0xff3d3a39)).$2;
@@ -389,6 +404,13 @@ void main() {
       final parts = current(tester).model.parts;
       final glass = parts.last;
       expect(parts.first.width, 52);
+      expect((parts.first as Extrusion).footprint, hasLength(29));
+      final pins = parts
+          .expand((p) => p.profile.first.relief)
+          .expand((well) => well.children)
+          .expand((collar) => collar.children);
+      expect(pins, hasLength(15));
+      expect(pins.every((p) => p.metallic && p.depth == 1.6), isTrue);
       expect(parts.first.profile.first.marking, isNotEmpty);
       expect(glass.width, 100);
       expect(glass.z + glass.profile[2].z, closeTo(33.5, 1e-6));
@@ -436,12 +458,17 @@ void main() {
     await tester.pumpWidget(loadScreen());
     await selectPreview(tester, 1);
     final parts = current(tester).model.parts;
-    final port = parts[1].profile[1].drawing.first.$2;
-    expect(port.contains(const Offset(2.5, 10)), isTrue);
-    expect(port.contains(const Offset(0.1, 10)), isFalse);
-    final screw = parts[1].profile[2].drawing[2].$2;
+    final mouth = parts[1].profile[1].relief.first;
+    expect(mouth.children.single.depth, 6.9);
+    final well = parts[1].profile[2].relief.last;
+    final screw = Path()..addPolygon(well.ring, true);
     expect(screw.contains(const Offset(2.5, 5.3)), isTrue);
     expect(screw.contains(const Offset(4.6, 5.3)), isFalse);
+    expect(well.depth, 2.9);
+    final base = well.children.single;
+    expect(base.metallic, isTrue);
+    expect(base.depth, 2.2);
+    expect(base.children.map((land) => land.depth), [1.5, 1.5]);
     final text = parts.first.profile[6].marking.single.$2;
     expect(text.fillType, PathFillType.evenOdd);
     expect(text.computeMetrics().length, 9);

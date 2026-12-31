@@ -62,6 +62,10 @@ An extrusion edge can display an image with `:image (texture-asset "screens/home
 
 A rectangular `extrude-x` profile accepts `:radius-z` in millimeters. Start at the lower left of the YZ plane and move counterclockwise. The radius must be positive and smaller than half the width and half the depth. Omitting the radius or passing zero keeps square corners.
 
+On an `extrude-x` face, `edge-yz` accepts a `:relief` list of recessed contours. Each contour has a circular or polygonal `:outline`, a `:depth` in millimeters and a `:color`. The optional `:wall` color defaults to the face color of the contour. Use `:metallic true` for metal inserts. U runs along X from the left edge and V follows the profile edge. The same `:pitch` repeats the artwork and geometry.
+
+Nested contours measure depth from the original surface. A smaller depth raises an insert within a recess. Keep sibling contours disjoint and inside their parent. On rounded boxes, use the straight part of a vertical side. The 3D mesh includes the walls and floors. Flat previews and SVG project the contours in order.
+
 Use `extrude-z` for a solid with a shaped perimeter and through holes. Supply an XY `:outline`, a positive `:height` and a wall `:color`. Each entry in the optional `:holes` list, like the outline, can be a polygon or a circle such as `(:center (0 0) :radius 2)`. Keep each hole strictly inside the outline and separate from the others. Coordinates are in millimeters, with Y pointing up. The extrusion starts at Z = 0. The optional `:top` and `:bottom` colors default to the wall color. The top `:marking` starts at minimum X and maximum Y, with V pointing down. The underside `:bottom-marking` starts at minimum X and minimum Y, with V pointing up. U follows X on both faces.
 
 For drawing and marking layers, use `#RRGGBB` or `#RRGGBBAA` with the alpha byte last. Translucent ink blends over the face color. Solids remain opaque.

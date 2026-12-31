@@ -154,12 +154,73 @@ final class _Builder {
       final a = edges[i], b = edges[(i + 1) % edges.length];
       final dy = b.y - a.y, dz = b.z - a.z;
       final length = Offset(dy, dz).distance;
+      if (a.relief.isNotEmpty) {
+        _reliefFace(part, a, b);
+        continue;
+      }
       final face = _face(part, a, part.width, length);
       int corner(SectionEdge edge, double u, double v) => face.vertex(
         u == 0 ? -half : half, edge.y, edge.z, 0, dz / length, -dy / length, u, v,
       );
       face.batch.quad(corner(a, 0, 0), corner(b, 0, 1),
           corner(b, 1, 1), corner(a, 1, 0));
+    }
+  }
+
+  // U runs along X. V follows the profile edge. A positive depth moves
+  // inward, so the top triangles wind in reverse UV order.
+  void _reliefFace(Extrusion part, SectionEdge a, SectionEdge b) {
+    final width = part.width, step = a.pitch ?? part.width;
+    final length = Offset(b.y - a.y, b.z - a.z).distance;
+    final dy = (b.y - a.y) / length, dz = (b.z - a.z) / length;
+    final surface = _face(part, a, width, length);
+    final count = (width / step).round();
+
+    _Face patch(FaceRelief detail, Color color) {
+      final finish = detail.metallic ? SectionFinish.metal : SectionFinish.matte;
+      return _Face(batches.putIfAbsent(finish, _Batch.new), part, atlas.tile(color));
+    }
+
+    for (var i = 0; i < count; i++) {
+      final x = i * step;
+      int vertex(_Face face, Offset p, double depth, double nx, double ny, double nz) =>
+          face.vertex(
+            x + p.dx - width / 2,
+            a.y + dy * p.dy - dz * depth,
+            a.z + dz * p.dy + dy * depth,
+            nx, ny, nz,
+            (x + p.dx) / width, p.dy / length,
+          );
+
+      void cap(_Face face, List<Offset> rim, double depth, List<FaceRelief> features) {
+        int at(Offset p) => vertex(face, p, depth, 0, dz, -dy);
+        triangulateLoops([rim, for (final f in features) f.ring], (p, q, r) {
+          face.batch.triangle(at(p), at(r), at(q));
+        });
+        for (final f in features) {
+          cap(patch(f, f.color), f.ring, f.depth, f.children);
+          if (f.depth == depth) continue;
+          final wall = patch(f, f.wall);
+          final sign = (f.depth - depth).sign;
+          var p = f.ring.last;
+          for (final q in f.ring) {
+            final d = q - p;
+            final n = Offset(-d.dy, d.dx) * (sign / d.distance);
+            int corner(Offset uv, double z) =>
+                vertex(wall, uv, z, n.dx, n.dy * dy, n.dy * dz);
+            wall.batch.quad(corner(p, depth), corner(p, f.depth),
+                corner(q, f.depth), corner(q, depth));
+            p = q;
+          }
+        }
+      }
+
+      final left = i == 0 ? part.radiusZ : 0.0;
+      final right = i + 1 == count ? step - part.radiusZ : step;
+      cap(surface, [
+        Offset(left, 0), Offset(right, 0),
+        Offset(right, length), Offset(left, length),
+      ], 0, a.relief);
     }
   }
 
@@ -221,6 +282,11 @@ final class _Builder {
         final edge = outer && d.dy.abs() < 1e-8
             ? (normal.dy > 0 ? back : front)
             : null;
+        if (edge != null && edge.relief.isNotEmpty) {
+          _reliefFace(part, edge, normal.dy > 0 ? lid : base);
+          a = b;
+          continue;
+        }
         final wall = edge == null ? end : _face(part, edge, width, lid.z - base.z);
         int corner(Offset p, bool high) {
           var n = normal;

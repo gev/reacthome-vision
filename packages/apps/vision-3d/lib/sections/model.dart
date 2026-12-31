@@ -33,6 +33,19 @@ final class FaceImage {
 
 enum FaceMaterial { matte, glass }
 
+/// Nested contours in the face's UV plane. Every depth is in millimetres
+/// measured inward from the original face, including raised inserts.
+final class FaceRelief {
+  const FaceRelief(this.ring, this.depth, this.color, this.wall, this.metallic,
+      this.children);
+
+  final List<Offset> ring;
+  final double depth;
+  final Color color, wall;
+  final bool metallic;
+  final List<FaceRelief> children;
+}
+
 /// Cross-section in millimetres. The material covers the outgoing edge.
 final class SectionEdge {
   const SectionEdge(
@@ -44,12 +57,14 @@ final class SectionEdge {
     this.pitch, [
     this.image,
     this.material = FaceMaterial.matte,
+    this.relief = const [],
   ]);
 
   final double y, z;
   final Color color;
   final Drawing drawing, marking;
   final FaceMaterial material;
+  final List<FaceRelief> relief;
   final double? pitch;
   final FaceImage? image;
 }

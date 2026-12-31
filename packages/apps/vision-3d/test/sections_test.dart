@@ -105,6 +105,38 @@ double? depthAt(SectionGeometry geometry, Vector3 start, Vector3 direction) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('nested relief cuts the face and raises a metal insert inside it', () {
+    const source = '''
+      (extrude-x :width 10 :color "#202020"
+        :profile (
+          (edge-yz :y -5 :z 0 :color "#202020")
+          (edge-yz :y 5 :z 0 :color "#202020")
+          (edge-yz :y 5 :z 4 :color "#202020"
+            :relief (
+              (:outline ((1 1) (9 1) (9 9) (1 9)) :depth 3 :color "#141414"
+                :relief (
+                  (:outline ((4 4) (6 4) (6 6) (4 6))
+                    :depth 1 :color "#CCCCCC" :metallic true)))))
+          (edge-yz :y -5 :z 4 :color "#202020")))
+    ''';
+    final scene = evaluate(source);
+    final mesh = checked(scene);
+    expect(mesh.shapes.map((s) => s.finish), contains(SectionFinish.metal));
+    double? depth(double x) => depthAt(mesh, Vector3(x, 3, 0), Vector3(0, -1, 0));
+    expect(depth(0.95), closeTo(2.6, 1e-5));
+    expect(depth(0.5), closeTo(3.2, 1e-5));
+    expect(depth(0), closeTo(2.8, 1e-5));
+    final paths = Drawing2d.front(scene).paths;
+    expect(paths.last.$1, const Color(0xffcccccc));
+    expect(paths.last.$2.getBounds(), const Rect.fromLTRB(4, 4, 6, 6));
+    for (final invalid in [
+      source.replaceFirst(':depth 3', ':depth -1'),
+      source.replaceFirst('(4 4)', '(0 0)'),
+    ]) {
+      expect(() => evaluate(invalid), throwsStateError);
+    }
+  });
+
   test('revolved bands project as discs with reversible artwork', () {
     final scene = evaluate(turned);
     expect(scene.parts.single, isA<Revolution>());
