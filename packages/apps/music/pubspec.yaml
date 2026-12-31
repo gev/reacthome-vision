@@ -9,6 +9,7 @@ dependencies:
   flutter:
     sdk: flutter
   glue:
+  glue_flutter_ui:
   music:
   vision:
 dev_dependencies:

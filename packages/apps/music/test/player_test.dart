@@ -5,26 +5,35 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glue/compile.dart';
 import 'package:glue/ir.dart';
-import 'package:glue/module.dart';
 import 'package:music/audio.dart';
 import 'package:music/composition.dart';
-import 'package:music/module.dart';
 import 'package:music/music.dart';
 import 'package:music/parser.dart';
+import 'package:music_app/glue/env.dart';
+import 'package:music_app/widgets/piano_roll_track.dart';
 import 'package:soundfont_kit/soundfont_kit.dart';
 import 'package:vision/glue/discovery_store.dart';
-import 'package:vision/glue/env.dart';
 import 'package:vision/glue/runtime/local/dynamic/dynamic_local_reactive_runtime.dart';
 import 'package:vision/glue/runtime/local/local_logger.dart';
 import 'package:vision/glue/runtime/local/local_storage.dart';
 import 'package:vision/glue/runtime/scope.dart';
-import 'package:vision/glue/widgets/glue_canvas.dart';
 import 'package:vision/widgets/vision_app.dart';
 
 String source(String name) => File('glue/$name.glue').readAsStringSync();
 Ir compileSource(String code) => musicParser
     .parse(code)
     .match((e) => throw FormatException(e.message), compile);
+
+class _TrackCanvas extends TestRecordingCanvas {
+  int rects = 0;
+  int notes = 0;
+
+  @override
+  void drawRect(Rect rect, Paint paint) => rects++;
+
+  @override
+  void drawRRect(RRect rect, Paint paint) => notes++;
+}
 
 class _Output implements ScoreOutput {
   @override
@@ -82,8 +91,7 @@ Future<DynamicLocalReactiveRuntime> _showPlayer(
     storage = LocalStorage(path: path, log: log);
     final runtime = DynamicLocalReactiveRuntime(
       codePath: Directory('glue').absolute.path,
-      base: envFromModules([scoreModule, audioModule(open: open)])
-          .addAll(visionEnv),
+      base: musicEnv(open: open),
       parser: musicParser,
       storage: storage,
       discoveryStore: discovery,
@@ -258,7 +266,7 @@ void main() {
         find.textContaining('3/4   ·   7:30   ·   8 tracks'),
         findsOneWidget,
       );
-      expect(find.byType(GlueCanvas), findsNWidgets(8));
+      expect(find.byType(PianoRollTrack), findsNWidgets(8));
       await tap('Play');
       await tap('Вальс цветов');
       expect(find.text('Open MIDI…'), findsNothing);
@@ -268,19 +276,32 @@ void main() {
         find.textContaining('87 BPM   ·   4/4   ·   5:03   ·   16 tracks'),
         findsOneWidget,
       );
-      final tracks = tester.widgetList<GlueCanvas>(find.byType(GlueCanvas));
-      expect(tracks, hasLength(16));
-      expect(tracks.expand((track) => track.foreground), hasLength(12849));
-      expect(tracks.every((track) => track.background.length > 1), isTrue);
+      final tracks = find.byType(PianoRollTrack);
+      expect(tracks, findsNWidgets(16));
+      expect(
+        find.descendant(of: tracks, matching: find.byType(Text)),
+        findsNothing,
+      );
+      final painters = tester.widgetList<CustomPaint>(
+        find.descendant(of: tracks, matching: find.byType(CustomPaint)),
+      );
+      var notes = 0;
+      for (final widget in painters) {
+        final canvas = _TrackCanvas();
+        widget.painter!.paint(canvas, const Size(752, 44));
+        expect(canvas.rects, greaterThan(1));
+        notes += canvas.notes;
+      }
+      expect(notes, 12849);
       expect(find.text('Celesta'), findsOneWidget);
       await tap("Hedwig's Theme");
       await tap('Tidal Glass');
       expect(outputs.last.closed, isTrue);
       expect(find.textContaining('96 BPM'), findsOneWidget);
-      expect(find.byType(GlueCanvas), findsNWidgets(2));
+      expect(find.byType(PianoRollTrack), findsNWidgets(2));
       await tap('Tidal Glass');
       await tap('Jingle Bells');
-      expect(find.byType(GlueCanvas), findsNWidgets(7));
+      expect(find.byType(PianoRollTrack), findsNWidgets(7));
       await tap('Play');
       expect(outputs, hasLength(3));
       expect(outputs.last.playing, isTrue);
@@ -296,7 +317,7 @@ void main() {
     final audio = _Output();
     final host = await _showPlayer(tester, (score, _) async => audio);
     expect(find.text('Jingle Bells'), findsOneWidget);
-    expect(find.byType(GlueCanvas), findsNWidgets(7));
+    expect(find.byType(PianoRollTrack), findsNWidgets(7));
     for (final label in ['−4 beats', '+4 beats', 'Ready']) {
       expect(find.text(label), findsNothing);
     }

@@ -7,7 +7,7 @@ Vision loads the same Glue modules from the application bundle or the directory 
 - [main.glue](glue/main.glue) defines the application and its route.
 - [editor.glue](glue/editor.glue) imports the scores, holds the selected index in `local-state` and connects the transport controls to `music.audio`. Changing the active score releases its player. Editing another score preserves playback.
 - [selector.glue](glue/selector.glue) builds the menu from the score titles and writes the selected index.
-- [roll.glue](glue/roll.glue) lays out the tracks and draws the grid and notes. Each note has a start and length in quarter notes, a MIDI key and a velocity. Glue computes the position, size, drum row and opacity. The background and grid use `Canvas.drawRect` and each note uses `Canvas.drawRRect`.
+- [roll.glue](glue/roll.glue) lays out the tracks, displays their names and chooses their colors and heights. The [piano-roll-track binding](lib/glue/lib/widgets/piano_roll_track.dart) creates a [PianoRollTrack](lib/widgets/piano_roll_track.dart) that paints the grid and notes of one track.
 
 Playback opens the audio engine on first use and sends the score through the same in-memory MIDI encoder as the command-line exporter.
 
