@@ -1,0 +1,56 @@
+(module main
+    (export main)
+
+    (import composition)
+
+    (def (lane track)
+        (column :spacing 8 :main-axis-size main-axis-size.min
+            :cross-axis-alignment cross-axis-alignment.stretch
+            :children (list
+                (text :text track.name :style current-theme.text-theme.title-small)
+                track.roll)))
+
+    (def (controls player)
+        (wrap :spacing 10 :run-spacing 8
+            :children (
+                (filled-button :child (text :text player.label)
+                    :on-pressed (\ () (player.command "toggle")))
+                (outlined-button :child (text :text "Stop")
+                    :on-pressed (\ () (player.command "stop")))
+                (text-button :child (text :text "−4 beats")
+                    :on-pressed (\ () (player.command "back")))
+                (text-button :child (text :text "+4 beats")
+                    :on-pressed (\ () (player.command "forward"))))))
+
+    (def (panel player)
+        (def theme current-theme)
+        (center :child (single-child-scroll-view
+            :padding (edge-insets-all 24)
+            :child (container :constraints (box-constraints :max-width 840)
+                :child (column :main-axis-size main-axis-size.min
+                    :cross-axis-alignment cross-axis-alignment.stretch
+                    :spacing 20
+                    :children (
+                        (text :text "MUSIC GLUE"
+                            :style (text-style :font-size 12 :letter-spacing 2.4
+                                :font-weight font-weight.w600
+                                :color theme.color-scheme.primary))
+                        (column :main-axis-size main-axis-size.min
+                            :cross-axis-alignment cross-axis-alignment.start
+                            :spacing 6 :children (
+                                (text :text player.title :style theme.text-theme.headline-large)
+                                (text :text player.info :style theme.text-theme.body-medium)))
+                        (column :main-axis-size main-axis-size.min
+                            :cross-axis-alignment cross-axis-alignment.stretch
+                            :spacing 16 :children (map lane player.tracks))
+                        (controls player)
+                        (text :text player.status :style theme.text-theme.label-large)
+                    ))))))
+
+    (def (index-route args)
+        (route :screen (material :child (safe-area
+            :child (music-player :score piece :builder panel)))))
+
+    (def (main args)
+        (app :routes (:index index-route)))
+)
