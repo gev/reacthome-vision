@@ -14,6 +14,7 @@ import 'package:music/composition.dart';
 import 'package:music/module.dart';
 import 'package:music/music.dart';
 import 'package:music/parser.dart';
+import 'package:music_app/src/piece.dart' show Piece;
 import 'package:music_app/src/player.dart';
 import 'package:music_app/src/roll.dart';
 import 'package:music_app/src/soundfont.dart';
@@ -32,17 +33,17 @@ Ir compileSource(String code) => musicParser
     .match((e) => throw FormatException(e.message), compile);
 
 class _Host extends ReactiveRuntime {
-  _Host(OpenOutput open)
+  _Host(OpenOutput open, {MidiPicker? pickMidi})
     : runtime = Runtime.initial(
         envFromModules([
           moduleModule,
           scoreModule,
-          playerModule(open: open),
+          playerModule(open: open, pickMidi: pickMidi),
           nativeModule('ui', [('app', app), ('current-theme', currentTheme)]),
         ]).addAll(visionEnv),
       ),
       super(log: LocalLogger()) {
-    for (final name in ['composition', 'main']) {
+    for (final name in ['composition', 'flowers', 'tidal', 'main']) {
       final module = parseModule(compileSource(source(name)))
           .match((e) => throw FormatException(e), (v) => v);
       reregisterModule(runtime.registry, module);
@@ -116,9 +117,7 @@ Future<void> _showPlayer(WidgetTester tester, _Host host) async {
 
 void main() {
   test('the original two-part fixture retains the exact chord timing', () {
-    final score = readComposition(
-      File('example/tidal-glass.glue').readAsStringSync(),
-    );
+    final score = readComposition(source('tidal'));
     final file = MidiReader.fromBytes(encodeMidi(score));
     final timeline = MidiTimeline.fromMidiFile(file);
     expect(file.format, 1);
@@ -209,6 +208,89 @@ void main() {
       85,
     );
   });
+
+  test('Waltz parts end together and the MIDI retains 3/4', () {
+    final score = readComposition(source('flowers'));
+    expect(score.title, 'Вальс цветов');
+    expect(score.parts, hasLength(8));
+    expect(score.duration, const Duration(minutes: 7, seconds: 30));
+    expect(
+      score.parts.map((p) => p.phrase.length),
+      everyElement(Rational.fromInt(390 * 3, 4)),
+    );
+    final file = MidiReader.fromBytes(encodeMidi(score));
+    final meter = file.tracks.first.events
+        .whereType<TimeSignatureEvent>()
+        .single;
+    expect((meter.numerator, meter.denominator), (3, 4));
+    expect(file.totalTicks, 390 * 3 * 960);
+    expect(file.tracks, hasLength(9));
+    for (final track in file.tracks.skip(1)) {
+      expect(track.events.whereType<NoteOnEvent>(), isNotEmpty);
+      expect(track.events.last.absoluteTick, file.totalTicks);
+    }
+  });
+
+  test('local MIDI preserves chords and rejects non-MIDI data', () async {
+    final dir = Directory.systemTemp.createTempSync('music-open-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/My piece.MIDI');
+    await file.writeAsBytes(encodeMidi(readComposition(source('tidal'))));
+    final loaded = await Piece.readMidi(file.path);
+    expect(loaded.title, 'My piece');
+    expect(loaded.lanes, hasLength(2));
+    expect(loaded.lanes.first.notes.where((n) => n.start == 0), hasLength(3));
+    expect(loaded.duration, const Duration(seconds: 10));
+    final smpte = await file.readAsBytes();
+    smpte[12] = 0xe7;
+    await file.writeAsBytes(smpte);
+    await expectLater(Piece.readMidi(file.path), throwsFormatException);
+    await file.writeAsString('not a MIDI');
+    await expectLater(Piece.readMidi(file.path), throwsFormatException);
+  });
+
+  testWidgets(
+    'title selects a piece, stops the old score and accepts cancellation',
+    (tester) async {
+      final outputs = <_Output>[];
+      final host = _Host((score) async {
+        final result = _Output();
+        outputs.add(result);
+        return result;
+      }, pickMidi: () async => null);
+      await _showPlayer(tester, host);
+      Future<void> tap(String label) async {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Play');
+      await tap('Jingle Bells');
+      await tap('Вальс цветов');
+      expect(outputs.single.closed, isTrue);
+      // StreamSubscription.cancel may complete in the root zone.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.text('Play'), findsOneWidget);
+      expect(
+        find.textContaining('3/4   ·   7:30   ·   8 tracks'),
+        findsOneWidget,
+      );
+      expect(find.byType(PhraseRoll), findsNWidgets(8));
+      await tap('Play');
+      await tap('Вальс цветов');
+      await tap('Open MIDI…');
+      expect(outputs.last.playing, isTrue);
+      await tap('Вальс цветов');
+      await tap('Tidal Glass');
+      expect(outputs.last.closed, isTrue);
+      expect(find.textContaining('96 BPM'), findsOneWidget);
+      expect(find.byType(PhraseRoll), findsNWidgets(2));
+      await tap('Tidal Glass');
+      await tap('Jingle Bells');
+      expect(find.byType(PhraseRoll), findsNWidgets(7));
+    },
+  );
 
   testWidgets('Glue screen, transport, narrow layout and live score reload', (
     tester,

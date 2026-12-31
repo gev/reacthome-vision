@@ -17,7 +17,9 @@ flutter pub get
 apps/music/macos/run.sh
 ```
 
-Press **Play** to hear all seven parts. **Pause** keeps the position. **Stop** returns to the start.
+Click the title to switch between **Jingle Bells**, **Вальс цветов** and **Tidal Glass**. Choose **Open MIDI…** to play a local .mid or .midi file. The menu retains the file until the app closes. External MIDI files may use instruments outside the built-in bank.
+
+Press **Play** to hear the selected piece. **Pause** keeps the position. **Stop** returns to the start.
 
 Edit [composition.glue](../../packages/apps/music/glue/composition.glue) and save it. Try changing the tempo from 150 to 120. The 25 bars now take 50 seconds. Play the revised score from the start. The layout and buttons are in [main.glue](../../packages/apps/music/glue/main.glue).
 
@@ -29,11 +31,14 @@ From the repository root, after resolving dependencies, run
 
 ```sh
 dart packages/music/bin/export.dart packages/apps/music/glue/composition.glue /tmp/jingle-bells.mid
+dart packages/music/bin/export.dart packages/apps/music/glue/flowers.glue /tmp/flowers.mid
 (cd packages/music && flutter test)
 (cd packages/apps/music && flutter test)
 ```
 
-The melody follows [Jingle, Bells, The Blue Book of Favorite Songs (Hall & McCreary, 1928), page 120](https://singpraises.net/collections/en/blue-book-of-favorite-songs/162778/jingle-bells?edition=1928). This instrumental arrangement opens with the refrain in G, gives the verse to the celesta, and lifts the final refrain into A. The earlier [Tidal Glass](../../packages/apps/music/example/tidal-glass.glue) example is also available for export.
+The melody follows [Jingle, Bells, The Blue Book of Favorite Songs (Hall & McCreary, 1928), page 120](https://singpraises.net/collections/en/blue-book-of-favorite-songs/162778/jingle-bells?edition=1928). This instrumental arrangement opens with the refrain in G, gives the verse to the celesta, and lifts the final refrain into A. [Tidal Glass](../../packages/apps/music/glue/tidal.glue) has two parts.
+
+[Вальс цветов](../../packages/apps/music/glue/flowers.glue) is an eight-part arrangement of Tchaikovsky’s *Valse des fleurs*, Op. 71a, III. The source is [the composer’s piano arrangement, P. Jurgenson, 1892, pp. 28–37](https://s9.imslp.org/files/imglnks/usimg/f/f1/IMSLP57454-PMLP03607-Tchaikovsky_op71_Nutcracker_%28pf%29.pdf#page=28). The Glue version uses a steady 156 BPM in 3/4, two harp lines, simplified accompaniment and a concert ending.
 
 The bundled SoundFont supplies the sleigh bells and kit. The MIDI file carries program numbers. Its sound depends on the bank or instruments in the receiving application.
 

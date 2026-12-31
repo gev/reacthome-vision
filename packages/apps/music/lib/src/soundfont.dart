@@ -23,8 +23,10 @@ final class SoundFontOutput implements ScoreOutput {
   SoundFontOutput._(this._midi);
   final MidiPlayer _midi;
 
-  static Future<ScoreOutput> open(Score score) async {
-    final file = MidiReader.fromBytes(encodeMidi(score));
+  static Future<ScoreOutput> open(Score score) =>
+      openMidi(MidiReader.fromBytes(encodeMidi(score)));
+
+  static Future<ScoreOutput> openMidi(MidiFile file) async {
     final path = Platform.environment['MUSIC_SOUNDFONT'];
     final bank = path == null || path.isEmpty
         ? await SoundFontFile.fromAsset('packages/music_app/sounds/studio.sf2')

@@ -71,6 +71,7 @@ final scoreModule = nativeModule('music.score', [
                   (throw const FormatException('Expected a part')),
             ),
         tempo: p.number('tempo', 120),
+        meter: p.meter(),
       ),
     ),
   ),
@@ -118,6 +119,21 @@ extension on IrObject {
     IrList(:final elements) => elements,
     _ => throw FormatException('Expected list :$key'),
   };
+
+  Meter meter() {
+    final arg = properties['meter'];
+    if (arg == null) return Meter.common;
+    if (arg is IrSymbol) {
+      final match = RegExp(r'^([0-9]{1,3})/([0-9]{1,3})$')
+          .firstMatch(arg.value);
+      if (match != null) {
+        return Meter(int.parse(match[1]!), int.parse(match[2]!));
+      }
+    }
+    throw const FormatException(
+      'Expected :meter 3/4 or another time signature',
+    );
+  }
 
   Rational fraction(String key) {
     final value = properties[key];

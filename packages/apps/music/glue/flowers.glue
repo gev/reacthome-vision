@@ -1,0 +1,496 @@
+(module flowers
+    (export waltz)
+
+    (def (q p v) (note :pitch p :length 1/4 :velocity v))
+    (def (e p v) (note :pitch p :length 1/8 :velocity v))
+    (def (h p v) (note :pitch p :length 1/2 :velocity v))
+    (def (w p v) (note :pitch p :length 3/4 :velocity v))
+    (def (t p v) (note :pitch p :length 1/12 :velocity v))
+    (def (s p v) (note :pitch p :length 1/16 :velocity v))
+    (def (c ps len v) (chord :pitches ps :length len :velocity v))
+    (def beat (rest :length 1/4))
+    (def gap (rest :length 1/8))
+    (def bar (rest :length 3/4))
+    (def (bars n) (augment :phrase bar :factor n))
+    (def (after ps v) (phrase beat (c ps 1/8 v) gap (c ps 1/8 (- v 6)) gap))
+    (def (down p v) (phrase (q p v) beat beat))
+    (def (fountain a b c1 d) (phrase (s a 67) (s b 73) (s c1 76) (s d 81)))
+
+    (def overture-horn (phrase
+        (q D4 74) (q E4 71) (q F#4 71) (h G4 74) (q F#4 71) (w E4 74) bar (q D4 74) (q E4 71)
+        (q F#4 71) (h A4 74) (q G4 71) (w F#4 74) bar (q D4 74) (q F#4 71) (q G4 71) (h B4 74)
+        (q F#4 71) (h A4 74) (q G4 71) (h G#4 74) (q D#4 71) (h E4 74) (q B3 71) (h D4 74)
+        (q B3 71) (q A3 74) (q C#4 71) (q D4 71) (q A3 74) (rest :length 1/2)))
+    (def overture-silk (phrase
+        (c (C#4 E4 A4) 1/4 65) (c (D4 A4 B4) 1/4 62) (c (E4 A4 E5) 1/4 62) (c (A4 B#4 F#5) 1/2 65)
+        (c (A4 C#5 E5) 1/4 62) (c (A4 C#5 E5) 3/4 65) bar (c (C#4 E4 A4) 1/4 65)
+        (c (D4 A4 B4) 1/4 62) (c (E4 A4 E5) 1/4 62) (c (A4 B#4 A5) 1/2 65) (c (G4 C#5 G5) 1/4 62)
+        (c (G4 C#5 G5) 3/4 65) bar (c (C#4 E4 A4) 1/4 65) (c (E4 A4 C#5) 1/4 62)
+        (c (G4 C#5 E5) 1/4 62) (c (B4 F#5 B5) 1/2 65) (c (F#4 B4 F#5) 1/4 62)
+        (c (A4 B4 A5) 1/2 65) (c (G4 B4 G5) 1/4 62) (c (G4 B4 G#5) 1/2 65) (c (F#4 B4 D#5) 1/4 62)
+        (c (E4 B4 F#5) 1/2 65) (c (B3 E4 E5) 1/4 62) (c (D4 A4 E5) 1/2 65) (c (D4 A4) 1/4 62)
+        (c (E4 B4 D5) 1/4 65) (c (C#4 E4 A4) 1/4 62) (c (B3 D4 G4) 1/4 62) (c (A3 C#4 A4) 1/4 65)
+        (rest :length 1/2)))
+    (def overture-harp (phrase
+        (bars 2) (fountain A1 E2 A2 C#3) (fountain E3 A3 C#4 E4) (fountain A4 C#5 E5 A5)
+        (fountain E6 C#6 A5 E5) (fountain C#5 A4 E4 C#4) (fountain A3 E3 C#3 A2) (bars 2)
+        (fountain A1 E2 A2 C#3) (fountain E3 A3 C#4 E4) (fountain A4 C#5 E5 A5)
+        (fountain G6 E6 C#6 A5) (fountain E5 C#5 A4 E4) (fountain C#4 A3 E3 C#3) (bars 8)))
+    (def overture-bass (phrase
+        (q A2 81) (q A2 78) (q A2 78) (h A2 81) (q A2 78) (w A2 81) bar (q A2 81) (q A2 78)
+        (q A2 78) (h A2 81) (q A2 78) (w A2 81) bar (q A2 81) (q A2 78) (q A2 78) (w A2 81)
+        (w A2 81) (w A2 81) (w A2 81) (w A2 81) (q A2 81) (q A2 78) (q A2 78) (q A2 81)
+        (rest :length 1/2)))
+
+    (def cadenza-horn (phrase
+        (bars 16) (c (G3 A3 C#4) 3/4 56) (c (G3 Bb3 C#4) 3/4 56) (bars 4)))
+    (def cadenza-harp (phrase
+        (fountain A4 G4 E4 C#4) (fountain C#5 A4 G4 E4) (fountain E5 C#5 A4 G4)
+        (fountain F#5 E5 C#5 A4) (fountain E5 C#5 A4 G4) (fountain C#5 A4 G4 E4)
+        (fountain A4 G4 E4 C#4) (fountain C#5 A4 G4 E4) (fountain E5 C#5 A4 G4)
+        (fountain A5 G5 E5 C#5) (fountain G5 E5 C#5 A4) (fountain E5 C#5 A4 G4)
+        (fountain C#5 A4 G4 E4) (fountain E5 C#5 A4 G4) (fountain G5 E5 C#5 A4)
+        (fountain B5 G5 E5 C#5) (fountain A5 G5 E5 C#5) (fountain D6 A5 G5 E5)
+        (fountain C#6 A5 G5 E5) (fountain F#6 C#6 A5 G5) (fountain E6 C#6 A5 G5)
+        (fountain A6 E6 C#6 A5) (fountain G6 E6 C#6 A5) (fountain B6 G6 E6 C#6)
+        (fountain A6 G6 E6 C#6) (fountain G6 E6 C#6 A5) (fountain E6 C#6 A5 G5)
+        (fountain C#6 A5 G5 E5) (fountain A5 G5 E5 C#5) (fountain G5 E5 C#5 A4)
+        (fountain E5 C#5 A4 G4) (fountain C#5 A4 G4 E4) (fountain A4 G4 E4 C#4)
+        (fountain G4 E4 C#4 A3) (fountain E4 C#4 A3 G3) (fountain C#4 A3 G3 E3)
+        (fountain A3 G3 E3 C#3) (fountain G3 E3 C#3 A2) (fountain E3 C#3 A2 G2)
+        (fountain C#3 E3 A3 C#4) (fountain E4 A4 C#5 E5) (fountain A5 C#6 E6 A6) (q A6 70)
+        (c (A4 C#5 E5 G5) 1/4 67) (c (A4 C#5 E5) 1/4 67) (c (C#4 E4 A4) 1/4 70)
+        (c (C#4 E4 G4) 1/4 67) (c (E4 G4) 1/4 67) (c (C#4 E4 A4) 3/4 70) (c (B3 D4 F4) 3/4 70)
+        (bars 4)))
+    (def cadenza-lower (phrase
+        (fountain A1 E2 A2 C#3) (fountain A1 C#3 E3 A3) (fountain A1 E2 A2 E3)
+        (fountain A1 E2 A2 C#3) (fountain G3 A3 C#4 E4) (fountain E3 G3 A3 C#4)
+        (fountain C#3 E3 G3 A3) (fountain E3 G3 A3 C#4) (fountain G3 A3 C#4 E4)
+        (fountain C#4 E4 G4 A4) (fountain A3 C#4 E4 G4) (fountain G3 A3 C#4 E4)
+        (fountain E3 G3 A3 C#4) (fountain G3 A3 C#4 E4) (fountain A3 C#4 E4 G4)
+        (fountain C#4 E4 G4 A4) (fountain C#4 E4 G4 A4) (fountain E4 G4 A4 C#5)
+        (fountain E4 G4 A4 C#5) (fountain G4 A4 C#5 E5) (fountain G4 A4 C#5 E5)
+        (fountain A4 C#5 E5 G5) (fountain A4 C#5 E5 G5) (fountain C#5 E5 G5 B5)
+        (fountain C#5 E5 G5 A5) (fountain A4 C#5 E5 G5) (fountain G4 A4 C#5 E5)
+        (fountain E4 G4 A4 C#5) (fountain C#4 E4 G4 A4) (fountain A3 C#4 E4 G4)
+        (fountain G3 A3 C#4 E4) (fountain E3 G3 A3 C#4) (fountain C#3 E3 G3 A3)
+        (fountain A2 C#3 E3 G3) (fountain G2 A2 C#3 E3) (fountain E2 G2 A2 C#3)
+        (fountain C#2 E2 G2 A2) (fountain A1 C#2 E2 G2) (fountain A1 E2 A2 C#3)
+        (fountain E3 A3 C#4 E4) (fountain A4 C#5 E5 A5) (fountain C#6 E6 A6 C#7) (bars 8)))
+    (def cadenza-pluck (phrase
+        (bars 18) (after (F#3 A3) 45) (after (F#3 A3) 41)
+        (after (F#3 A3) 43) (after (F#3 A3) 40)))
+    (def cadenza-bass (phrase
+        (bars 18) (down D2 62) (down D2 58) (down D2 60) (down D2 57)))
+
+    (def horns-horn (phrase
+        (c (F#3 A3) 1/4 78) (c (A3 D4) 1/4 75) (c (A3 D4 F#4) 1/4 75) (c (Bb3 C#4 E4 G4) 1/2 78)
+        (c (Bb3 C#4 E4 G4) 3/16 75) (c (A3 D4 F#4) 1/16 73) (c (A3 D4 F#4) 3/4 78)
+        (c (A3 D4 F#4) 3/4 78) (c (F#3 A3) 1/4 78) (c (A3 D4) 1/4 75) (c (A3 D4 F#4) 1/4 75)
+        (c (Bb3 C#4 E4 G4) 1/4 78) (c (A3 C#4 F#4) 3/8 75) (e E4 73) (c (A3 D4 A4) 1/2 78)
+        (q D4 75) (bars 9) (c (F#3 A3) 1/4 78) (c (A3 D4) 1/4 75) (c (A3 D4 F#4) 1/4 75)
+        (c (Bb3 C#4 E4 G4) 1/2 78) (c (Bb3 C#4 E4 G4) 3/16 75) (c (A3 D4 F#4) 1/16 73)
+        (c (A3 D4 F#4) 3/4 78) (c (A3 D4 F#4) 3/4 78) (c (F#3 A3) 1/4 78) (c (A3 D4) 1/4 75)
+        (c (A3 D4 F#4) 1/4 75) (c (Bb3 C#4 E4 G4) 1/4 78) (c (A3 C#4 F#4) 3/8 75) (e E4 73)
+        (c (A3 D4 A4) 1/2 78) (q D4 75) (bars 9)))
+    (def horns-reed (phrase
+        (bars 7) gap gap (e A3 78) (e B3 76) (e C#4 78) (e D4 76) (e D#4 81)
+        (e F#4 76) (e D#4 78) (e F#4 76) (e E4 78) gap gap gap (e C4 78) (e D4 76) (e D#4 78)
+        (e E4 76) (e F#4 81) (e A4 76) (e F#4 78) (e A4 76) (e G4 78) gap gap gap (e E4 78)
+        (e F#4 76) (e G4 78) (e A4 76) (e A#4 81) (e C#5 76) (e B4 78) (e A4 76) (e B4 78)
+        (e C#5 76) (e E5 81) (e D5 76) (e C#5 78) (e D5 76) (e B4 78) (e G4 76) (h F#4 81)
+        (q E4 78) (e E4 81) (e Eb4 76) (e D4 78) (e C#4 76) (e B3 78) (e Bb3 76) (bars 7) gap gap (e D4 83) (e E4 81) (e F#4 83) (e G#4 81) (e A4 86) (e B4 81)
+        (e G#4 83) (e B4 81) (e A4 83) gap gap gap (e F#4 83) (e G#4 81) (e A4 83) (e B4 81)
+        (e C#5 86) (e D5 81) (e B#4 83) (e D5 81) (e C#5 83) gap gap gap (e B#4 83) (e C#5 81)
+        (e D#5 83) (e E#5 81) (e F#5 86) (e G#5 81) (e A5 83) (e E#5 81) (e G#5 83) (e F#5 81)
+        (e A5 86) (e E#5 81) (e G#5 83) (e F#5 81) (e A5 83) (e F#5 81) (e A5 86) (e F#5 81)
+        (e A5 83) (e F#5 81) (e A5 83) (e E#5 81) (e F#5 86) (e A4 81) (e B4 83) (e C#5 81)
+        (e D5 83) (e E5 81)))
+    (def horns-silk (phrase
+        (bars 2) (w F#4 45) (w D4 45) (bars 8) (w F#4 45) (w G4 45) (w A#3 45) (w A3 45)
+        (bars 2) (w F#4 45) (w D4 45) (bars 8) (w C#5 45) (w A4 45) (w A4 45) (w F#4 45)))
+    (def horns-pluck (phrase
+        (after (F#3 A3) 56) (after (D3 E3 Bb3) 52) (after (F#3 A3) 54)
+        (after (F#3 A3) 51) (after (F#3 A3) 57) (after (D3 E3 Bb3) 55)
+        (after (F#3 A3) 56) (after (F#3 A3) 53) (after (F#3 A3 B3) 56)
+        (after (F#3 A3 C4) 52) (after (G3 B3 D4) 54) (after (E3 G3 B3) 51)
+        (after (F#3 A3 D4) 57) (after (G3 B3 D4) 55) (after (G3 Bb3 D4) 56)
+        (after (F#3 A3 C4) 53) (after (F#3 A3) 56) (after (D3 E3 Bb3) 52)
+        (after (F#3 A3) 54) (after (F#3 A3) 51) (after (F#3 A3) 57)
+        (after (D3 E3 Bb3) 55) (after (F#3 A3) 56) (after (F#3 G#3 B3) 53)
+        (after (E3 A3 C#4) 56) (after (G#3 B3 D4) 52) (after (F#3 A3 C#4) 54)
+        (after (G#3 B3 E#4) 51) (after (F#3 A3 C#4) 57) (after (G#3 B3 E#4) 55)
+        (after (F#3 A3 C#4) 56) (after (F#3 B3 D4) 53)))
+    (def horns-bass (phrase
+        (down D2 73) (down D2 69) (down D2 71) (down D2 68) (down D2 74)
+        (down D2 72) (down D2 73) (down D2 70) (down D#3 73) (down D2 69)
+        (down G2 71) (down E2 68) (down D2 74) (down G2 72) (down G2 73)
+        (down D2 70) (down D2 73) (down D2 69) (down D2 71) (down D2 68)
+        (down D2 74) (down D2 72) (down D2 73) (down D2 70) (down C#3 73)
+        (down E2 69) (down F#2 71) (down C#3 68) (down F#2 74) (down C#3 72)
+        (down F#2 73) (down B2 70)))
+
+    (def strings-horn (phrase
+        (bars 12) (w E4 61) (w D#4 61) (w E4 61) (q A3 61) (rest :length 1/2)
+        (bars 12) (w F#4 61) (w E4 61)))
+    (def strings-silk (phrase
+        (c (D5 F#5) 1/2 81) (c (A4 C#5) 1/4 78) (c (C#5 E5) 1/2 81) (c (D4 B4) 1/4 78)
+        (c (B4 D5) 1/2 81) (c (E4 G4) 1/4 78) bar (c (D5 G5) 1/2 81) (c (G4 D5) 1/4 78)
+        (c (C#5 F#5) 1/2 81) (c (G4 C#5) 1/4 78) (c (B4 E5) 1/2 81) (c (F#4 A4) 1/4 78) bar
+        (c (D5 F#5) 1/2 81) (c (A4 C#5) 1/4 78) (c (C#5 E5) 1/2 81) (c (D4 B4) 1/4 78)
+        (c (B4 D5) 1/2 81) (c (E4 G4) 1/4 78) bar (c (C#5 G5) 1/2 81) (c (G4 C#5) 1/4 78)
+        (c (D#5 G5) 1/2 81) (c (G#4 D#5) 1/4 78) (c (E5 G5) 1/2 81) (c (G4 E5) 1/4 78)
+        (c (A4 E5 A5) 1/8 81) (e A4 76) (e B4 78) (e C#5 76) (e D5 78) (e E5 76)
+        (c (D5 F#5) 1/2 89) (c (A4 C#5) 1/4 86) (c (C#5 E5) 1/2 89) (c (D4 B4) 1/4 86)
+        (c (B4 D5) 1/2 89) (c (E4 G4) 1/4 86) bar (c (D5 G5) 1/2 89) (c (G4 D5) 1/4 86)
+        (c (C#5 F#5) 1/2 89) (c (G4 C#5) 1/4 86) (c (B4 E5) 1/2 89) (c (F#4 A4) 1/4 86) bar
+        (c (D5 F#5) 1/2 89) (c (A4 C#5) 1/4 86) (c (C#5 E5) 1/2 89) (c (D4 B4) 1/4 86)
+        (c (B4 D5) 1/2 89) (c (E4 G4) 1/4 86) bar (c (A5 B5) 1/2 89) (c (D5 A5) 1/4 86)
+        (c (A5 B5) 1/2 89) (c (C5 A5) 1/4 86)))
+    (def strings-wind (phrase
+        (bars 3) (t C#6 79) (t D6 74) (t C#6 74) (e B5 76) gap (e C#6 76) gap (bars 3) (t D6 79) (t E6 74) (t D6 74) (e C#6 76) gap (e D6 76) gap (bars 3) (t C#6 79)
+        (t D6 74) (t C#6 74) (e B5 76) gap (e C#6 76) gap (bars 7) (t C#6 79)
+        (t D6 74) (t C#6 74) (e B5 76) gap (e C#6 76) gap (bars 3) (t D6 79) (t E6 74)
+        (t D6 74) (e C#6 76) gap (e D6 76) gap (bars 3) (t C#6 79) (t D6 74) (t C#6 74)
+        (e B5 76) gap (e C#6 76) gap (bars 2)))
+    (def strings-pluck (phrase
+        (after (F#3 A3 D4) 66) (after (E3 A3 C#4) 62) (after (F#3 B3 D4) 64)
+        (after (E3 A3 C#4) 61) (after (E3 G3 B3) 67) (after (E3 A3 C#4) 65)
+        (after (F#3 A3 D4) 66) (after (E3 A3 C#4) 63) (after (F#3 A3 D4) 66)
+        (after (E3 A3 C#4) 62) (after (F#3 B3 D4) 64) (after (E3 A3 C#4) 61)
+        (after (E3 A#3 C#4) 67) (after (A3 B3 D#4) 65) (after (G3 C#4 E4) 66)
+        (after (E3 A3 C#4) 63) (after (F#3 A3 D4) 66) (after (E3 A3 C#4) 62)
+        (after (F#3 B3 D4) 64) (after (E3 A3 C#4) 61) (after (E3 G3 B3) 67)
+        (after (E3 A3 C#4) 65) (after (F#3 A3 D4) 66) (after (E3 A3 C#4) 63)
+        (after (F#3 A3 D4) 66) (after (E3 A3 C#4) 62) (after (F#3 B3 D4) 64)
+        (after (E3 A3 C#4) 61) (after (F#3 A3 C#4) 67) (after (E3 A#3 C#4) 65)))
+    (def strings-bass (phrase
+        (down D2 83) (down A2 79) (down B2 81) (down A2 78) (down E2 84)
+        (down A2 82) (down D2 83) (down A2 80) (down D2 83) (down A2 79)
+        (down B2 81) (down A2 78) (down F#2 84) (down B2 82) (down A2 83)
+        (down A2 80) (down D2 83) (down A2 79) (down B2 81) (down A2 78)
+        (down E2 84) (down A2 82) (down D2 83) (down A2 80) (down D2 83)
+        (down A2 79) (down B2 81) (down A2 78) (down F#2 84) (down F#2 82)))
+
+    (def return-silk (phrase
+        (c (C#5 C#6) 1/8 83) gap (e E5 80) (e F#5 78) (e G5 80) (e G#5 78) (e A5 83) gap (e D4 80)
+        (e B3 78) (e F#3 80) (e A3 78)))
+    (def return-pluck (phrase
+        (after (E3 A#3 C#4) 67) (after (F#3 B3 D4) 63)))
+    (def return-bass (phrase
+        (down F#2 84) (down B2 80)))
+
+    (def lift-silk (phrase
+        (c (B4 B5) 1/8 84) gap (e G5 81) (e G#5 79) (e A5 81) (e B5 79) (e C#6 84) gap
+        (c (D5 D6) 1/4 81) (c (D#5 D#6) 1/4 81)))
+    (def lift-pluck (phrase
+        (after (A3 B3 D#4) 69) (after (E3 G3 B3) 65)))
+    (def lift-bass (phrase
+        (down B2 86) (down E2 82)))
+
+    (def dolce-silk (phrase
+        (h E5 61) (q A4 58) beat (q B4 58) (q C5 58) (h D5 61) (q G4 58) beat (q A4 58) (q B4 58)
+        (h C5 61) (q E4 58) (h B4 61) (q G4 58) (h B4 61) (q A4 58) beat (q D5 58) (q D#5 58)
+        (h E5 61) (q A4 58) beat (q B4 58) (q C5 58) (h D5 61) (q G4 58) beat (q B4 58) (q E#4 58)
+        (q F#4 61) (q B4 58) (q D5 58) (h D5 61) (q C#5 58) (bars 2) (h E5 67) (q A4 64) beat
+        (q B4 64) (q C5 64) (h D5 67) (q G4 64) beat (q A4 64) (q B4 64) (h C5 67) (q E4 64)
+        (h B4 67) (q G4 64) (h B4 67) (q A4 64) beat (q D5 64) (q D#5 64) (h E5 67) (q A4 64) beat
+        (q B4 64) (q C5 64) (h D5 67) (q G4 64) beat (q B4 64) (q E#4 64) (q F#4 67) (q B4 64)
+        (q D5 64) (h D5 67) (q C#5 64)))
+    (def dolce-wind (phrase
+        (h E6 66) (q A5 63) beat (q B5 63) (q C6 63) (h D6 66) (q G5 63) beat (q A5 63) (q B5 63)
+        (h C6 66) (q E5 63) (h B5 66) (q G5 63) (h B5 66) (q A5 63) beat (q D6 63) (q D#6 63)
+        (h E6 66) (q A5 63) beat (q B5 63) (q C6 63) (h D6 66) (q G5 63) beat (q B5 63) (q E#5 63)
+        (q F#5 66) (q B5 63) (q D6 63) (h D6 66) (q C#6 63) (c (B4 G5) 1/8 66) gap (e D5 63)
+        (e F#5 61) (e G#5 63) (e A#5 61) (e B5 66) gap (c (D5 D6) 1/4 63) (c (D#5 D#6) 1/4 63)
+        (h E6 76) (q A5 73) beat (q B5 73) (q C6 73) (h D6 76) (q G5 73) beat (q A5 73) (q B5 73)
+        (h C6 76) (q E5 73) (h B5 76) (q G5 73) (h B5 76) (q A5 73) beat (q D6 73) (q D#6 73)
+        (h E6 76) (q A5 73) beat (q B5 73) (q C6 73) (h D6 76) (q G5 73) beat (q B5 73) (q E#5 73)
+        (q F#5 76) (q B5 73) (q D6 73) (h D6 76) (q C#6 73)))
+    (def dolce-pluck (phrase
+        (after (E3 G3 B3) 50) (after (G3 C#4 E4) 46) (after (F#3 A3 D4) 48)
+        (after (F#3 B3 D4) 45) (after (E3 A3 C#4) 51) (after (G3 C#4 E4) 49)
+        (after (F#3 A3 D4) 50) (after (A3 B3 D#4) 47) (after (E3 G3 B3) 50)
+        (after (G3 C#4 E4) 46) (after (F#3 A3 D4) 48) (after (F#3 B3 D4) 45)
+        (after (F#3 A3 D4) 51) (after (G3 C#4 E4) 49) (after (F#3 A3 D4) 50)
+        (after (A3 B3 D#4) 47) (after (E3 G3 B3) 50) (after (G3 C#4 E4) 46)
+        (after (F#3 A3 D4) 48) (after (F#3 B3 D4) 45) (after (E3 A3 C#4) 51)
+        (after (G3 C#4 E4) 49) (after (F#3 A3 D4) 50) (after (A3 B3 D#4) 47)
+        (after (E3 G3 B3) 50) (after (G3 C#4 E4) 46) (after (F#3 A3 D4) 48)
+        (after (F#3 B3 D4) 45) (after (F#3 A3 D4) 51) (after (G3 C#4 E4) 49)))
+    (def dolce-bass (phrase
+        (down E2 67) (down A2 63) (down D2 65) (down B2 62) (down A2 68)
+        (down A2 66) (down D2 67) (down B2 64) (down E2 67) (down A2 63)
+        (down D2 65) (down B2 62) (down D2 68) (down A2 66) (down D2 67)
+        (down B2 64) (down E2 67) (down A2 63) (down D2 65) (down B2 62)
+        (down A2 68) (down A2 66) (down D2 67) (down B2 64) (down E2 67)
+        (down A2 63) (down D2 65) (down B2 62) (down D2 68) (down A2 66)))
+
+    (def con-anima-horn (phrase
+        (bars 4) (w E3 58) (w G#3 58) (w A3 58) (w A3 58) (w F#3 58) (w F#3 58) (w G3 58)
+        (w G3 58) (w F#3 58) (w F#3 58) (w E3 58) (w E3 58) (bars 8) (c (G3 D4) 3/4 58)
+        (c (G3 D4) 3/4 58) (c (B3 F#4) 3/4 58) (c (B3 D4) 3/4 58) (c (A3 D4) 3/4 58)
+        (c (E3 A3) 3/4 58) (c (F#3 A3) 3/4 58) bar))
+    (def con-anima-reed (phrase
+        (bars 24) (h B4 72) (q B3 69) (q B3 72) (q D4 69) (q F#4 69) (h B4 72)
+        (q B3 69) (q B3 72) (q D4 69) (q G4 69) (h B4 72) (q F#4 69) (q G4 72)
+        (note :pitch F#4 :length 3/8 :velocity 69) (e C#4 67) (h E4 72) (q D4 69) (e D4 72) gap
+        (q D5 69) (q D#5 69)))
+    (def con-anima-silk (phrase
+        (w F#4 82) (w G4 82) (w F#4 82) (s E4 82) (s F#4 77) (e E4 77) (q D#4 79) (q E4 79)
+        (h G4 82) (q F#4 79) (h F#4 82) (q E4 79) (h E4 82) (q D4 79) (s C#4 82) (s D4 77)
+        (e C#4 77) (q C#4 79) (q D4 79) (h F#4 82) (q B3 79) (s A3 82) (s B3 77) (e A3 77)
+        (q G#3 79) (q B3 79) (h D4 82) (q G3 79) (q G3 82) (q B3 79) (q D4 79) (h D4 82)
+        (q A#3 79) (q F#3 82) (q A#3 79) (q D4 79) (h B3 82) (q A3 79) (e A3 82) (e A#3 77)
+        (e B3 79) (e C#4 77) (e D4 79) (e E4 77) (w F#4 95) (w G4 95) (w F#4 95) (s E4 95)
+        (s F#4 90) (e E4 90) (q D#4 92) (q E4 92) (h G4 95) (q F#4 92) (h F#4 95) (q E4 92)
+        (h E4 95) (q D4 92) (s C#4 95) (s D4 90) (e C#4 90) (q C#4 92) (q D4 92) (h B4 95)
+        (q B3 92) (q B3 95) (q D4 92) (q F#4 92) (h B4 95) (q B3 92) (q B3 95) (q D4 92) (q G4 92)
+        (h B4 95) (q F#4 92) (q G4 95) (note :pitch F#4 :length 3/8 :velocity 92) (e C#4 90)
+        (h E4 95) (q D4 92) (e D4 95) gap (q D5 92) (q D#5 92)))
+    (def con-anima-pluck (phrase
+        (after (F#3 A3 D4) 63) (after (F#3 A3 D4) 59) (after (F#3 B3 D4) 61)
+        (after (G#3 B3 D4) 58) (after (A3 B3 D#4) 64) (after (E3 G3 B3) 62)
+        (after (G3 B3 D4) 63) (after (G3 B3 D4) 60) (after (E3 A#3 C#4) 63)
+        (after (E3 A#3 C#4) 59) (after (F#3 B3 D4) 61) (after (F#3 B3 D4) 58)
+        (after (E3 A#3 C#4) 64) (after (E3 A#3 C#4) 62) (after (E3 G3 B3) 63)
+        (after (E3 G3 B3) 60) (after (F#3 A3 D4) 63) (after (F#3 A3 D4) 59)
+        (after (F#3 B3 D4) 61) (after (G#3 B3 D4) 58) (after (A3 B3 D#4) 64)
+        (after (E3 G3 B3) 62) (after (G3 B3 D4) 63) (after (G3 B3 D4) 60)
+        (after (G3 B3 D4) 63) (after (G3 B3 D4) 59) (after (F#3 B3 D4) 61)
+        (after (G3 B3 D4) 58) (after (F#3 A3 D4) 64) (after (G3 C#4 E4) 62)
+        (after (F#3 A3 D4) 63) (after (A3 B3 D#4) 60)))
+    (def con-anima-bass (phrase
+        (down D2 80) (down D2 76) (down B2 78) (down E2 75) (down B2 81)
+        (down E2 79) (down G2 80) (down G2 77) (down F#2 80) (down F#2 76)
+        (down B2 78) (down B2 75) (down F#2 81) (down F#2 79) (down E2 80)
+        (down E2 77) (down D2 80) (down D2 76) (down B2 78) (down E2 75)
+        (down B2 81) (down E2 79) (down G2 80) (down G2 77) (down G2 80)
+        (down G2 76) (down B2 78) (down G2 75) (down D2 81) (down A2 79)
+        (down D2 80) (down B2 77)))
+
+    (def sweep-silk (phrase
+        (h E5 68) (q A4 65) beat (q B4 65) (q C5 65) (h D5 68) (q G4 65) beat (q A4 65) (q B4 65)
+        (h C5 68) (q E4 65) (h B4 68) (q G4 65) (h B4 68) (q A4 65) beat (q D5 65) (q D#5 65)
+        (h E5 68) (q A4 65) beat (q B4 65) (q C5 65) (h D5 68) (q G4 65) beat (q B4 65) (q C#5 65)
+        (h D5 68) (q E4 65) (h D5 68) (q E4 65)))
+    (def sweep-wind (phrase
+        (h E6 76) (q A5 73) beat (q B5 73) (q C6 73) (h D6 76) (q G5 73) beat (q A5 73) (q B5 73)
+        (h C6 76) (q E5 73) (h B5 76) (q G5 73) (h B5 76) (q A5 73) beat (q D6 73) (q D#6 73)
+        (h E6 76) (q A5 73) beat (q B5 73) (q C6 73) (h D6 76) (q G5 73) beat (q B5 73) (q C#6 73)
+        (h D6 76) (q E5 73) (h D6 76) (q E5 73)))
+    (def sweep-pluck (phrase
+        (after (E3 G3 B3) 58) (after (G3 C#4 E4) 54) (after (F#3 A3 D4) 56)
+        (after (F#3 B3 D4) 53) (after (E3 A3 C#4) 59) (after (G3 C#4 E4) 57)
+        (after (F#3 A3 D4) 58) (after (A3 B3 D#4) 55) (after (E3 G3 B3) 58)
+        (after (G3 C#4 E4) 54) (after (F#3 A3 D4) 56) (after (F#3 B3 D4) 53)
+        (after (F#3 A3 D4) 59) (after (G3 C#4 E4) 57)))
+    (def sweep-bass (phrase
+        (down E2 75) (down A2 71) (down D2 73) (down B2 70) (down A2 76)
+        (down A2 74) (down D2 75) (down B2 72) (down E2 75) (down A2 71)
+        (down D2 73) (down B2 70) (down D2 76) (down A2 74)))
+
+    (def bridge-horn (phrase
+        (bars 4) (rest :length 1/2) (q G3 59) (q A3 62) (q B3 59) (q D4 59) (q D4 62) (q B3 59)
+        (q D4 59) (q C#4 62) (q B3 59) (q A3 59)))
+    (def bridge-silk (phrase
+        (c (D5 B5) 1/4 87) (q E5 84) (c (D5 B5) 1/4 84) (q E5 87) (c (D5 B5) 1/4 84) (q E5 84)
+        (q B4 87) (q E4 84) (q B4 84) (q E4 87) (q B4 84) (q E4 84) (t B5 87) (t C#6 82) (t B5 82)
+        (e E5 84) gap beat (bars 3)))
+    (def bridge-pluck (phrase
+        (after (F#3 A3 D4) 50) (after (G3 C#4 E4) 46) (after (F#3 A3 D4) 48)
+        (after (G3 C#4 E4) 45) (after (F#3 A3 D4) 51) (bars 3)))
+    (def bridge-bass (phrase
+        (down D2 67) (down A2 63) (down D2 65) (down A2 62) (down D2 68)
+        (bars 3)))
+
+    (def into-coda-silk (phrase
+        (c (C#5 C#6) 1/8 95) gap (e E5 92) (e F#5 90) (e G5 92) (e G#5 90) (e A5 95) (e G#5 90)
+        (e A5 92) (e A#5 90) (e B5 92) (e C#6 90)))
+    (def into-coda-pluck (phrase
+        (after (E3 A#3 C#4) 72) (after (F#3 B3 D4) 68)))
+    (def into-coda-bass (phrase
+        (down F#2 89) (down B2 85)))
+
+    (def coda-horn (phrase
+        (w D4 64) (w A3 64) (w D4 64) bar (w F#4 64) (w G4 64) (w D4 64) (bars 9) (w D4 64)
+        (w Eb4 64) (w F4 64) (w G4 64) (w A4 64) (w Bb4 64) (w B4 64) (w C#5 64)))
+    (def coda-reed (phrase
+        (bars 16) (e Bb3 67) (e C4 62) (e A3 64) (e C4 62) (e Bb3 64) (e D4 62)
+        (e C4 67) (e D4 62) (e B3 64) (e D4 62) (e C4 64) (e Eb4 62) (e D4 67) (e Eb4 62)
+        (e C#4 64) (e Eb4 62) (e D4 64) (e F4 62) (e E4 67) (e F4 62) (e D#4 64) (e F4 62)
+        (e E4 64) (e G4 62) (e F#4 67) (e G4 62) (e F#4 64) (e A4 62) (e G4 64) (e A4 62)
+        (e G4 67) (e Bb4 62) (e A4 64) (e Bb4 62) (e A4 64) (e C5 62) (e B4 67) (e C5 62)
+        (e B4 64) (e D5 62) (e C#5 64) (e D5 62) (e C#5 67) (e E5 62) (e D5 64) (e F5 62)
+        (e E5 64) (e G5 62)))
+    (def coda-silk (phrase
+        (c (D5 D6) 3/4 95) (c (C#5 C#6) 1/2 95) (c (C#5 C#6) 3/16 92) (c (D5 D6) 1/16 90)
+        (e D6 95) (e C#6 90) (e B5 92) (e A5 90) (e B5 92) (e A5 90) (e F#5 95) (e D5 90)
+        (e F#5 92) (e A5 90) (e B5 92) (e D6 90) (c (F#5 F#6) 3/4 95) (c (G5 G6) 1/4 95)
+        (c (A5 A6) 1/4 92) (c (G5 G6) 1/4 92) (e F#6 95) (e E6 90) (e D6 92) (e A5 90) (e F#5 92)
+        (e A5 90) (e C6 95) gap (e F4 92) (e G4 90) (e G#4 92) (e A4 90) (e Bb4 66) (e C5 61)
+        (e A4 63) (e C5 61) (e Bb4 63) (e G5 61) (q F5 66) (e A4 63) (e Bb4 61) (e C5 63)
+        (e C#5 61) (e D5 66) (e Eb5 61) (e C#5 63) (e Eb5 61) (e D5 63) (e Bb4 61) (e D5 66)
+        (e C5 61) (e E4 63) (e F#4 61) (e G#4 63) (e A4 61) (e Bb4 66) (e C5 61) (e A4 63)
+        (e C5 61) (e Bb4 63) (e G5 61) (q F5 66) (e A4 63) (e Bb4 61) (e C5 63) (e C#5 61)
+        (e D5 66) (e Eb5 61) (e C#5 63) (e Eb5 61) (e D5 63) (e Bb4 61) (e D5 66) (e C5 61)
+        (e E4 63) (e F#4 61) (e G#4 63) (e A4 61) (e Bb4 62) (e C5 57) (e A4 59) (e C5 57)
+        (e Bb4 59) (e D5 57) (e C5 62) (e D5 57) (e B4 59) (e D5 57) (e C5 59) (e Eb5 57)
+        (e D5 62) (e Eb5 57) (e C#5 59) (e Eb5 57) (e D5 59) (e F5 57) (e E5 62) (e F5 57)
+        (e D#5 59) (e F5 57) (e E5 59) (e G5 57) (e F#5 62) (e G5 57) (e F#5 59) (e A5 57)
+        (e G5 59) (e A5 57) (e G5 62) (e Bb5 57) (e A5 59) (e Bb5 57) (e A5 59) (e C6 57)
+        (e B5 62) (e C6 57) (e B5 59) (e D6 57) (e C#6 59) (e D6 57) (e C#6 62) (e E6 57)
+        (e D6 59) (e F6 57) (e E6 59) (e G6 57)))
+    (def coda-pluck (phrase
+        (after (F#3 A3 D4) 65) (after (E3 G3 C#4) 61) (after (F#3 A3 D4) 63)
+        (after (F#3 A3 D4) 60) (after (F#3 A3 D4) 66) (after (D3 E3 Bb3) 64)
+        (after (F#3 A3 D4) 65) (after (F3 A3 C4) 62) (after (F3 Ab3 D4) 61)
+        (after (F3 A3 C4) 58) (after (G3 Bb3 Eb4) 61) (after (F3 A3 C4) 59)
+        (after (F3 Ab3 D4) 66) (after (F3 A3 C4) 65) (after (G3 Bb3 Eb4) 67)
+        (after (F3 A3 C4) 65) (after (G3 Bb3 D4) 69) (after (F3 Ab3 C4) 66)
+        (after (G3 Bb3 Eb4) 69) (after (E3 G3 C4) 67) (after (F#3 A3 D4) 74)
+        (after (G3 Bb3 D4) 73) (after (F#3 A3 C#4) 75) (after (G3 C#4 E4) 73)))
+    (def coda-bass (phrase
+        (down D2 82) (down D2 78) (down D2 80) (down D2 77) (down D2 83)
+        (down D2 81) (down D2 82) (down F2 79) (down Bb2 78) (down F2 75)
+        (down Eb2 78) (down F2 76) (down Bb2 83) (down F2 82) (down Eb2 84)
+        (down F2 82) (down G2 86) (down F2 83) (down Eb2 86) (down C3 84)
+        (down D2 91) (down G2 90) (down F#2 92) (down A2 90)))
+
+    (def brass-horn (phrase
+        (q F4 80) (q C4 77) (q F4 77) (h Bb4 80) (q A4 77) (w F4 80) (w F4 80) (q F4 80) (q A4 77)
+        (q C5 77) (h Bb4 80) (q A4 77) (w A4 80)))
+    (def brass-silk (phrase
+        (e F6 81) gap (c (A4 C5 F5) 1/4 78) (c (A4 F5 A5) 1/4 78) (c (Bb4 E5 G5 Bb5) 1/2 81)
+        (c (Bb4 E5 G5 Bb5) 3/16 78) (c (A4 C5 F5 A5) 1/16 76) (c (A4 F5 A5) 3/4 81)
+        (c (A4 F5 A5) 3/4 81) (c (F4 A4 C5) 1/4 81) (c (A4 C5 F5) 1/4 78) (c (C5 F5 A5) 1/4 78)
+        (c (Bb4 E5 G5 Bb5) 1/2 81) (c (Bb4 E5 G5 Bb5) 3/16 78) (c (A4 C5 F5 A5) 1/16 76) (e F5 81)
+        (e G5 76) (e F5 78) (e E5 76) (e F5 78) (e G5 76)))
+    (def brass-pluck (phrase
+        (after (E3 G3 C4) 69) (after (G3 Bb3 D4) 65) (after (E3 G3 C4) 67)
+        (after (E3 G3 C4) 64) (after (G3 Bb3 D4) 70) (after (E3 G3 C4) 68)
+        (after (E3 A#3 C#4) 69)))
+    (def brass-bass (phrase
+        (down C3 86) (down G2 82) (down C3 84) (down C3 81) (down G2 87)
+        (down C3 85) (down F#2 86)))
+
+    (def race-silk (phrase
+        (e A5 94) (e G#5 89) (e A5 91) (e Bb5 89) (e B5 91) (e C6 89)))
+    (def race-pluck (phrase
+        (after (E3 A#3 C#4) 72)))
+    (def race-bass (phrase
+        (down F#2 89)))
+
+    (def flight-silk (phrase
+        (c (D5 D6) 1/2 92) (c (A4 A5) 1/4 89) (c (D5 D6) 1/2 92) (c (A#4 A#5) 1/4 89) (e C#6 92)
+        (e B5 87) (e A#5 89) (e B5 87) (e G5 89) (e E5 87) (t B5 92) (t C#6 87) (t B5 87)
+        (e A#5 89) gap (e B5 89) gap (c (C#5 C#6) 1/2 92) (c (G4 G5) 1/4 89) (c (C#5 C#6) 1/2 92)
+        (c (G#4 G#5) 1/4 89) (e B5 92) (e A5 87) (e G#5 89) (e A5 87) (e F#5 89) (e D5 87)
+        (t A5 92) (t B5 87) (t A5 87) (e G#5 89) gap (e A5 89) gap (c (Bb4 Bb5) 1/2 92)
+        (c (F4 F5) 1/4 89) (c (G#4 G#5) 1/2 92) (c (E4 E5) 1/4 89) (q A5 76) (q G5 73) (t F#5 73)
+        (t G5 71) (t F#5 71) (e E5 76) gap (t G5 73) (t A5 71) (t G5 71) (e E5 73) gap (t G#5 76)
+        (t A5 71) (t G#5 71) (e F5 73) gap (t A5 73) (t Bb5 71) (t A5 71) (e F#5 76) gap
+        (t Bb5 73) (t C6 71) (t Bb5 71) (e G5 73) gap (t B5 76) (t C6 71) (t B5 71) (e G#5 73) gap
+        (t C#6 73) (t D6 71) (t C#6 71) (e A5 76) gap (t D#6 73) (t E6 71) (t D#6 71) (e A5 73)
+        gap))
+    (def flight-wind (phrase
+        (bars 3) (t B6 68) (t C#7 63) (t B6 63) (e A#6 65) gap (e B6 65) gap (bars 3) (t A6 68) (t B6 63) (t A6 63) (e G#6 65) gap (e A6 65) gap (bars 2) (q A5 68)
+        (q G5 65) (t F#5 65) (t G5 63) (t F#5 63) (e E5 68) gap (t G5 65) (t A5 63) (t G5 63)
+        (e E5 65) gap (t G#5 68) (t A5 63) (t G#5 63) (e F5 65) gap (t A5 65) (t Bb5 63) (t A5 63)
+        (e F#5 68) gap (t Bb5 65) (t C6 63) (t Bb5 63) (e G5 65) gap (t B5 68) (t C6 63) (t B5 63)
+        (e G#5 65) gap (t C#6 65) (t D6 63) (t C#6 63) (e A5 68) gap (t D#6 65) (t E6 63)
+        (t D#6 63) (e A5 65) gap))
+    (def flight-pluck (phrase
+        (after (F#3 A3 D4) 65) (after (E3 A#3 C#4) 61) (after (F#3 B3 D4) 63)
+        (after (F#3 B3 D4) 60) (after (E3 A3 C#4) 66) (after (G#3 B3 E#4) 64)
+        (after (F#3 A3 C#4) 65) (after (F#3 A3 C#4) 62) (after (G3 Bb3 D4) 61)
+        (after (G#3 B3 D4) 58) (after (E3 A3 C#4) 61) (after (G3 C#4 E4) 59)
+        (after (D3 E3 Bb3) 66) (after (G3 Bb3 D4) 65) (after (G3 C#4 E4) 67)
+        (after (G3 C#4 E4) 65)))
+    (def flight-bass (phrase
+        (down D2 82) (down F#2 78) (down B2 80) (down B2 77) (down A2 83)
+        (down C#3 81) (down F#2 82) (down F#2 79) (down G2 78) (down E2 75)
+        (down A2 78) (down A2 76) (down D2 83) (down G2 82) (down A2 84)
+        (down A2 82)))
+
+    (def finale-horn (phrase
+        (bars 4) (q D4 86) beat (q A3 83) (q D4 86) beat (q A3 83) (q D4 86) beat (q A3 83)
+        (q D4 86) beat (q A3 83) (q A3 86) (q D4 83) (q F#4 83) (q G4 86) (h A4 83) (q D4 86)
+        (q D4 83) (q D4 83) (c (D3 D4) 1/4 86) (rest :length 1/2)))
+    (def finale-silk (phrase
+        (c (D5 F#5 B5) 1/8 91) gap (t A5 88) (t B5 86) (t A5 86) (e F#5 88) gap (t G5 91)
+        (t A5 86) (t G5 86) (e E5 88) gap (c (F#5 A5) 1/8 88) gap (c (D5 F#5 B5) 1/8 91) gap
+        (t A5 88) (t B5 86) (t A5 86) (e F#5 88) gap (t G5 91) (t A5 86) (t G5 86) (e E5 88) gap
+        (c (F#5 A5) 1/8 88) gap (c (D5 F#5 B5) 1/8 91) gap (c (F#5 A5) 1/12 88) (t B5 86)
+        (t A5 86) (c (D5 G5) 1/8 88) gap (c (D5 F#5 B5) 1/8 91) gap (c (F#5 A5) 1/12 88) (t B5 86)
+        (t A5 86) (c (D5 G5) 1/8 88) gap (c (D5 F#5 B5) 1/8 91) gap (c (F#5 A5) 1/12 88) (t B5 86)
+        (t A5 86) (c (D5 G5) 1/8 88) gap (c (D5 F#5 B5) 1/8 91) gap (c (F#5 A5) 1/12 88) (t B5 86)
+        (t A5 86) (c (D5 G5) 1/8 88) gap (c (C#5 E5 A5) 1/4 91) (c (E5 A5 D6) 1/4 88)
+        (c (A5 D6 F#6) 1/4 88) (c (G5 D6 G6) 1/4 91) (c (A5 C#6 E6 A6) 1/2 88)
+        (c (D5 F#5 A5 D6) 1/4 91) (c (A4 D5) 1/4 88) (c (F#4 A4 D5) 1/4 88)
+        (c (D5 F#5 A5 D6) 1/4 91) (rest :length 1/2)))
+    (def finale-harp (phrase
+        (bars 8) (fountain D3 F#3 A3 D4) (fountain F#4 A4 D5 F#5) (fountain A5 D6 F#6 A6)
+        (fountain G6 E6 C#6 A5) (fountain G5 E5 C#5 A4) (fountain G4 E4 C#4 A3)
+        (c (D3 F#3 A3) 1/4 89) (c (D4 F#4 A4) 1/4 86) (c (D5 F#5 A5) 1/4 86)
+        (c (D4 A4 D5 F#5) 1/4 89) (rest :length 1/2)))
+    (def finale-pluck (phrase
+        (after (F#3 A3 D4) 75) (after (G3 C#4 E4) 71) (after (F#3 A3 D4) 74)
+        (after (G3 C#4 E4) 71) (after (F#3 A3 D4) 78) (after (G3 C#4 E4) 76)
+        (after (F#3 A3 D4) 78) (after (G3 C#4 E4) 75) (after (F#3 A3 D4) 79)
+        (after (G3 C#4 E4) 75) (after (F#3 A3 D4) 78) bar))
+    (def finale-bass (phrase
+        (down D2 92) (down D2 88) (down D2 91) (down D2 88) (down D2 95) (down D2 93) (down D2 95) (down D2 92) (q D2 92)
+        (q A2 89) (q D3 89) (q G2 92) (h A2 89) (q D2 92) (q D3 89) (q A2 89) (q D2 92)
+        (rest :length 1/2)))
+
+    (def part-horn (phrase
+        overture-horn cadenza-horn horns-horn strings-horn (bars 2) horns-horn strings-horn
+        (bars 32) con-anima-horn (bars 14) bridge-horn horns-horn strings-horn (bars 2) coda-horn
+        brass-horn (bars 33) finale-horn))
+
+    (def part-reed (phrase
+        (bars 38) horns-reed (bars 32) horns-reed (bars 62) con-anima-reed
+        (bars 22) horns-reed (bars 32) coda-reed (bars 52)))
+
+    (def part-silk (phrase
+        overture-silk (bars 22) horns-silk strings-silk return-silk
+        horns-silk strings-silk lift-silk dolce-silk con-anima-silk sweep-silk bridge-silk
+        horns-silk strings-silk into-coda-silk coda-silk brass-silk race-silk flight-silk
+        flight-silk finale-silk))
+
+    (def part-wind (phrase
+        (bars 70)
+        strings-wind (bars 34) strings-wind (bars 2) dolce-wind
+        (bars 32) sweep-wind (bars 40)
+        strings-wind (bars 34)
+        flight-wind flight-wind (bars 12)))
+
+    (def part-harp (phrase
+        overture-harp cadenza-harp (bars 340) finale-harp))
+
+    (def part-lower (phrase
+        (bars 16) cadenza-lower (bars 352)))
+
+    (def part-pluck (phrase
+        (bars 16) cadenza-pluck horns-pluck strings-pluck return-pluck horns-pluck
+        strings-pluck lift-pluck dolce-pluck con-anima-pluck sweep-pluck bridge-pluck horns-pluck
+        strings-pluck into-coda-pluck coda-pluck brass-pluck race-pluck flight-pluck flight-pluck
+        finale-pluck))
+
+    (def part-bass (phrase
+        overture-bass cadenza-bass horns-bass strings-bass return-bass horns-bass strings-bass
+        lift-bass dolce-bass con-anima-bass sweep-bass bridge-bass horns-bass strings-bass
+        into-coda-bass coda-bass brass-bass race-bass flight-bass flight-bass finale-bass))
+
+    (def waltz (score :title "Вальс цветов" :tempo 156 :meter 3/4
+        :parts (
+            (part :name "French Horn" :program 60 :pan 47 :phrase part-horn)
+            (part :name "Clarinet" :program 71 :pan 76 :phrase part-reed)
+            (part :name "Strings" :program 48 :pan 43 :phrase part-silk)
+            (part :name "Flute" :program 73 :pan 88 :phrase part-wind)
+            (part :name "Harp I" :program 46 :pan 82 :phrase part-harp)
+            (part :name "Harp II" :program 46 :pan 52 :phrase part-lower)
+            (part :name "Pizzicato" :program 45 :pan 30 :phrase part-pluck)
+            (part :name "Double Bass" :program 32 :pan 64 :phrase part-bass))))
+)

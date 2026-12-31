@@ -84,6 +84,15 @@ void main() {
     }
   });
 
+  test('written meter preserves compound signatures and defaults to 4/4', () {
+    final score = readPhrase('(rest :length 1)');
+    expect(score.meter.toString(), '4/4');
+    expect(Meter(6, 8).toString(), '6/8');
+    expect(Meter(6, 8).length, Meter(3, 4).length);
+    expect(() => Meter(0, 4), throwsFormatException);
+    expect(() => Meter(3, 5), throwsFormatException);
+  });
+
   test('track endings retain trailing rests and skip percussion channel', () {
     final part = readPhrase('''(phrase (note :pitch C4 :length 1/4)
       (rest :length 3/4))''').parts.single;

@@ -2,6 +2,8 @@
     (export main)
 
     (import composition)
+    (import flowers)
+    (import tidal)
 
     (def (lane track)
         (column :spacing 3 :main-axis-size main-axis-size.min
@@ -42,7 +44,9 @@
                         (column :main-axis-size main-axis-size.min
                             :cross-axis-alignment cross-axis-alignment.start
                             :spacing 6 :children (
-                                (text :text player.title :style theme.text-theme.headline-large)
+                                (if (contains? "selector" player)
+                                    player.selector
+                                    (text :text player.title :style theme.text-theme.headline-large))
                                 (text :text player.info :style theme.text-theme.body-medium)))
                         (controls player)
                         (column :main-axis-size main-axis-size.min
@@ -52,7 +56,7 @@
 
     (def (index-route args)
         (route :screen (material :child (safe-area
-            :child (music-player :score piece :builder panel)))))
+            :child (music-player :score piece :alternatives (list waltz tidal) :builder panel)))))
 
     (def (main args)
         (app :routes (:index index-route)))

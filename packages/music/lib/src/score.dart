@@ -124,14 +124,42 @@ final class Part {
   final int pan;
 }
 
+/// Written meter. Keep both numbers because 3/4 and 6/8 have different grids.
+final class Meter {
+  const Meter._(this.beats, this.unit);
+  static const common = Meter._(4, 4);
+
+  factory Meter(int beats, int unit) {
+    if (beats < 1 ||
+        beats > 255 ||
+        unit < 1 ||
+        unit > 128 ||
+        (unit & (unit - 1)) != 0) {
+      throw const FormatException('Expected a MIDI meter such as 3/4');
+    }
+    return Meter._(beats, unit);
+  }
+
+  final int beats;
+  final int unit;
+  Rational get length => Rational.fromInt(beats, unit);
+  @override
+  String toString() => '$beats/$unit';
+}
+
 final class Score {
-  Score(this.title, Iterable<Part> parts, {this.tempo = 120})
-    : parts = List.unmodifiable(parts) {
+  Score(
+    this.title,
+    Iterable<Part> parts, {
+    this.tempo = 120,
+    this.meter = Meter.common,
+  }) : parts = List.unmodifiable(parts) {
     if (this.parts.isEmpty) throw const FormatException('Empty score');
     if (tempo <= 0) throw const FormatException('Tempo must be positive');
   }
 
   final String title;
+  final Meter meter;
   final List<Part> parts;
 
   /// Quarter notes per minute.

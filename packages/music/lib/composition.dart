@@ -14,7 +14,7 @@ import 'package:music/module.dart';
 import 'package:music/music.dart';
 import 'package:music/parser.dart';
 
-/// Evaluate a standalone Glue module exporting a score named `piece`.
+/// Evaluate a standalone Glue module with a single export, or an explicit `piece`.
 Score readComposition(String source) {
   final expression = musicParser
       .parse(source)
@@ -31,13 +31,16 @@ Score readComposition(String source) {
     ]),
   );
   reregisterModule(runtime.registry, module);
+  final name = module.exports.length == 1 ? module.exports.single : 'piece';
   return runEval(
-    importModule(module.name).bind((_) => eval(const IrSymbol('piece'))),
+    importModule(module.name).bind((_) => eval(IrSymbol(name))),
     runtime,
   ).match(
     (e) => throw FormatException(e.toString()),
     (pair) =>
         to<Score>(pair.$1) ??
-        (throw const FormatException('Export a score named piece')),
+        (throw const FormatException(
+          'Export a single score or a score named piece',
+        )),
   );
 }

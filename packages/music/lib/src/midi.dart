@@ -50,6 +50,15 @@ Uint8List encodeMidi(Score score) {
         (micros >> 8) & 255,
         micros & 255,
       ])
+      ..event(0, [
+        0xff,
+        0x58,
+        4,
+        score.meter.beats,
+        score.meter.unit.bitLength - 1,
+        24,
+        8,
+      ])
       ..end(score.length),
   );
 
