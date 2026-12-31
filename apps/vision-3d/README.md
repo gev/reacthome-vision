@@ -1,31 +1,33 @@
 # Vision 3D · macOS
 
-Run from the repository root on macOS.
+From the `reacthome-vision` root on macOS, run the gallery with Impeller and Flutter GPU enabled.
 
 ```sh
 cd apps/vision-3d/macos
 ./run.sh
 ```
 
+The launcher defaults `GLUE_PATH` to `examples/korolab-equipment` inside the macOS app. This relative link expects `korolab-equipment` and `reacthome-vision` in the same parent directory. For another checkout location, set `GLUE_PATH` to its `glue/` directory.
+
 ## Model gallery
 
-The default `GLUE_PATH` is `macos/examples/korolab-equipment`, a relative
-link to `korolab-equipment/glue` in the neighbouring checkout. Both Flutter
-and the Haskell exporter read these model files.
+The gallery opens DIM12. Scroll the translucent strip along the bottom and click a flat preview to switch models. Drag the 3D view to orbit, scroll or pinch to zoom, and double-click to reset the camera.
 
-`catalog.glue` lists the models in display order. `main.glue` builds the
-gallery and holds its selection in local state. Click a flat front view in
-the horizontal strip to change the model. The first entry opens initially.
-Drag to orbit, scroll or pinch to zoom, and double-click to reset. Switching
-models keeps the current camera. Each thumbnail uses `drawing-2d` and has
-no orbit or zoom handler.
+The current model stays visible until the replacement is ready. The viewer swaps the model in the existing scene and keeps the viewing angle and zoom. Each preview uses `drawing-2d` and stays fixed as the camera moves.
+
+- `catalog.glue` defines the same 24 models in the same order for the gallery and the Haskell exporter.
+- `main.glue` defines the layout, selection and colors. It follows the system theme and keeps the selected model by name.
+- The app watches the Glue directory for source changes. Restart it after replacing a JPEG or PNG asset.
+
+Run the gallery tests from `apps/vision-3d/macos` with the equipment checkout in place.
 
 ```sh
 flutter test test/dins_test.dart
 ```
 
-To open one of the other examples from the same directory, override
-`GLUE_PATH`. These examples work without the neighbouring checkout.
+## Other examples
+
+These examples ship with `reacthome-vision` and work without the equipment checkout. Run one of the following commands from `apps/vision-3d/macos`.
 
 ```sh
 GLUE_PATH="$PWD/../../../packages/apps/vision-3d/examples/korolab" ./run.sh
@@ -33,12 +35,10 @@ GLUE_PATH="$PWD/../../../packages/apps/vision-3d/examples/hvac" ./run.sh
 GLUE_PATH="$PWD/../../../packages/apps/vision-3d/glue" ./run.sh
 ```
 
-## Korolab cabinet
+### Korolab cabinet
 
 The example lives under `packages/apps/vision-3d/examples/korolab`.
-It runs locally
-from Glue primitives. The cabinet starts open with covers removed. Use the
-two buttons to change these states independently.
+The cabinet starts open with the covers removed. The two buttons control the door and covers independently.
 
 - `main.glue` defines the view and controls. `model.glue` assembles the cabinet
   and sets the opening angle in degrees.
@@ -54,7 +54,7 @@ two buttons to change these states independently.
   electrical connectivity information. This model is for visualization only.
 - `shared/` holds primitives, the palette, legends and rail positions.
 
-## HVAC cutaway
+### HVAC cutaway
 
 The example uses metres with Y up. The overview in `main.glue` looks down
 at two wings joined by a service block. `model.glue` assembles the layers and
@@ -70,33 +70,18 @@ scales the whole site into the viewport. Remove a layer call there to hide it.
 
 This is a schematic model. Duct sizes and routes are illustrative.
 
+### Logo
+
+The logo in `packages/apps/vision-3d/glue` is the convex hull of five circles extruded along Z. Edit `depth` in `model.glue` while the window is open to see live updates. Keep the exported `part` function as the entry point for the model.
+
+The five radius parameters control the ridge, eaves and base corners. Set a radius to zero for a sharp corner. Keep nonzero radii larger than the bevel and leave space between adjacent corners.
+
 ## Scene bindings
 
-`group-3d` batches solids and nested groups for rendering without a boolean union.
-`place-3d` takes `:solid`, optional local scale factors `:sx :sy :sz`,
-rotations in degrees `:roll :pitch :yaw` applied around Z, X and Y in that order,
-translation `:x :y :z` and an optional hex `:color` override.
-`scene-3d` accepts a solid or assembly and optional camera angles `:yaw :pitch`
-in degrees. Drag to orbit, scroll to zoom, double click to reset.
+`scene-3d` accepts a `:solid`, the camera angles `:yaw` and `:pitch` in degrees, and a camera `:distance`. Section models also accept `:center-y`, the vertical position of the pivot as a fraction of the view height. The gallery uses `0.39` to leave space for the previews.
 
-## Logo
+For mesh examples, `group-3d` batches solids and nested groups. `place-3d` applies local scale factors `:sx`, `:sy`, `:sz`, then `:roll`, `:pitch`, `:yaw` around Z, X and Y in degrees, then translation by `:x`, `:y`, `:z`. It also accepts a hex `:color` override.
 
-Edit `model.glue` while the window is open. Try changing the logo depth
-from 1 to 1.5.
-The entry point follows Flow's main module and index route convention.
-Keep the exported part function in the model module for live updates.
+The Glue environment supplies `circle-2d`, `hull-2d`, `extrude-3d`, `box-3d`, `cylinder-3d`, `sphere-3d` and `translate-3d`. The boolean operations `difference-3d`, `union-3d` and `intersection-3d` take `:a` and `:b`. Dart computes the result and Flutter3D draws the mesh. An empty result raises an evaluation error.
 
-The runtime always watches an external directory. The launcher supplies GLUE_PATH when omitted.
-
-The logo is the convex hull of five circles, extruded along Z. Edit
-ridge-radius, left-eave-radius, right-eave-radius, left-base-radius and
-right-base-radius in model.glue. Use 0 for a sharp corner. Keep nonzero
-radii larger than the bevel and adjacent corners clear of each other.
-The vision_3d package supplies circle-2d, hull-2d, extrude-3d, box-3d, cylinder-3d, sphere-3d, translate-3d,
-difference-3d, union-3d, intersection-3d and scene-3d. They are available directly in the Glue environment. Boolean operations
-take :a and :b. Translation takes :solid and optional :x, :y, :z.
-CSG runs on the Dart isolate for small models. Flutter3D draws the mesh.
-Empty boolean results are reported as evaluation errors.
-
-Run `cd packages/apps/vision-3d && flutter test` to test the profile bindings
-and projection without loading an external project.
+From the repository root, run `cd packages/apps/vision-3d && flutter test` to test the bindings, projection and model replacement without the equipment checkout.
