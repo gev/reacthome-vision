@@ -22,6 +22,15 @@ The CLI evaluates one standalone Glue module with a single exported score or an 
 - A length is a fraction of a whole note such as `3/8` or a positive integer. The score uses exact rational time. Tempo is in quarter notes per minute.
 - Pitch symbols use uppercase scientific pitch notation with optional `#` or `b`. C4 is MIDI key 60. Velocity runs from 1 through 127 and defaults to 88.
 - `phrase` concatenates notes, chords, rests and other phrases. `retrograde` reverses the order of steps. `(augment :phrase motif :factor 3/2)` scales every duration.
+- For long phrases, `(line '((C4 1/8 72) (rest 1/8) ((E4 G4) 1/4 80)))` expands to the same steps as `note`, `rest` and `chord`. The last number is an optional velocity. All phrase transforms apply to a line.
+- Use `:voices (list upper lower)` in place of `:phrase` for several simultaneous phrases on one instrument. Each starts at zero and the longest voice determines the part length.
+- Each entry in `:tempos`, `:programs` or `:volume` pairs an absolute position in whole notes with an integer value. Positions must increase. For example, `:tempo 120 :tempos '((1/2 90) (2 120))` on a score slows down after two quarters and returns to 120 BPM at two whole notes. Program and volume changes belong to individual parts and use values from 0 to 127.
 - Parts begin together. The longest part determines the score length. Programs are zero-based, from 0 to 127. Use `:pan` from 0 (left) to 127 (right), centered at 64.
 - Use `:percussion true` to route a part to the standard kit. Percussion parts share a channel and keep separate tracks. Each pitch selects a drum. Leave program and pan at their defaults on those tracks.
 - MIDI export writes type 1 at 960 ticks per quarter note. It reserves channel 10 for percussion and accepts up to 15 melodic parts. The writer rounds absolute event times and rejects notes that collapse to zero ticks.
+
+## Audio in Flutter
+
+Register `audioModule()` from `package:music/audio.dart` alongside `scoreModule`. In Glue, `(def studio (soundfont :asset "packages/music_app/sounds/studio.sf2"))` creates a function that maps a score to a player. The application supplies the asset path. `MUSIC_SOUNDFONT` can override it with a local file.
+
+Given `(def audio (studio piece))`, use `(audio-play audio)`, `(audio-pause audio)`, `(audio-seek audio 2100)` in milliseconds and `(audio-stop audio)`. Play and seek open the output on demand. Use `(audio-load audio)` to prepare it in advance. Vision’s `listen` exposes `playing`, `paused`, `loading` and an optional `error`. The output is released when the last listener detaches. Without a listener, call `(audio-release audio)` explicitly.

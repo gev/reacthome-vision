@@ -1,0 +1,73 @@
+(module editor
+    (export editor)
+
+    (import composition)
+    (import flowers)
+    (import tidal)
+    (import hedwig)
+    (import selector)
+    (import roll)
+
+    (def selected (local-state 0))
+    (def studio (soundfont :asset "packages/music_app/sounds/studio.sf2"))
+
+    (def (summary song)
+        (def seconds (round (/ song.duration-ms 1000)))
+        (def tail-seconds (mod seconds 60))
+        (foldl concat "" (list
+            (number-to-string song.tempo) " BPM   ·   "
+            (number-to-string song.beats) "/" (number-to-string song.unit) "   ·   "
+            (number-to-string (floor (/ seconds 60))) ":"
+            (if (< tail-seconds 10) "0" "") (number-to-string tail-seconds) "   ·   "
+            (number-to-string (length song.tracks)) " tracks")))
+
+    (def (play-label state)
+        (if state.loading "Loading…"
+            (if state.playing "Pause"
+                (if state.paused "Resume" "Play"))))
+
+    (def (buttons audio state)
+        (wrap :spacing 10 :run-spacing 4 :cross-axis-alignment wrap-cross-alignment.center
+            :children (
+                (filled-button :child (text :text (play-label state))
+                    :on-pressed (\ () (if state.playing
+                        (audio-pause audio) (audio-play audio))))
+                (outlined-button :child (text :text "Stop")
+                    :on-pressed (\ () (audio-stop audio))))))
+
+    (def (controls audio state)
+        (if (contains? "error" state)
+            (column :main-axis-size main-axis-size.min
+                :cross-axis-alignment cross-axis-alignment.start
+                :children (list (buttons audio state)
+                    (text :text state.error :style current-theme.text-theme.label-large)))
+            (buttons audio state)))
+
+    (def (panel index)
+        (def songs (list piece waltz hedwig tidal))
+        (def song (at songs index))
+        (def audio (studio song))
+        (def theme current-theme)
+        (center :child (single-child-scroll-view
+            :padding (edge-insets-all 24)
+            :child (container :constraints (box-constraints :max-width 840)
+                :child (column :main-axis-size main-axis-size.min
+                    :cross-axis-alignment cross-axis-alignment.stretch
+                    :spacing 10
+                    :children (
+                        (text :text "MUSIC GLUE"
+                            :style (text-style :font-size 12 :letter-spacing 2.4
+                                :font-weight font-weight.w600
+                                :color theme.color-scheme.primary))
+                        (column :main-axis-size main-axis-size.min
+                            :cross-axis-alignment cross-axis-alignment.start
+                            :spacing 6 :children (
+                                (composition-title songs index (write selected))
+                                (text :text (summary song) :style theme.text-theme.body-medium)))
+                        (listen (controls audio) audio)
+                        (piano-roll song)
+                    ))))))
+
+    (def (editor args)
+        (listen panel selected))
+)

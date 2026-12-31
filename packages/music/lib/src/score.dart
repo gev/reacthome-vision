@@ -91,19 +91,48 @@ final class Phrase {
   }
 }
 
+/// An absolute position in whole notes and the value active from that point.
+typedef Change = ({Rational at, int value});
+
+List<Change> _curve(
+  Iterable<Change> points,
+  Rational length, {
+  bool tempo = false,
+}) {
+  final values = List<Change>.unmodifiable(points);
+  Rational? last;
+  for (final point in values) {
+    if (point.at < Rational.zero ||
+        point.at > length ||
+        (last != null && point.at <= last)) {
+      throw const FormatException(
+        'Changes must be ordered and within the music',
+      );
+    }
+    if (tempo ? point.value <= 0 : point.value < 0 || point.value > 127) {
+      throw const FormatException('Change value outside range');
+    }
+    last = point.at;
+  }
+  return values;
+}
+
 final class Part {
   Part(
     this.name,
     this.phrase, {
+    Iterable<Phrase> additionalVoices = const [],
     this.program = 0,
     this.percussion = false,
     this.pan = 64,
-  }) {
+    Iterable<Change> programs = const [],
+    Iterable<Change> volume = const [],
+  }) : voices = List.unmodifiable([phrase, ...additionalVoices]) {
     if (name.trim().isEmpty) throw const FormatException('Empty part name');
     if (pan < 0 || pan > 127) {
       throw const FormatException('Pan must be in 0..127');
     }
-    if (percussion && (program != 0 || pan != 64)) {
+    if (percussion && (program != 0 || pan != 64 || programs.isNotEmpty)) {
       throw const FormatException(
         'Percussion tracks share the standard drum kit and pan',
       );
@@ -111,10 +140,21 @@ final class Part {
     if (program < 0 || program > 127) {
       throw const FormatException('Program must be in 0..127');
     }
+    this.programs = _curve(programs, length);
+    this.volume = _curve(volume, length);
   }
 
   final String name;
+
+  /// The principal voice. All voices in this part share one instrument.
   final Phrase phrase;
+  final List<Phrase> voices;
+  late final List<Change> programs;
+  late final List<Change> volume;
+  late final Rational length = voices
+      .map((v) => v.length)
+      .reduce((a, b) => a > b ? a : b);
+
   final int program;
 
   /// Percussion parts share MIDI channel ten. Each pitch selects a drum.
@@ -153,9 +193,14 @@ final class Score {
     Iterable<Part> parts, {
     this.tempo = 120,
     this.meter = Meter.common,
+    Iterable<Change> tempos = const [],
   }) : parts = List.unmodifiable(parts) {
     if (this.parts.isEmpty) throw const FormatException('Empty score');
     if (tempo <= 0) throw const FormatException('Tempo must be positive');
+    this.tempos = _curve(tempos, length, tempo: true);
+    if (this.tempos.isNotEmpty && this.tempos.first.at == Rational.zero) {
+      throw const FormatException('Set the initial tempo with :tempo');
+    }
   }
 
   final String title;
@@ -164,10 +209,22 @@ final class Score {
 
   /// Quarter notes per minute.
   final int tempo;
+  late final List<Change> tempos;
   late final Rational length = parts
-      .map((p) => p.phrase.length)
+      .map((p) => p.length)
       .reduce((a, b) => a > b ? a : b);
-  Duration get duration => Duration(
-    microseconds: (length * Rational.fromInt(240000000, tempo)).round().toInt(),
-  );
+
+  late final Duration duration = _duration();
+  Duration _duration() {
+    var position = Rational.zero;
+    var micros = Rational.zero;
+    var bpm = tempo;
+    for (final change in tempos) {
+      micros += (change.at - position) * Rational.fromInt(240000000, bpm);
+      position = change.at;
+      bpm = change.value;
+    }
+    micros += (length - position) * Rational.fromInt(240000000, bpm);
+    return Duration(microseconds: micros.round().toInt());
+  }
 }

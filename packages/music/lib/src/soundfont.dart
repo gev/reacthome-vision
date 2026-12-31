@@ -5,7 +5,7 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:music/music.dart';
 import 'package:soundfont_kit/soundfont_kit.dart';
 
-/// One output per player. The app owns the process-wide SoLoud engine.
+/// One score per output. Outputs share the process-wide SoLoud engine.
 abstract interface class ScoreOutput {
   bool get playing;
   bool get paused;
@@ -23,23 +23,28 @@ final class SoundFontOutput implements ScoreOutput {
   SoundFontOutput._(this._midi);
   final MidiPlayer _midi;
 
-  static Future<ScoreOutput> open(Score score) =>
-      openMidi(MidiReader.fromBytes(encodeMidi(score)));
+  static Future<void>? _initializing;
 
-  static Future<ScoreOutput> openMidi(MidiFile file) async {
+  static Future<void> _ensureEngine() {
+    if (SoLoud.instance.isInitialized) return Future.value();
+    return _initializing ??= SoLoud.instance
+        .init(
+          // MidiPlayer schedules relative to the engine clock, which advances
+          // in mix blocks. Keep a block near 6 ms at 44.1 kHz.
+          bufferSize: 256,
+          renderAheadFrames: 1024,
+          devicePeriodFrames: 256,
+        )
+        .whenComplete(() => _initializing = null);
+  }
+
+  static Future<ScoreOutput> open(Score score, String asset) async {
+    final file = MidiReader.fromBytes(encodeMidi(score));
     final path = Platform.environment['MUSIC_SOUNDFONT'];
     final bank = path == null || path.isEmpty
-        ? await SoundFontFile.fromAsset('packages/music_app/sounds/studio.sf2')
+        ? await SoundFontFile.fromAsset(asset)
         : await SoundFontFile.fromFile(path);
-    if (!SoLoud.instance.isInitialized) {
-      await SoLoud.instance.init(
-        // MidiPlayer schedules relative to the engine clock, which advances
-        // in mix blocks. Keep a block near 6 ms at 44.1 kHz.
-        bufferSize: 256,
-        renderAheadFrames: 1024,
-        devicePeriodFrames: 256,
-      );
-    }
+    await _ensureEngine();
     // The first timer tick also starts the notes at position zero.
     final midi = MidiPlayer(player: bank.createPlayer())
       ..scheduleIntervalMs = 5;

@@ -5,64 +5,26 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glue/compile.dart';
 import 'package:glue/ir.dart';
-import 'package:glue/lib/module.dart';
 import 'package:glue/module.dart';
-import 'package:glue/module/registration.dart';
-import 'package:glue/module/registry.dart';
-import 'package:glue/runtime.dart';
+import 'package:music/audio.dart';
 import 'package:music/composition.dart';
 import 'package:music/module.dart';
 import 'package:music/music.dart';
 import 'package:music/parser.dart';
-import 'package:music_app/src/piece.dart' show Piece;
-import 'package:music_app/src/player.dart';
-import 'package:music_app/src/roll.dart';
-import 'package:music_app/src/soundfont.dart';
 import 'package:soundfont_kit/soundfont_kit.dart';
+import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/env.dart';
-import 'package:vision/glue/lib/widgets/app.dart';
-import 'package:vision/glue/lib/widgets/current_theme.dart';
+import 'package:vision/glue/runtime/local/dynamic/dynamic_local_reactive_runtime.dart';
 import 'package:vision/glue/runtime/local/local_logger.dart';
-import 'package:vision/glue/runtime/reactive_runtime.dart';
+import 'package:vision/glue/runtime/local/local_storage.dart';
 import 'package:vision/glue/runtime/scope.dart';
+import 'package:vision/glue/widgets/glue_canvas.dart';
 import 'package:vision/widgets/vision_app.dart';
 
 String source(String name) => File('glue/$name.glue').readAsStringSync();
 Ir compileSource(String code) => musicParser
     .parse(code)
     .match((e) => throw FormatException(e.message), compile);
-
-class _Host extends ReactiveRuntime {
-  _Host(OpenOutput open, {MidiPicker? pickMidi})
-    : runtime = Runtime.initial(
-        envFromModules([
-          moduleModule,
-          scoreModule,
-          playerModule(open: open, pickMidi: pickMidi),
-          nativeModule('ui', [('app', app), ('current-theme', currentTheme)]),
-        ]).addAll(visionEnv),
-      ),
-      super(log: LocalLogger()) {
-    for (final name in ['composition', 'flowers', 'tidal', 'main']) {
-      final module = parseModule(compileSource(source(name)))
-          .match((e) => throw FormatException(e), (v) => v);
-      reregisterModule(runtime.registry, module);
-    }
-  }
-
-  @override
-  final Runtime runtime;
-  @override
-  void loadModule(String name) {}
-  @override
-  Future<Iterable<ModuleExpr>> preloadModules() async => [];
-
-  Widget screen() => Scope(
-    log: log,
-    reactiveRuntime: this,
-    child: const VisionApp(title: 'Music Glue'),
-  );
-}
 
 class _Output implements ScoreOutput {
   @override
@@ -108,11 +70,48 @@ class _Output implements ScoreOutput {
   }
 }
 
-Future<void> _showPlayer(WidgetTester tester, _Host host) async {
-  addTearDown(host.dispose);
-  await tester.pumpWidget(host.screen());
+Future<DynamicLocalReactiveRuntime> _showPlayer(
+  WidgetTester tester,
+  OpenOutput open,
+) async {
+  final path = Directory.systemTemp.createTempSync('music-test-');
+  final log = LocalLogger();
+  late final LocalStorage storage;
+  final discovery = DiscoveryStore();
+  final host = (await tester.runAsync(() async {
+    storage = LocalStorage(path: path, log: log);
+    final runtime = DynamicLocalReactiveRuntime(
+      codePath: Directory('glue').absolute.path,
+      base: envFromModules([scoreModule, audioModule(open: open)])
+          .addAll(visionEnv),
+      parser: musicParser,
+      storage: storage,
+      discoveryStore: discovery,
+      log: log,
+    );
+    // The local runtime notifies listeners after registering the modules.
+    final loaded = Completer<void>();
+    runtime.addListener(loaded.complete);
+    await loaded.future.timeout(const Duration(seconds: 10));
+    runtime.removeListener(loaded.complete);
+    return runtime;
+  }))!;
+  addTearDown(() async {
+    host.dispose();
+    discovery.dispose();
+    await storage.dispose();
+    path.deleteSync(recursive: true);
+  });
+  await tester.pumpWidget(
+    Scope(
+      log: log,
+      reactiveRuntime: host,
+      child: const VisionApp(title: 'Music Glue'),
+    ),
+  );
   await tester.pump(const Duration(milliseconds: 1100));
   await tester.pumpAndSettle();
+  return host;
 }
 
 void main() {
@@ -231,34 +230,16 @@ void main() {
     }
   });
 
-  test('local MIDI preserves chords and rejects non-MIDI data', () async {
-    final dir = Directory.systemTemp.createTempSync('music-open-');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final file = File('${dir.path}/My piece.MIDI');
-    await file.writeAsBytes(encodeMidi(readComposition(source('tidal'))));
-    final loaded = await Piece.readMidi(file.path);
-    expect(loaded.title, 'My piece');
-    expect(loaded.lanes, hasLength(2));
-    expect(loaded.lanes.first.notes.where((n) => n.start == 0), hasLength(3));
-    expect(loaded.duration, const Duration(seconds: 10));
-    final smpte = await file.readAsBytes();
-    smpte[12] = 0xe7;
-    await file.writeAsBytes(smpte);
-    await expectLater(Piece.readMidi(file.path), throwsFormatException);
-    await file.writeAsString('not a MIDI');
-    await expectLater(Piece.readMidi(file.path), throwsFormatException);
-  });
-
   testWidgets(
-    'title selects a piece, stops the old score and accepts cancellation',
+    'Glue menu selects scores, stops the previous output and renders all voices',
     (tester) async {
       final outputs = <_Output>[];
-      final host = _Host((score) async {
+      await _showPlayer(tester, (score, asset) async {
+        expect(asset, 'packages/music_app/sounds/studio.sf2');
         final result = _Output();
         outputs.add(result);
         return result;
-      }, pickMidi: () async => null);
-      await _showPlayer(tester, host);
+      });
       Future<void> tap(String label) async {
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
@@ -266,6 +247,7 @@ void main() {
 
       await tap('Play');
       await tap('Jingle Bells');
+      expect(find.text("Hedwig's Theme"), findsOneWidget);
       await tap('Вальс цветов');
       expect(outputs.single.closed, isTrue);
       // StreamSubscription.cancel may complete in the root zone.
@@ -276,19 +258,35 @@ void main() {
         find.textContaining('3/4   ·   7:30   ·   8 tracks'),
         findsOneWidget,
       );
-      expect(find.byType(PhraseRoll), findsNWidgets(8));
+      expect(find.byType(GlueCanvas), findsNWidgets(8));
       await tap('Play');
       await tap('Вальс цветов');
-      await tap('Open MIDI…');
-      expect(outputs.last.playing, isTrue);
-      await tap('Вальс цветов');
+      expect(find.text('Open MIDI…'), findsNothing);
+      await tap("Hedwig's Theme");
+      expect(outputs.last.closed, isTrue);
+      expect(
+        find.textContaining('87 BPM   ·   4/4   ·   5:03   ·   16 tracks'),
+        findsOneWidget,
+      );
+      final tracks = tester.widgetList<GlueCanvas>(find.byType(GlueCanvas));
+      expect(tracks, hasLength(16));
+      expect(tracks.expand((track) => track.foreground), hasLength(12849));
+      expect(tracks.every((track) => track.background.length > 1), isTrue);
+      expect(find.text('Celesta'), findsOneWidget);
+      await tap("Hedwig's Theme");
       await tap('Tidal Glass');
       expect(outputs.last.closed, isTrue);
       expect(find.textContaining('96 BPM'), findsOneWidget);
-      expect(find.byType(PhraseRoll), findsNWidgets(2));
+      expect(find.byType(GlueCanvas), findsNWidgets(2));
       await tap('Tidal Glass');
       await tap('Jingle Bells');
-      expect(find.byType(PhraseRoll), findsNWidgets(7));
+      expect(find.byType(GlueCanvas), findsNWidgets(7));
+      await tap('Play');
+      expect(outputs, hasLength(3));
+      expect(outputs.last.playing, isTrue);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(outputs.last.closed, isTrue);
     },
   );
 
@@ -296,10 +294,9 @@ void main() {
     tester,
   ) async {
     final audio = _Output();
-    final host = _Host((score) async => audio);
-    await _showPlayer(tester, host);
+    final host = await _showPlayer(tester, (score, _) async => audio);
     expect(find.text('Jingle Bells'), findsOneWidget);
-    expect(find.byType(PhraseRoll), findsNWidgets(7));
+    expect(find.byType(GlueCanvas), findsNWidgets(7));
     for (final label in ['−4 beats', '+4 beats', 'Ready']) {
       expect(find.text(label), findsNothing);
     }
@@ -313,6 +310,18 @@ void main() {
     await press('Play');
     expect(audio.playing, isTrue);
     expect(find.text('Playing'), findsNothing);
+    expect(
+      host.tryRegisterModule((
+        name: 'tidal',
+        expr: compileSource(
+          source('tidal').replaceFirst(':tempo 96', ':tempo 90'),
+        ),
+      )),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    expect(audio.closed, isFalse);
+    expect(find.text('Pause'), findsOneWidget);
     audio.position = const Duration(seconds: 2);
     await press('Pause');
     expect(audio.paused, isTrue);
@@ -344,13 +353,10 @@ void main() {
     tester,
   ) async {
     var attempts = 0;
-    await _showPlayer(
-      tester,
-      _Host((_) async {
-        if (++attempts == 1) throw StateError('SoundFont unavailable');
-        return _Output();
-      }),
-    );
+    await _showPlayer(tester, (_, _) async {
+      if (++attempts == 1) throw StateError('SoundFont unavailable');
+      return _Output();
+    });
     await tester.tap(find.text('Play'));
     await tester.pumpAndSettle();
     expect(find.textContaining('SoundFont unavailable'), findsOneWidget);
@@ -363,7 +369,7 @@ void main() {
   testWidgets('a late audio load cannot play after disposal', (tester) async {
     final loading = Completer<ScoreOutput>();
     final output = _Output();
-    await _showPlayer(tester, _Host((_) => loading.future));
+    await _showPlayer(tester, (_, _) => loading.future);
     await tester.tap(find.text('Play'));
     await tester.pumpAndSettle();
     expect(find.text('Loading…'), findsOneWidget);

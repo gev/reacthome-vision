@@ -93,6 +93,92 @@ void main() {
     expect(() => Meter(3, 5), throwsFormatException);
   });
 
+  test('quoted lines become ordinary phrases, including chords and rests', () {
+    final score = readPhrase("""
+      (transpose :semitones 2 :phrase
+        (line '((C4 1/8 63) (rest 1/8) ((E4 G4) 1/4))))
+    """);
+    final steps = score.parts.single.phrase.steps;
+    expect(steps.first.pitches.single.key, 62);
+    expect(steps.first.velocity, 63);
+    expect(steps[1].pitches, isEmpty);
+    expect(steps.last.pitches.map((p) => p.key), [66, 69]);
+    expect(score.length, Rational.fromInt(1, 2));
+    for (final bad in [
+      "(line '())",
+      "(line '((D4 1/0)))",
+      "(line '((rest 1/8 60)))",
+      "(line '((() 1/8)))",
+      "(line '((C4 1/4 200)))",
+      "(line '((C4)))",
+    ]) {
+      expect(() => readPhrase(bad), throwsFormatException, reason: bad);
+    }
+  });
+
+  test('voices overlap and the longest voice determines duration across tempo changes', () {
+    final score = readComposition("""
+      (module voices
+        (export piece)
+        (def piece (score :title "Two voices" :tempo 120 :tempos '((1/4 60))
+          :parts (list
+            (part :name "Keys" :program 4 :programs '((1/4 8)) :volume '((0 100) (1/4 96))
+              :voices (list (line '((C4 3/8 80)))
+                            (line '((rest 1/8) (E4 1/8 75) (G4 1/4 86)))))))))
+    """);
+    expect(score.parts.single.voices, hasLength(2));
+    expect(score.length, Rational.fromInt(1, 2));
+    expect(score.duration, const Duration(milliseconds: 1500));
+    final bytes = encodeMidi(score);
+    expect(
+      bytes,
+      containsAllInOrder([
+        0x90,
+        60,
+        80,
+        0x90,
+        64,
+        75,
+        0x80,
+        64,
+        0,
+        0xc0,
+        8,
+        0x90,
+        67,
+        86,
+        0x80,
+        60,
+        0,
+        0x80,
+        67,
+        0,
+      ]),
+    );
+  });
+
+  test('changes must be ordered, in range and inside the part', () {
+    final phrase = readPhrase('(rest :length 1)').parts.single.phrase;
+    for (final positions in [
+      [(at: Rational.fromInt(2), value: 64)],
+      [(at: Rational.zero, value: 128)],
+      [(at: Rational.fromInt(1, 4), value: 75), (at: Rational.zero, value: 50)],
+    ]) {
+      expect(
+        () => Part('test', phrase, volume: positions),
+        throwsFormatException,
+      );
+    }
+    expect(
+      () => Score(
+        'test',
+        [Part('test', phrase)],
+        tempos: [(at: Rational.fromInt(1, 2), value: 0)],
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('track endings retain trailing rests and skip percussion channel', () {
     final part = readPhrase('''(phrase (note :pitch C4 :length 1/4)
       (rest :length 3/4))''').parts.single;

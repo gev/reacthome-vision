@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/audio.dart';
 import 'package:music/composition.dart';
-import 'package:music_app/src/soundfont.dart';
 
 /// Opt-in integration check for a desktop with an audio device.
 void main() {
@@ -31,7 +31,10 @@ void main() {
     final score = readComposition(
       File('glue/composition.glue').readAsStringSync(),
     );
-    final output = await SoundFontOutput.open(score);
+    final output = await SoundFontOutput.open(
+      score,
+      'packages/music_app/sounds/studio.sf2',
+    );
     final engine = SoLoud.instance;
     engine.setGlobalVolume(0);
     try {

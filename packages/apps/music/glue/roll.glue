@@ -1,0 +1,75 @@
+(module roll
+    (export piano-roll)
+
+    (def (swatch r g b) (rgb (/ r 255) (/ g 255) (/ b 255)))
+    (def palette (list
+        (swatch 63 118 207) (swatch 175 105 204) (swatch 40 135 107) (swatch 214 133 37)
+        (swatch 89 100 189) (swatch 194 75 102) (swatch 20 139 156) (swatch 173 134 89)))
+    (def corner (radius-circular 3))
+
+    (def (ink color alpha)
+        (paint-style :color (color.with :a alpha)))
+
+    (def (stripes color h pixels count step alpha)
+        (def paint (ink color alpha))
+        (map (\ (beat)
+            (draw-rect (rect-from-ltwh (- (* beat pixels) 0.5) 0 1 h) paint))
+            (range 0 count step)))
+
+    (def (grid song color w h)
+        (def beats (/ (* song.quarters song.unit) 4))
+        (def pixels (/ w beats))
+        (def count (ceil beats))
+        (if (< pixels 6)
+            (stripes color h pixels count
+                (* song.beats (ceil (/ 14 (* pixels song.beats)))) 0.14)
+            (concat (stripes color h pixels count 1 0.10)
+                    (stripes color h pixels count song.beats 0.24))))
+
+    (def (notes track color dx h)
+        (def low (if track.percussion 0 (head track.pitches)))
+        (def high (if track.percussion (- (length track.pitches) 1) (last track.pitches)))
+        (def dy (min 10 (/ (- h 8) (+ 1 (- high low)))))
+        (def middle (/ (+ low high) 2))
+        (def height (max 2 (* 0.8 dy)))
+        (def top (+ (/ (- h height) 2) (* dy middle)))
+        (def gap (min 1.7 (* dx 0.06)))
+        (def (mark n)
+            (def row (if track.percussion (position (== n.key) track.pitches) n.key))
+            (def x (+ (* n.start dx) (/ gap 2)))
+            (def y (- top (* row dy)))
+            (def width (max 1.35 (- (* n.length dx) gap)))
+            (def alpha (+ 0.45 (* n.velocity (/ 0.55 127))))
+            (def rect (rect-from-ltwh x y width height))
+            (draw-rrect (rrect-from-rect-and-radius rect corner) (ink color alpha)))
+        (map mark track.notes))
+
+    (def (roll-canvas song track w h)
+        (def color (at palette (mod track.index (length palette))))
+        (def background (draw-rect (rect-from-ltwh 0 0 w h) (ink color 0.06)))
+        (def lines (grid song color w h))
+        (def marks (if (> (length track.notes) 0)
+            (notes track color (/ w song.quarters) h)
+            (list)))
+        (repaint-boundary :child (clip-rrect :border-radius (border-radius-circular 8)
+            :child (canvas :width w :height h
+                :background (concat (list background) lines)
+                :foreground marks))))
+
+    (def (lane song track width height)
+        (column :spacing 3 :main-axis-size main-axis-size.min
+            :cross-axis-alignment cross-axis-alignment.stretch
+            :children (list
+                (text :text track.name :style current-theme.text-theme.title-small)
+                (roll-canvas song track width height))))
+
+    (def (piano-roll song)
+        (def height (if (> (length song.tracks) 4) 44 104))
+        (layout (\ (box)
+            (if (> box.width 0)
+                (column :main-axis-size main-axis-size.min :spacing 8
+                    :cross-axis-alignment cross-axis-alignment.stretch
+                    :children (map (\ (track) (lane song track box.width height))
+                        song.tracks))
+                (sized-box :height 0)))))
+)

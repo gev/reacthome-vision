@@ -1,0 +1,37 @@
+(module selector
+    (export composition-title)
+
+    (def (menu-row mark label)
+        (row :main-axis-size main-axis-size.min
+            :children (list
+                (sized-box :width 28 :child mark)
+                (flexible :child (text :text label :max-lines 1
+                    :overflow text-overflow.ellipsis)))))
+
+    (def (entry songs current index)
+        (def song (at songs index))
+        (def mark (if (== index current)
+            (icon :icon (rounded-symbol "check") :size 20
+                :color current-theme.color-scheme.primary)
+            (sized-box :width 0)))
+        (popup-menu-item :value index :child (menu-row mark song.title)))
+
+    (def (composition-title songs current select)
+        (def song (at songs current))
+        (def title (text :text song.title :max-lines 1
+            :overflow text-overflow.ellipsis
+            :style current-theme.text-theme.headline-large))
+        (if (> (length songs) 1)
+            (popup-menu-button
+                :tooltip "Choose composition"
+                :position popup-menu-position.under
+                :item-builder (\ (context)
+                    (map (entry songs current) (range (length songs))))
+                :on-selected select
+                :child (row :main-axis-size main-axis-size.min :spacing 8
+                    :children (list
+                        (flexible :child title)
+                        (icon :icon (rounded-symbol "expand_more") :size 28
+                            :color current-theme.color-scheme.primary))))
+            title))
+)
