@@ -1,8 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' hide Scene;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter3d/flutter3d.dart' show Vector3;
+import 'package:flutter3d/flutter3d.dart'
+    show BackendId, CameraNode, CameraView, DeviceRequest, Renderer, Scene,
+        SolidColorTexture, Vector3;
+import 'package:flutter3d_app/flutter3d_app.dart' show platformDevices;
 import 'package:glue/compile.dart';
 import 'package:glue/eval.dart';
 import 'package:glue/ir.dart';
@@ -211,6 +214,39 @@ void main() {
         expect(camera.up.dot(p) / depth,
             inInclusiveRange(frustum.tanDown, frustum.tanUp));
       }
+    }
+  });
+
+  test('a model swap replaces all meshes before the next frame', () async {
+    final device = await platformDevices().openById(
+      BackendId.cpu,
+      const DeviceRequest(width: 8, height: 8),
+    );
+    addTearDown(device.dispose);
+    final renderer = Renderer.create(device: device);
+    addTearDown(renderer.dispose);
+    final scene = Scene();
+    final camera = scene.add(CameraNode()..setPosition(0, 0, 5));
+    final view = CameraView(camera: camera);
+    addTearDown(view.dispose);
+    final model = SectionModel(scene, renderer);
+    addTearDown(model.dispose);
+
+    final copper = SectionGeometry(evaluate(
+      block.replaceFirst(':width', ':end-material "copper" :width'),
+    ));
+    final metal = SectionGeometry(evaluate(
+      turned.replaceFirst(':profile', ':metallic true :profile'),
+    ));
+    for (final geometry in [copper, metal, copper]) {
+      final texture = SolidColorTexture.white.upload(device);
+      model.replace(geometry, texture);
+      expect(scene.root.children, hasLength(2));
+      expect(camera.parent, same(scene.root));
+      expect(model.radius, geometry.radius);
+      expect(scene.meshes, hasLength(geometry.shapes.length));
+      expect(scene.meshes.map((m) => m.material.albedo), everyElement(same(texture)));
+      renderer.render(width: 8, height: 8, scene: scene, views: [view]);
     }
   });
 

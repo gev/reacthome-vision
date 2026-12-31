@@ -33,12 +33,9 @@ final class SectionView extends StatefulWidget {
 }
 
 final class _SectionViewState extends State<SectionView> {
-  late SectionGeometry geometry = SectionGeometry(widget.model);
   final _log = EngineLog()..listen((record) => debugPrint('[vision-3d] $record'));
   late final _device = _gpuOnly();
-  Scene3DController? _controller;
-  TextureHandle? _texture;
-  List<Mesh3D> _meshes = const [];
+  SectionModel? _model;
   int _revision = 0;
   Object? _error;
   Size? _viewport;
@@ -51,10 +48,10 @@ final class _SectionViewState extends State<SectionView> {
       devices: devices,
       onDeviceLost: (_) {
         _revision++;
-        _meshes = const [];
-        _texture = null;
+        _model?.dispose();
+        _model = null;
       },
-      onDeviceRestored: (_) => _prepare(),
+      onDeviceRestored: _start,
     );
   }
 
@@ -66,24 +63,26 @@ final class _SectionViewState extends State<SectionView> {
         widget.centerY != oldWidget.centerY) {
       _viewport = null;
     }
-    if (!identical(widget.model, oldWidget.model)) {
-      _viewport = null;
-      geometry = SectionGeometry(widget.model);
-      _prepare();
-    }
+    if (!identical(widget.model, oldWidget.model)) _prepare();
+  }
+
+  void _start(Flutter3dEngine engine) {
+    _model = SectionModel(engine.scene, engine.renderer);
+    _prepare();
   }
 
   void _prepare() {
-    final owner = _controller;
-    if (owner == null) return;
+    final model = _model;
+    if (model == null) return;
     _error = null;
-    unawaited(_upload(owner, geometry, ++_revision));
+    unawaited(_upload(model, ++_revision));
   }
 
-  Future<void> _upload(Scene3DController owner, SectionGeometry next, int revision) async {
+  Future<void> _upload(SectionModel model, int revision) async {
     bool current() => mounted && revision == _revision;
     try {
-      final device = owner.device as GpuRenderBackend;
+      final device = model.renderer.device as GpuRenderBackend;
+      final next = SectionGeometry(widget.model);
       final image = await next.atlas.rasterize();
       late final TextureHandle texture;
       try {
@@ -105,26 +104,8 @@ final class _SectionViewState extends State<SectionView> {
       } finally {
         image.dispose();
       }
-      final previous = _texture;
-      setState(() {
-        _texture = texture;
-        _meshes = [
-          for (final shape in next.shapes)
-            Mesh3D(
-              key: ValueKey(shape.finish),
-              shape: shape,
-              // The glass face is opaque. Write its depth before shading any
-              // housing or electronics hidden behind it.
-              drawOrder: shape.finish == SectionFinish.glass ? -1 : 0,
-              material: RenderMaterial(
-                albedo: texture,
-                metallic: shape.finish.metallic,
-                roughness: shape.finish.roughness,
-              ),
-            ),
-        ];
-      });
-      if (previous != null) owner.renderer.releaseTextureAfterFrame(previous);
+      model.replace(next, texture);
+      setState(() => _viewport = null);
     } catch (error, stack) {
       if (!current()) return;
       debugPrint('[vision-3d] $error\n$stack');
@@ -135,8 +116,7 @@ final class _SectionViewState extends State<SectionView> {
   @override
   void dispose() {
     _revision++;
-    final texture = _texture;
-    if (texture != null) _controller?.renderer.releaseTextureAfterFrame(texture);
+    _model?.dispose();
     super.dispose();
   }
 
@@ -162,7 +142,7 @@ final class _SectionViewState extends State<SectionView> {
     if (size != _viewport) {
       _projection = SectionCamera.projection(
         size: size,
-        radius: geometry.radius,
+        radius: _model?.radius ?? 1.0,
         distance: widget.distance,
         centerY: widget.centerY,
         zoom: widget.zoom,
@@ -178,10 +158,9 @@ final class _SectionViewState extends State<SectionView> {
       log: _log,
       clearColor: LinearColor.transparent,
       onCreated: (controller) {
-        _controller = controller;
         controller.scene.ambientIntensity = 1400;
         debugPrint('[vision-3d] backend: ${controller.device.backendName}');
-        _prepare();
+        _start(controller.engine);
       },
       view: ViewSettings(
         frames: FrameDemand.onRequest,
@@ -208,7 +187,6 @@ final class _SectionViewState extends State<SectionView> {
           position: panel, direction: -panel, width: 3.2, height: 1.5,
           intensity: 5000, castsShadow: false,
         ),
-        ..._meshes,
       ],
     );
     return Stack(fit: StackFit.expand, children: [
@@ -216,6 +194,71 @@ final class _SectionViewState extends State<SectionView> {
       if (_error != null) Center(child: Text('Could not upload the 3D model. $_error')),
     ]);
   });
+}
+
+/// Owns the one model attached to a scene. The view owns the camera and lights.
+final class SectionModel {
+  SectionModel(this.scene, this.renderer);
+
+  final Scene scene;
+  final Renderer renderer;
+  SceneNode? _root;
+  List<DeviceMesh> _meshes = const [];
+  TextureHandle? _texture;
+  double _radius = 1;
+  double get radius => _radius;
+
+  /// Takes ownership of [texture]. Upload everything off scene so a failed
+  /// upload leaves the previous model and its framing intact.
+  void replace(SectionGeometry geometry, TextureHandle texture) {
+    final root = SceneNode();
+    final meshes = <DeviceMesh>[];
+    try {
+      for (final shape in geometry.shapes) {
+        final finish = shape.finish;
+        final mesh = DeviceMesh.upload(renderer.device, shape.build());
+        meshes.add(mesh);
+        final material = RenderMaterial(
+          albedo: texture,
+          metallic: finish.metallic,
+          roughness: finish.roughness,
+        );
+        // Opaque glass writes depth before the electronics behind it.
+        final node = MeshNode(mesh, material);
+        if (finish == SectionFinish.glass) node.drawOrder = -1;
+        root.add(node);
+      }
+    } catch (_) {
+      for (final mesh in meshes) {
+        mesh.dispose();
+      }
+      texture.dispose();
+      rethrow;
+    }
+
+    // Scene3D draws during layout, before removed Flutter widgets dispose.
+    // Swap the whole subtree synchronously, before the next draw.
+    _root?.removeFromParent();
+    _root = scene.add(root);
+    _radius = geometry.radius;
+
+    // Frames already submitted can still reference the old GPU resources.
+    for (final mesh in _meshes) {
+      renderer.releaseMeshAfterFrame(mesh);
+    }
+    final previous = _texture;
+    if (previous != null) renderer.releaseTextureAfterFrame(previous);
+    _meshes = meshes;
+    _texture = texture;
+  }
+
+  void dispose() {
+    _root?.removeFromParent();
+    for (final mesh in _meshes) {
+      mesh.dispose();
+    }
+    _texture?.dispose();
+  }
 }
 
 /// The orbit changes the camera basis without changing the lens or pivot.

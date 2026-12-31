@@ -666,6 +666,7 @@ void main() {
   ) async {
     await tester.pumpWidget(loadScreen());
     final initial = current(tester);
+    final firstView = tester.state(drawing);
     expect(initial.yaw, closeTo(26 * math.pi / 180, 1e-6));
     expect(initial.elevation, closeTo(32 * math.pi / 180, 1e-6));
     expect(initial.centerY, closeTo(0.39, 1e-6));
@@ -704,13 +705,18 @@ void main() {
     expect(current(tester).zoom, initial.zoom);
     expect(current(tester).centerY, initial.centerY);
     expect(current(tester).model, same(initial.model));
-    final yaw = current(tester).yaw;
+    expect(tester.state(drawing), same(firstView));
+    final rotated = current(tester);
     await selectPreview(tester, 1);
+    expect(tester.state(drawing), same(firstView));
     expect(current(tester).model.parts[12].width, 10);
-    expect(current(tester).yaw, yaw);
+    expect(current(tester).yaw, rotated.yaw);
+    expect(current(tester).elevation, rotated.elevation);
+    expect(current(tester).zoom, rotated.zoom);
     expect(front(tester, 0), same(first));
     expect(front(tester, 1), same(second));
     await selectPreview(tester, 0);
+    expect(tester.state(drawing), same(firstView));
     expect(current(tester).model, same(initial.model));
     expect(tester.takeException(), isNull);
   });
