@@ -17,9 +17,11 @@ import 'package:vision/glue/env.dart';
 import 'package:vision/glue/lib/state/listen.dart';
 import 'package:vision/glue/lib/state/local_state.dart';
 import 'package:vision/glue/lib/state/write.dart';
+import 'package:vision/glue/lib/widgets/current_theme.dart';
 import 'package:vision/glue/runtime/local/local_logger.dart';
 import 'package:vision/glue/runtime/reactive_runtime.dart';
 import 'package:vision/glue/runtime/scope.dart';
+import 'package:vision/glue/widgets/glue_widget.dart';
 import 'package:vision_3d/scene_module.dart';
 import 'package:vision_3d/sections/assets.dart';
 import 'package:vision_3d/sections/drawing.dart';
@@ -46,8 +48,12 @@ late final ModuleInfo images;
 Widget loadScreen() {
   Ir parse(String text) =>
       parseGlue(text).match((e) => throw StateError(e.toString()), compile);
-  // Keep the actual Glue entry point and screen, without starting a navigator.
+  // Evaluate the screen under MaterialApp, as the real Glue route does.
   final properties = IrNativeFunc((arg) => Eval.pure(arg));
+  final route = IrSpecial((args) => getEnv().bind((env) {
+    final screen = (args.single as IrObject).properties['screen']!;
+    return Eval.pure(toIr(GlueWidget(expression: screen, env: env)));
+  }));
   final base = envFromModules([
     sceneModule,
     images,
@@ -61,7 +67,11 @@ Widget loadScreen() {
       ('listen', listen),
       ('write', write),
     ]),
-    nativeModule('test.navigation', [('app', properties), ('route', properties)]),
+    nativeModule('test.navigation', [
+      ('app', properties),
+      ('route', route),
+      ('current-theme', currentTheme),
+    ]),
   ]);
   var runtime = Runtime.initial(base.addAll(env));
   final root = Directory('examples/korolab-equipment').resolveSymbolicLinksSync();
@@ -87,13 +97,13 @@ Widget loadScreen() {
   final args = IrObject({});
   final app = run(IrList([IrSymbol('main'), args])) as IrObject;
   final routes = app.properties['routes']! as IrObject;
-  final index = run(IrList([routes.properties['index']!, args])) as IrObject;
+  final index = run(IrList([routes.properties['index']!, args]));
   final host = _GalleryRuntime(runtime);
   addTearDown(host.dispose);
   return Scope(
     log: host.log,
     reactiveRuntime: host,
-    child: MaterialApp(home: to<Widget>(index.properties['screen'])!),
+    child: MaterialApp(home: to<Widget>(index)!, darkTheme: ThemeData.dark()),
   );
 }
 
@@ -394,7 +404,39 @@ void main() {
       expect(glass.profile[2].reflection.single.$1, const Color(0x10b8d5ef));
       final preview = front(tester, index);
       expect(preview.size, const Size.square(100));
-      expect(preview.paths.where((p) => p.$1 == const Color(0xfff9efa9)), hasLength(buttons));
+      expect(glass.profile[2].color, const Color(0xffc9c8c4));
+      expect(preview.paths.where((p) => p.$1 == const Color(0xffffffff)), hasLength(buttons));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Glass tracks the theme without losing selection or orbit', (
+    tester,
+  ) async {
+    final platform = tester.binding.platformDispatcher;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    platform.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 14);
+    await tester.drag(drawing, const Offset(80, -70), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    final yaw = current(tester).yaw;
+
+    for (final (mode, color) in [
+      (Brightness.dark, const Color(0xff07090d)),
+      (Brightness.light, const Color(0xffc9c8c4)),
+    ]) {
+      platform.platformBrightnessTestValue = mode;
+      await tester.pumpAndSettle();
+      final view = current(tester);
+      expect(view.yaw, closeTo(yaw, 1e-6));
+      final face = view.model.parts.last.profile[2];
+      expect(face.color, color);
+      expect(face.marking.where((p) => p.$1 == const Color(0xffffffff)), hasLength(4));
+      expect(face.marking.any((p) => p.$1 == const Color(0xff5278ff)), isTrue);
+      for (var index = 12; index < 16; index++) {
+        expect(front(tester, index).paths.any((p) => p.$1 == color), isTrue);
+      }
       expect(tester.takeException(), isNull);
     }
   });
