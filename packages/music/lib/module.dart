@@ -6,15 +6,12 @@ import 'package:music/music.dart';
 
 /// Notes, chords, rests and whole phrases are interchangeable in a sequence.
 final scoreModule = nativeModule('music.score', [
-  ('note', _named((p) => p.single([Pitch.parse(p.text('pitch'))]))),
+  ('note', _named((p) => p.single([_pitch(p.properties['pitch'])]))),
   ('rest', _named((p) => Phrase([Step([], p.fraction('length'))]))),
   (
     'chord',
     _named((p) {
-      final pitches = p.items('pitches').map((v) {
-        if (v is! IrString) throw const FormatException('Expected pitch names');
-        return Pitch.parse(v.value);
-      });
+      final pitches = p.items('pitches').map(_pitch);
       if (pitches.isEmpty) throw const FormatException('Empty chord');
       return p.single(pitches);
     }),
@@ -52,6 +49,12 @@ final scoreModule = nativeModule('music.score', [
         p.text('name'),
         _phrase(p.properties['phrase']),
         program: p.number('program', 0),
+        pan: p.number('pan', 64),
+        percussion: switch (p.properties['percussion']) {
+          null => false,
+          IrBool(:final value) => value,
+          _ => throw const FormatException('Expected boolean :percussion'),
+        },
       ),
     ),
   ),
@@ -72,6 +75,11 @@ final scoreModule = nativeModule('music.score', [
     ),
   ),
 ]);
+
+Pitch _pitch(Ir? value) => switch (value) {
+  IrSymbol(:final value) => Pitch.parse(value),
+  _ => throw const FormatException('Expected a pitch symbol such as C4'),
+};
 
 Phrase _phrase(Ir? value) =>
     to<Phrase>(value) ??
@@ -116,14 +124,14 @@ extension on IrObject {
     if (value is IrInteger && value.value > 0) {
       return Rational.fromInt(value.value);
     }
-    if (value is IrString) {
+    if (value is IrSymbol) {
       final match = RegExp(r'^([1-9][0-9]*)/([1-9][0-9]*)$')
           .firstMatch(value.value);
       if (match != null) {
         return Rational(BigInt.parse(match[1]!), BigInt.parse(match[2]!));
       }
     }
-    throw FormatException('Expected positive :$key, e.g. "1/8"');
+    throw FormatException('Expected positive :$key, e.g. 1/8');
   }
 
   Phrase single(Iterable<Pitch> pitches) => Phrase([

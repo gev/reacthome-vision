@@ -4,15 +4,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soundfont_kit/soundfont_kit.dart';
 
 void main() {
-  test('studio bank contains playable keys and bass', () async {
+  test('studio bank contains the entire Jingle Bells ensemble', () async {
     final bank = await SoundFontFile.fromBytes(
       await File('sounds/studio.sf2').readAsBytes(),
     );
-    expect(bank.presets.map((p) => p.program), [4, 32]);
-    expect(bank.samples, hasLength(2));
+    expect(bank.presets.map((p) => (p.bank, p.program)), [
+      (0, 4),
+      (0, 8),
+      (0, 10),
+      (0, 32),
+      (0, 45),
+      (128, 0),
+    ]);
+    expect(bank.samples, hasLength(17));
     for (final sample in bank.samples) {
       final audio = await bank.getSampleBytes(sample);
-      expect(audio.length, 10400);
+      expect(audio.length, greaterThan(1000));
       expect(audio.any((v) => v != 0), isTrue);
     }
   });

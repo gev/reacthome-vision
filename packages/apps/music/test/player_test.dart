@@ -9,11 +9,11 @@ import 'package:glue/lib/module.dart';
 import 'package:glue/module.dart';
 import 'package:glue/module/registration.dart';
 import 'package:glue/module/registry.dart';
-import 'package:glue/parse.dart';
 import 'package:glue/runtime.dart';
 import 'package:music/composition.dart';
 import 'package:music/module.dart';
 import 'package:music/music.dart';
+import 'package:music/parser.dart';
 import 'package:music_app/src/player.dart';
 import 'package:music_app/src/roll.dart';
 import 'package:music_app/src/soundfont.dart';
@@ -27,8 +27,9 @@ import 'package:vision/glue/runtime/scope.dart';
 import 'package:vision/widgets/vision_app.dart';
 
 String source(String name) => File('glue/$name.glue').readAsStringSync();
-Ir compileSource(String code) =>
-    parseGlue(code).match((e) => throw FormatException(e.message), compile);
+Ir compileSource(String code) => musicParser
+    .parse(code)
+    .match((e) => throw FormatException(e.message), compile);
 
 class _Host extends ReactiveRuntime {
   _Host(OpenOutput open)
@@ -71,7 +72,7 @@ class _Output implements ScoreOutput {
   @override
   Duration position = Duration.zero;
   @override
-  Duration get duration => const Duration(seconds: 10);
+  Duration get duration => const Duration(seconds: 40);
   final events = StreamController<void>.broadcast();
   @override
   Stream<void> get changes => events.stream;
@@ -114,8 +115,10 @@ Future<void> _showPlayer(WidgetTester tester, _Host host) async {
 }
 
 void main() {
-  test('the sequencer reads the exported parts with their exact timing', () {
-    final score = readComposition(source('composition'));
+  test('the original two-part fixture retains the exact chord timing', () {
+    final score = readComposition(
+      File('example/tidal-glass.glue').readAsStringSync(),
+    );
     final file = MidiReader.fromBytes(encodeMidi(score));
     final timeline = MidiTimeline.fromMidiFile(file);
     expect(file.format, 1);
@@ -149,14 +152,75 @@ void main() {
     expect(score.duration, const Duration(seconds: 10));
   });
 
+  test('Jingle Bells exports separate melodic, sleigh and drum tracks', () {
+    final score = readComposition(source('composition'));
+    final file = MidiReader.fromBytes(encodeMidi(score));
+    expect(score.parts, hasLength(7));
+    expect(
+      score.parts.map((p) => p.phrase.length),
+      everyElement(Rational.fromInt(25)),
+    );
+    expect(score.duration, const Duration(seconds: 40));
+    expect(file.format, 1);
+    expect(file.tracks.map((t) => t.name), [
+      'Jingle Bells',
+      'Glockenspiel',
+      'Celesta',
+      'Pizzicato Strings',
+      'Electric Piano',
+      'Acoustic Bass',
+      'Sleigh Bells',
+      'Drums',
+    ]);
+    final events = file.tracks.expand((t) => t.events);
+    expect(events.whereType<ProgramChangeEvent>().map((e) => e.program), [
+      10,
+      8,
+      45,
+      4,
+      32,
+    ]);
+    expect(
+      events
+          .whereType<ControlChangeEvent>()
+          .where((e) => e.controller == 10)
+          .map((e) => e.value),
+      [72, 49, 91, 36],
+    );
+    expect(file.totalTicks, 100 * 960);
+    for (final (i, channel) in [0, 1, 2, 3, 4, 9, 9].indexed) {
+      final notes = file.tracks[i + 1].events.whereType<NoteOnEvent>();
+      expect(notes, isNotEmpty);
+      expect(notes.map((n) => n.channel), everyElement(channel));
+    }
+    expect(
+      file.tracks[6].events.whereType<NoteOnEvent>().map((n) => n.note).toSet(),
+      {54, 83},
+    );
+    final lead = MidiTimeline.fromMidiFile(file).getNotesForChannel(0);
+    expect(lead.first.note, 83);
+    expect(lead.first.duration, const Duration(milliseconds: 200));
+    expect(
+      lead
+          .firstWhere(
+            (note) => note.start == const Duration(milliseconds: 25600),
+          )
+          .note,
+      85,
+    );
+  });
+
   testWidgets('Glue screen, transport, narrow layout and live score reload', (
     tester,
   ) async {
     final audio = _Output();
     final host = _Host((score) async => audio);
     await _showPlayer(tester, host);
-    expect(find.text('Tidal Glass'), findsOneWidget);
-    expect(find.byType(PhraseRoll), findsNWidgets(2));
+    expect(find.text('Jingle Bells'), findsOneWidget);
+    expect(find.byType(PhraseRoll), findsNWidgets(7));
+    for (final label in ['−4 beats', '+4 beats', 'Ready']) {
+      expect(find.text(label), findsNothing);
+    }
     Future<void> press(String label) async {
       final target = find.text(label);
       await tester.ensureVisible(target);
@@ -166,12 +230,11 @@ void main() {
 
     await press('Play');
     expect(audio.playing, isTrue);
+    expect(find.text('Playing'), findsNothing);
+    audio.position = const Duration(seconds: 2);
     await press('Pause');
     expect(audio.paused, isTrue);
-    await press('+4 beats');
-    expect(audio.position, const Duration(milliseconds: 2500));
-    await press('−4 beats');
-    expect(audio.position, Duration.zero);
+    expect(find.text('Paused'), findsNothing);
     await press('Resume');
     expect(audio.playing, isTrue);
     await press('Stop');
@@ -180,7 +243,9 @@ void main() {
     expect(
       host.tryRegisterModule((
         name: 'composition',
-        expr: compileSource(source('composition').replaceFirst('96', '120')),
+        expr: compileSource(
+          source('composition').replaceFirst(':tempo 150', ':tempo 120'),
+        ),
       )),
       isTrue,
     );
@@ -191,6 +256,26 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('audio errors stay visible until a successful retry', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await _showPlayer(
+      tester,
+      _Host((_) async {
+        if (++attempts == 1) throw StateError('SoundFont unavailable');
+        return _Output();
+      }),
+    );
+    await tester.tap(find.text('Play'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('SoundFont unavailable'), findsOneWidget);
+    await tester.tap(find.text('Play'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('SoundFont unavailable'), findsNothing);
+    expect(find.text('Pause'), findsOneWidget);
   });
 
   testWidgets('a late audio load cannot play after disposal', (tester) async {

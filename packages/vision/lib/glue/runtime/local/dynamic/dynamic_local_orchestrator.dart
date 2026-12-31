@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:glue/env.dart';
+import 'package:glue/parse.dart';
 import 'package:path/path.dart' as p;
 import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/runtime/local/dynamic/dynamic_local_reactive_runtime.dart';
@@ -22,6 +23,7 @@ class DynamicLocalOrchestrator {
 
   DynamicLocalOrchestrator({
     required Env base,
+    GlueParser? parser,
     required Directory path,
     required this._codePath,
     required this._discoveryStore,
@@ -32,6 +34,7 @@ class DynamicLocalOrchestrator {
 
     reactiveRuntime = DynamicLocalReactiveRuntime(
       base: base,
+      parser: parser,
       codePath: _codePath,
       storage: _storage,
       discoveryStore: _discoveryStore,

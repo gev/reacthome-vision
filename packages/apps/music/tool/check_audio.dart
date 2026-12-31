@@ -35,7 +35,7 @@ void main() {
     final engine = SoLoud.instance;
     engine.setGlobalVolume(0);
     try {
-      expect(output.duration, const Duration(seconds: 10));
+      expect(output.duration, const Duration(seconds: 40));
       await output.play();
       await Future<void>.delayed(const Duration(milliseconds: 250));
       expect(output.playing, isTrue);
@@ -44,7 +44,7 @@ void main() {
 
       await output.pause();
       expect(output.paused, isTrue);
-      await output.seek(const Duration(milliseconds: 2600));
+      await output.seek(const Duration(milliseconds: 2100));
       await output.play();
       await Future<void>.delayed(const Duration(milliseconds: 150));
       expect(engine.getActiveVoiceCount(), greaterThanOrEqualTo(4));

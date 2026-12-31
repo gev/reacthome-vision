@@ -44,6 +44,16 @@ class _Player extends StatefulWidget {
 }
 
 class _PlayerState extends State<_Player> {
+  static const _colors = [
+    Color(0xff3f76cf),
+    Color(0xffaf69cc),
+    Color(0xff28876b),
+    Color(0xffd68525),
+    Color(0xff5964bd),
+    Color(0xffc24b66),
+    Color(0xff148b9c),
+  ];
+
   ScoreOutput? _output;
   StreamSubscription<void>? _changes;
   Future<void> _pending = Future.value();
@@ -142,7 +152,9 @@ class _PlayerState extends State<_Player> {
     final length = '${time ~/ 60}:${(time % 60).toString().padLeft(2, '0')}';
     final state = IrObject({
       'title': toIr(score.title),
-      'info': toIr('${score.tempo} BPM   ·   4/4   ·   $length'),
+      'info': toIr(
+        '${score.tempo} BPM   ·   4/4   ·   $length   ·   ${score.parts.length} tracks',
+      ),
       'tracks': IrList([
         for (final (i, part) in score.parts.indexed)
           IrObject({
@@ -151,13 +163,16 @@ class _PlayerState extends State<_Player> {
               PhraseRoll(
                 part,
                 score.length,
-                i.isEven ? const Color(0xff5285db) : const Color(0xff299c80),
+                _colors[i % _colors.length],
+                height: score.parts.length > 4 ? 44 : 104,
               ),
             ),
           }),
       ]),
       'label': toIr(
-        playing
+        _loading
+            ? 'Loading…'
+            : playing
             ? 'Pause'
             : paused
             ? 'Resume'
@@ -187,10 +202,14 @@ class _PlayerState extends State<_Player> {
         return Eval.pure(IrVoid());
       }),
     });
-    return evaluateWidget(context, Scope.of(context), widget.builder, [
-          state,
-        ]) ??
+    final controls =
+        evaluateWidget(context, Scope.of(context), widget.builder, [state]) ??
         const Text('Unable to build the music controls');
+    if (_error == null) return controls;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [controls, Text(_error!)],
+    );
   }
 
   @override

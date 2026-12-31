@@ -9,7 +9,10 @@ const _ppq = 960;
 
 /// SMF type 1. Quantize absolute boundaries only, so tuplets never drift.
 Uint8List encodeMidi(Score score) {
-  if (score.parts.length > 15) {
+  if (score.parts.length > 65534) {
+    throw const FormatException('Too many MIDI tracks');
+  }
+  if (score.parts.where((part) => !part.percussion).length > 15) {
     throw const FormatException('MIDI supports 15 melodic parts here');
   }
   final micros = (60000000 / score.tempo).round();
@@ -32,8 +35,8 @@ Uint8List encodeMidi(Score score) {
     6,
     0,
     1,
-    0,
-    score.parts.length + 1,
+    (score.parts.length + 1) >> 8,
+    (score.parts.length + 1) & 255,
     _ppq >> 8,
     _ppq & 255,
   ]);
@@ -50,10 +53,16 @@ Uint8List encodeMidi(Score score) {
       ..end(score.length),
   );
 
-  for (final (index, part) in score.parts.indexed) {
-    // General MIDI channel ten is reserved for drums.
-    final channel = index < 9 ? index : index + 1;
-    final out = _Track(part.name)..event(0, [0xc0 | channel, part.program]);
+  var nextMelodic = 0;
+  for (final part in score.parts) {
+    // Keep distinct percussion tracks on General MIDI channel ten.
+    if (nextMelodic == 9) nextMelodic++;
+    final channel = part.percussion ? 9 : nextMelodic++;
+    final out = _Track(part.name);
+    if (!part.percussion) {
+      out.event(0, [0xc0 | channel, part.program]);
+      if (part.pan != 64) out.event(0, [0xb0 | channel, 10, part.pan]);
+    }
     for (final (:start, :step) in part.phrase.timeline) {
       if (step.pitches.isEmpty) continue;
       final on = _ticks(start), off = _ticks(start + step.length);

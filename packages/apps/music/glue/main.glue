@@ -4,23 +4,19 @@
     (import composition)
 
     (def (lane track)
-        (column :spacing 8 :main-axis-size main-axis-size.min
+        (column :spacing 3 :main-axis-size main-axis-size.min
             :cross-axis-alignment cross-axis-alignment.stretch
             :children (list
                 (text :text track.name :style current-theme.text-theme.title-small)
                 track.roll)))
 
     (def (controls player)
-        (wrap :spacing 10 :run-spacing 8
+        (wrap :spacing 10 :run-spacing 4 :cross-axis-alignment wrap-cross-alignment.center
             :children (
                 (filled-button :child (text :text player.label)
                     :on-pressed (\ () (player.command "toggle")))
                 (outlined-button :child (text :text "Stop")
-                    :on-pressed (\ () (player.command "stop")))
-                (text-button :child (text :text "−4 beats")
-                    :on-pressed (\ () (player.command "back")))
-                (text-button :child (text :text "+4 beats")
-                    :on-pressed (\ () (player.command "forward"))))))
+                    :on-pressed (\ () (player.command "stop"))))))
 
     (def (panel player)
         (def theme current-theme)
@@ -29,7 +25,7 @@
             :child (container :constraints (box-constraints :max-width 840)
                 :child (column :main-axis-size main-axis-size.min
                     :cross-axis-alignment cross-axis-alignment.stretch
-                    :spacing 20
+                    :spacing 10
                     :children (
                         (text :text "MUSIC GLUE"
                             :style (text-style :font-size 12 :letter-spacing 2.4
@@ -40,11 +36,10 @@
                             :spacing 6 :children (
                                 (text :text player.title :style theme.text-theme.headline-large)
                                 (text :text player.info :style theme.text-theme.body-medium)))
+                        (controls player)
                         (column :main-axis-size main-axis-size.min
                             :cross-axis-alignment cross-axis-alignment.stretch
-                            :spacing 16 :children (map lane player.tracks))
-                        (controls player)
-                        (text :text player.status :style theme.text-theme.label-large)
+                            :spacing 8 :children (map lane player.tracks))
                     ))))))
 
     (def (index-route args)

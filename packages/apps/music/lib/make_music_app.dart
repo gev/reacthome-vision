@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:glue/module.dart';
 import 'package:music/module.dart';
+import 'package:music/parser.dart';
 import 'package:vision/glue/env.dart';
 import 'package:vision/glue/runtime/local/dynamic/dynamic_local_app.dart';
 import 'package:vision/glue/runtime/local/static/static_local_app.dart';
@@ -16,7 +17,13 @@ Future<Widget> makeMusicApp() async {
       title: 'Music Glue',
       base: base,
       package: 'music_app/glue',
+      parser: musicParser,
     );
   }
-  return makeDynamicLocalApp(title: 'Music Glue', base: base, codePath: path);
+  return makeDynamicLocalApp(
+    title: 'Music Glue',
+    base: base,
+    codePath: path,
+    parser: musicParser,
+  );
 }

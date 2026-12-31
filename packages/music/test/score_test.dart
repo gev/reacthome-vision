@@ -21,11 +21,11 @@ void main() {
 
   test('nesting and chord transforms preserve exact fractional time', () {
     final score = readPhrase('''
-      (augment :factor "3/2" :phrase (retrograde
+      (augment :factor 3/2 :phrase (retrograde
         (transpose :semitones -2 :phrase (phrase
-          (note :pitch "C4" :length "1/12")
-          (rest :length "1/12")
-          (chord :pitches ("D4" "F4") :length "1/6" :velocity 75)))))
+          (note :pitch C4 :length 1/12)
+          (rest :length 1/12)
+          (chord :pitches (D4 F4) :length 1/6 :velocity 75)))))
     ''');
     final events = score.parts.single.phrase.timeline.toList();
     expect(events.first.step.pitches.map((p) => p.key), [60, 63]);
@@ -37,23 +37,56 @@ void main() {
     expect(score.duration, const Duration(seconds: 1));
   });
 
+  test('pitch and ratio symbols are data in chords and function arguments', () {
+    final score = readComposition("""
+      (module test
+        (export piece)
+        (def (hit p t) (note :pitch p :length t))
+        (def motif (phrase
+          (chord :pitches (F4 A4 E5) :length 3/8 :velocity 78)
+          (hit C5 1/8) (rest :length 1/8)
+          (note :pitch G4 :length 1/8) (hit A4 1/4)))
+        (def piece (score :title "C4 1/8" :parts (
+          (part :name "F#4" :phrase motif)))))
+    """);
+    expect(score.length, Rational.fromInt(1));
+    expect(score.title, 'C4 1/8');
+    final steps = score.parts.single.phrase.steps;
+    expect(steps.first.pitches.map((p) => p.key), [65, 69, 76]);
+    expect(steps.first.velocity, 78);
+    expect(steps[1].pitches.single.key, 72);
+    expect(steps[2].pitches, isEmpty);
+  });
+
+  test('explicit Glue quotes and accidentals retain symbol semantics', () {
+    final score = readPhrase(
+      "(phrase (note :pitch 'Bb3 :length '1/8) (chord :pitches '(C#4 E4) :length 7/8))",
+    );
+    final steps = score.parts.single.phrase.steps;
+    expect(steps.first.pitches.single.key, 58);
+    expect(steps.last.pitches.map((p) => p.key), [61, 64]);
+  });
+
   test('bad input reaches the caller as a Glue evaluation error', () {
     for (final form in [
-      '(note :pitch "H4" :length "1/8")',
-      '(rest :length "1/0")',
+      '(note :pitch H4 :length 1/8)',
+      '(note :pitch "C4" :length 1/8)',
+      '(note :pitch C4 :length "1/8")',
+      '(chord :pitches (G4 "C5") :length 1/4)',
+      '(rest :length 1/0)',
       '(rest :length -1)',
-      '(note :pitch "C4" :velocity 128 :length 1)',
-      '(chord :pitches ("A4" "A4") :length "1/2")',
+      '(note :pitch C4 :velocity 128 :length 1)',
+      '(chord :pitches (A4 A4) :length 1/2)',
       '(phrase (rest :length 1) "not music")',
-      '(transpose :phrase (note :pitch "C-1" :length 1) :semitones -1)',
+      '(transpose :phrase (note :pitch C-1 :length 1) :semitones -1)',
     ]) {
       expect(() => readPhrase(form), throwsFormatException, reason: form);
     }
   });
 
   test('track endings retain trailing rests and skip percussion channel', () {
-    final part = readPhrase('''(phrase (note :pitch "C4" :length "1/4")
-      (rest :length "3/4"))''').parts.single;
+    final part = readPhrase('''(phrase (note :pitch C4 :length 1/4)
+      (rest :length 3/4))''').parts.single;
     final bytes = encodeMidi(Score('Ten', List.filled(10, part)));
     expect(bytes.take(4), 'MThd'.codeUnits);
     expect(bytes[11], 11);
@@ -64,7 +97,7 @@ void main() {
       throwsFormatException,
     );
     expect(
-      () => encodeMidi(readPhrase('(note :pitch "C4" :length "1/9000")')),
+      () => encodeMidi(readPhrase('(note :pitch C4 :length 1/9000)')),
       throwsFormatException,
     );
   });

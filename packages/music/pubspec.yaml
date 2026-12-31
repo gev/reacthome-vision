@@ -7,6 +7,7 @@ environment:
   sdk: ^3.13.0
 dependencies:
   glue:
+  petitparser: ^7.4.0
   rational: ^2.2.3
 dev_dependencies:
   flutter_test:

@@ -14,14 +14,14 @@ Edit a short piece in Glue, hear it in Flutter and open the same score as a MIDI
 
 ## Progress
 
-- [x] M1–M3. The four-bar fixture exports 36 notes on two channels at 96 BPM. Its duration is 10 seconds.
+- [x] M1–M3. The Jingle Bells score uses pitch and duration symbols. Its seven tracks include independent sleigh bells and drums, and span 25 bars at 150 BPM (40 seconds).
 - [x] M4. The Flutter tests cover transport, score replacement, a narrow screen and late loading. A separate native mixer check verifies that four voices return when resuming inside a chord.
-- [x] M5. The macOS Flutter bundle includes both Glue modules and the bank. Editing the example file from 96 to 120 BPM changes the displayed duration to eight seconds.
+- [x] M5. The macOS Flutter bundle includes both Glue modules and the bank. Editing the example file from 150 to 120 BPM changes the displayed duration to 50 seconds.
 - [ ] M5. Complete the Xcode build and check the standalone window on a Mac.
 
 ## Exit check on a Mac
 
-1. Launch the example, listen for both parts and check pause, resume, seek and stop.
+1. Launch the example, listen for the glockenspiel, celesta and sleigh bells and check pause, resume and stop.
 2. While playing, edit the tempo in `composition.glue`. Confirm that playback stops, the preview updates and Play uses the new tempo.
 3. Export the example and compare the MIDI playback with the app.
 

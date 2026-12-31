@@ -9,6 +9,7 @@ import 'package:vision/glue/runtime/reactive_runtime.dart';
 
 class DynamicLocalReactiveRuntime extends LocalReactiveRuntime {
   late final String _codePath;
+  final GlueParser? _parser;
 
   DynamicLocalReactiveRuntime({
     required this._codePath,
@@ -16,6 +17,7 @@ class DynamicLocalReactiveRuntime extends LocalReactiveRuntime {
     required super.storage,
     required super.discoveryStore,
     required super.log,
+    this._parser,
   });
 
   @override
@@ -75,7 +77,7 @@ class DynamicLocalReactiveRuntime extends LocalReactiveRuntime {
     final file = File(path);
     try {
       final glue = await file.readAsString();
-      return await parseGlue(glue).match((error) {
+      return await (_parser?.parse(glue) ?? parseGlue(glue)).match((error) {
         log.error(error.message);
         return null;
       }, (ast) => (name: name, expr: compile(ast)));

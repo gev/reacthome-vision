@@ -8,6 +8,7 @@ import 'package:vision/glue/runtime/reactive_runtime.dart';
 
 class StaticLocalReactiveRuntime extends LocalReactiveRuntime {
   final String _package;
+  final GlueParser? _parser;
 
   StaticLocalReactiveRuntime({
     required this._package,
@@ -15,6 +16,7 @@ class StaticLocalReactiveRuntime extends LocalReactiveRuntime {
     required super.storage,
     required super.discoveryStore,
     required super.log,
+    this._parser,
   });
 
   @override
@@ -70,7 +72,7 @@ class StaticLocalReactiveRuntime extends LocalReactiveRuntime {
   }) async {
     try {
       final glue = await rootBundle.loadString(path);
-      return await parseGlue(glue).match((error) {
+      return await (_parser?.parse(glue) ?? parseGlue(glue)).match((error) {
         log.error(error.message);
         return null;
       }, (ast) => (name: name, expr: compile(ast)));

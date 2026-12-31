@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:glue/env.dart';
+import 'package:glue/parse.dart';
 import 'package:vision/glue/discovery_store.dart';
 import 'package:vision/glue/runtime/local/local_logger.dart';
 import 'package:vision/glue/runtime/local/local_storage.dart';
@@ -17,6 +18,7 @@ class StaticLocalOrchestrator {
 
   StaticLocalOrchestrator({
     required Env base,
+    GlueParser? parser,
     required Directory path,
     required this._package,
     required this._discoveryStore,
@@ -27,6 +29,7 @@ class StaticLocalOrchestrator {
 
     reactiveRuntime = StaticLocalReactiveRuntime(
       base: base,
+      parser: parser,
       package: _package,
       storage: _storage,
       discoveryStore: _discoveryStore,

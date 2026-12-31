@@ -1,0 +1,31 @@
+(module composition
+    (export piece)
+
+    (def motif (phrase
+        (chord :pitches (F4 A4 E5) :length 3/8 :velocity 78)
+        (note :pitch C5 :length 1/8 :velocity 64)
+        (rest :length 1/8)
+        (note :pitch G4 :length 1/8 :velocity 68)
+        (note :pitch A4 :length 1/4 :velocity 74)))
+
+    (def answer (transpose :phrase motif :semitones -2))
+    (def keys (phrase motif answer
+        (transpose :phrase motif :semitones 5)
+        (retrograde answer)))
+
+    (def (pulse low high)
+        (phrase
+            (note :pitch low :length 3/8 :velocity 77)
+            (rest :length 1/8)
+            (note :pitch high :length 1/4 :velocity 58)
+            (note :pitch low :length 1/4 :velocity 66)))
+
+    (def bass (phrase
+        (pulse D2 A2) (pulse C2 G2)
+        (pulse G2 D3) (pulse C2 G2)))
+
+    (def piece (score :title "Tidal Glass" :tempo 96
+        :parts (
+            (part :name "Glass Keys" :program 4 :phrase keys)
+            (part :name "Felt Bass" :program 32 :phrase bass))))
+)

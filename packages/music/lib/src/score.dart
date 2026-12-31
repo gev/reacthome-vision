@@ -92,8 +92,22 @@ final class Phrase {
 }
 
 final class Part {
-  Part(this.name, this.phrase, {this.program = 0}) {
+  Part(
+    this.name,
+    this.phrase, {
+    this.program = 0,
+    this.percussion = false,
+    this.pan = 64,
+  }) {
     if (name.trim().isEmpty) throw const FormatException('Empty part name');
+    if (pan < 0 || pan > 127) {
+      throw const FormatException('Pan must be in 0..127');
+    }
+    if (percussion && (program != 0 || pan != 64)) {
+      throw const FormatException(
+        'Percussion tracks share the standard drum kit and pan',
+      );
+    }
     if (program < 0 || program > 127) {
       throw const FormatException('Program must be in 0..127');
     }
@@ -102,6 +116,12 @@ final class Part {
   final String name;
   final Phrase phrase;
   final int program;
+
+  /// Percussion parts share MIDI channel ten. Each pitch selects a drum.
+  final bool percussion;
+
+  /// MIDI controller 10, centered at 64.
+  final int pan;
 }
 
 final class Score {
