@@ -159,7 +159,12 @@ SectionScene _revolve(IrObject p) {
     }
     if (a.y > radius) radius = a.y;
   }
-  return SectionScene([Revolution(radius * 2, List.unmodifiable(edges))]);
+  final flag = p.properties['metallic'];
+  final metal = flag == null ? false : toBool(flag);
+  if (metal == null) throw const FormatException('Expected boolean :metallic');
+  return SectionScene([
+    Revolution(radius * 2, List.unmodifiable(edges), metallic: metal),
+  ]);
 }
 
 List<Offset> _boundary(Ir? value, {required bool outer}) {

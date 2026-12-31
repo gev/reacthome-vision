@@ -79,8 +79,8 @@ sealed class SectionPart {
         footprint: box.footprint,
         x: px, y: py, z: pz, reversed: flip,
       ),
-      Revolution() => Revolution(
-        width, profile, x: px, y: py, z: pz, reversed: flip,
+      Revolution(:final metallic) => Revolution(
+        width, profile, x: px, y: py, z: pz, reversed: flip, metallic: metallic,
       ),
     };
   }
@@ -130,9 +130,12 @@ final class Extrusion extends SectionPart {
 
 /// A meridian about Z, including both points on the axis. Y is the radius.
 final class Revolution extends SectionPart {
+  final bool metallic;
+
   const Revolution(
     super.width,
     super.profile, {
+    this.metallic = false,
     super.x,
     super.y,
     super.z,

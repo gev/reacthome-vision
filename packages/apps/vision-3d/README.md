@@ -60,6 +60,8 @@ Use `extrude-z` for a solid with a shaped perimeter and through holes. Supply an
 
 For drawing and marking layers, use `#RRGGBB` or `#RRGGBBAA` with the alpha byte last. Translucent ink blends over the face color. Solids remain opaque.
 
+For a polished metal finish, set `:metallic true` on `revolve-z`. Flutter shades the cap and rim as the camera moves. GLB uses a metallic material with low roughness. The flat projection keeps the original colors.
+
 On an `extrude-x` face, `:reflection` accepts a drawing in the same coordinates as `:marking`. It sits above the other artwork. Extend it beyond the face so it can move within the clip. Flat projections show the layer at normal incidence. Flutter shifts it with the viewing direction and boosts it at grazing angles. GLB assigns a low-roughness material to the extrusion and leaves the reflection out of the texture so the viewer can light it.
 
 For a rectangular extrusion, pair `:openings-z` with `:inside`. Each opening is a polygon in the top face's coordinates. The same pattern cuts through the opposite face. The inner assembly uses local coordinates and moves with the enclosure. The flat drawing clips its paths to the openings. The orbit view projects the inner parts at their own depths.

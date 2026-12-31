@@ -71,6 +71,23 @@ void main() {
     }
   });
 
+  test('the metallic finish follows a placed disc through rotation', () {
+    final scene = evaluate(turned.replaceFirst(':profile', ':metallic true :profile'));
+    final part = scene.parts.single.place(1, 2, 0, true) as Revolution;
+    expect(part.metallic, isTrue);
+    expect((evaluate(turned).parts.single as Revolution).metallic, isFalse);
+    for (final angle in [-1.4, -0.5, 0.0, 0.5, 1.4]) {
+      final recorder = PictureRecorder();
+      SectionPainter(SectionScene([part]), 0.3, angle, 1)
+          .paint(Canvas(recorder), const Size.square(160));
+      recorder.endRecording().dispose();
+    }
+    expect(
+      () => evaluate(turned.replaceFirst(':profile', ':metallic 2 :profile')),
+      throwsStateError,
+    );
+  });
+
   test('revolved profiles reject negative radii and inverted bands', () {
     for (final invalid in [
       turned.replaceFirst(':y 0', ':y 1'),

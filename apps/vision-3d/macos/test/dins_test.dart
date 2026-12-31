@@ -25,7 +25,7 @@ import 'package:vision/glue/widgets/glue_widget.dart';
 import 'package:vision_3d/scene_module.dart';
 import 'package:vision_3d/sections/assets.dart';
 import 'package:vision_3d/sections/drawing.dart';
-import 'package:vision_3d/sections/model.dart' show Extrusion;
+import 'package:vision_3d/sections/model.dart' show Extrusion, Revolution;
 import 'package:vision_3d/sections/module.dart';
 import 'package:vision_3d/sections/order.dart';
 import 'package:vision_3d/sections/painter.dart';
@@ -316,6 +316,14 @@ void main() {
     await tester.pumpWidget(loadScreen());
     await selectPreview(tester, 10);
     final scene = current(tester).model;
+    final mounts = scene.parts.whereType<Revolution>();
+    expect(mounts, hasLength(4));
+    expect(mounts.every((m) => m.metallic && m.width == 20), isTrue);
+    final contacts = scene.parts.whereType<Extrusion>()
+        .where((p) => p.endColor == const Color(0xffc4a46c));
+    expect(contacts, hasLength(16));
+    expect(contacts.where((p) => p.y < -33.4), hasLength(8));
+    expect(contacts.every((p) => p.x < -42 && p.x > -60), isTrue);
     final glass = scene.parts.last.profile[2];
     expect(glass.reflection.single.$1, const Color(0x10b8d5ef));
     final display = glass.image!;

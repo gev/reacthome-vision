@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui show Gradient;
 
 import 'package:flutter/widgets.dart';
 import 'package:vision_3d/sections/model.dart';
@@ -92,16 +93,16 @@ final class SectionPainter extends CustomPainter {
         }
         final half = part.width / 2;
         final side = dy * part.sign;
-        final visible = <(double, SectionEdge, SectionEdge)>[];
+        final visible = <(double, double, SectionEdge, SectionEdge)>[];
         for (var i = 0; i < edges.length; i++) {
           final a = edges[i], b = edges[(i + 1) % edges.length];
           final facing = side * (b.z - a.z) - v * (b.y - a.y);
           if (facing <= 1e-8) continue;
           final depth = side * (a.y + b.y) + v * (a.z + b.z);
-          visible.add((depth, a, b));
+          visible.add((depth, facing, a, b));
         }
         visible.sort((a, b) => a.$1.compareTo(b.$1));
-        for (final (_, a, b) in visible) {
+        for (final (_, facing, a, b) in visible) {
           final start = project(part, -half, a);
           final right = project(part, half, a);
           final bottom = project(part, -half, b);
@@ -360,7 +361,25 @@ final class SectionPainter extends CustomPainter {
           for (var j = steps; j >= 0; j--) point(b, start + sweep * j / steps),
         ], true);
       }
-      canvas.drawPath(path, paint..color = a.color);
+      paint.color = a.color;
+      if (part.metallic) {
+        // A broad reflection on the cap and a narrower band on the rim.
+        final r = math.max(a.y, b.y);
+        final cap = a.z == b.z;
+        final center = Offset(0, -h * (a.z + b.z) / 2);
+        final axis = cap ? Offset(0.82 * r, 0.57 * r * v.abs()) : Offset(r, 0);
+        final shift = h * (0.25 * c + 0.15 * s);
+        final shadow = Color.lerp(a.color, const Color(0xff151921), 0.58)!;
+        final shine = Color.lerp(a.color, const Color(0xffffffff), 0.92)!;
+        paint.shader = ui.Gradient.linear(
+          center + axis * (shift - 1), center + axis * (shift + 1),
+          [shadow, a.color, shine, a.color, shadow, a.color],
+          cap ? const [0, 0.18, 0.36, 0.56, 0.86, 1]
+              : const [0, 0.27, 0.35, 0.45, 0.75, 1],
+        );
+      }
+      canvas.drawPath(path, paint);
+      paint.shader = null;
       if (a.drawing.isEmpty && a.marking.isEmpty) continue;
 
       // Disc artwork uses the top left of its bounding square as origin.
