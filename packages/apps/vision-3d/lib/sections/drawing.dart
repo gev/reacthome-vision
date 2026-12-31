@@ -174,7 +174,7 @@ final class _Face {
         if (photo != null) photos[cropped] = photo;
       }
     }
-    final clip = radius > 0 ||
+    final clip = radius > 0 || a.reflection.isNotEmpty ||
         (box is Extrusion && (box.openings != null || box.footprint != null));
     paths.add((a.color, outline));
 

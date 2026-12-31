@@ -96,6 +96,7 @@ void main() {
     final scene = evaluate(source);
     final ink = Drawing2d.front(scene).paths.last;
     expect(ink.$1, const Color(0x40ffffff));
+    expect(ink.$2.getBounds(), const Rect.fromLTWH(0, 0, 5, 10));
     expect(ink.$2.contains(const Offset(2, 5)), isTrue);
     expect(ink.$2.contains(const Offset(7, 5)), isFalse);
 
