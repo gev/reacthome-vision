@@ -1,0 +1,12 @@
+name: music_macos
+publish_to: none
+resolution: workspace
+version: 0.1.0
+environment:
+  sdk: ^3.13.0
+dependencies:
+  flutter:
+    sdk: flutter
+  music_app:
+flutter:
+  uses-material-design: true
