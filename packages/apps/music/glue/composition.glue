@@ -15,110 +15,120 @@
     (def (high music) (transpose :phrase music :semitones 12))
 
     (def jingle (phrase
-        (e B4 108) (e B4 89) (q B4 100)
-        (e B4 104) (e B4 88) (q B4 102)
-        (e B4 108) (e D5 105) (dot G4 97) (s A4 89) (hold B4 107)))
+            (e B4 108) (e B4 89) (q B4 100)
+            (e B4 104) (e B4 88) (q B4 102)
+            (e B4 108) (e D5 105) (dot G4 97) (s A4 89) (hold B4 107)))
 
-    (def snow (phrase (e C5 105) (e C5 89) (dot C5 97) (s C5 85)))
+    (def snow (phrase
+            (e C5 105) (e C5 89) (dot C5 97) (s C5 85)))
+
     (def chorus (phrase
-        jingle snow (e B4 103) (e B4 90) (s B4 94) (s B4 80) (e B4 93)
-        (e A4 103) (e A4 93) (e B4 98) (e A4 89) (q D5 110) beat
-        jingle snow (e B4 102) (e B4 88) (e B4 97) (e B4 89)
-        (e D5 108) (e D5 96) (e C5 98) (e A4 89) (q G4 108) beat))
+            jingle snow (e B4 103) (e B4 90) (s B4 94) (s B4 80) (e B4 93)
+            (e A4 103) (e A4 93) (e B4 98) (e A4 89) (q D5 110) beat
+            jingle snow (e B4 102) (e B4 88) (e B4 97) (e B4 89)
+            (e D5 108) (e D5 96) (e C5 98) (e A4 89) (q G4 108) beat))
 
-    (def dash (phrase (e D4 100) (e B4 103) (e A4 90) (e G4 93)))
-    (def hills (phrase (e E4 99) (e C5 103) (e B4 90) (e A4 96)))
-    (def run (phrase dash (hold D4 106) dash (hold E4 108)))
+    (def dash (phrase
+            (e D4 100) (e B4 103) (e A4 90) (e G4 93)))
+
+    (def hills
+        (phrase (e E4 99) (e C5 103) (e B4 90) (e A4 96)))
+        
+    (def run
+        (phrase dash (hold D4 106) dash (hold E4 108)))
+
     (def verse (phrase
-        run hills (hold F#4 108)
-        (e D5 106) (e D5 92) (e C5 100) (e A4 90) (hold B4 108)
-        run hills (e D5 98) (e D5 91) (e D5 102) (e D5 93)
-        (e E5 107) (e D5 94) (e C5 100) (e A4 89) (q G4 108) beat))
+            run hills (hold F#4 108)
+            (e D5 106) (e D5 92) (e C5 100) (e A4 90) (hold B4 108)
+            run hills (e D5 98) (e D5 91) (e D5 102) (e D5 93)
+            (e E5 107) (e D5 94) (e C5 100) (e A4 89) (q G4 108) beat))
 
     (def echoes (phrase
-        half-bar gap (e G5 75) (e A5 80) (e B5 84)
-        half-bar beat (e G5 83) (e C6 88)
-        half-bar gap (e A5 76) (e B5 80) (e C6 86)
-        half-bar (e D6 88) (e B5 82) (e G5 78) gap
-        half-bar beat (e B5 81) (e D6 86)
-        half-bar gap (e E5 77) (e G5 81) (e C6 88)
-        half-bar (q F#5 80) (q A5 86)
-        half-bar (e G5 90) (e A5 83) (e B5 89) (e C#6 95)))
+            half-bar gap (e G5 75) (e A5 80) (e B5 84)
+            half-bar beat (e G5 83) (e C6 88)
+            half-bar gap (e A5 76) (e B5 80) (e C6 86)
+            half-bar (e D6 88) (e B5 82) (e G5 78) gap
+            half-bar beat (e B5 81) (e D6 86)
+            half-bar gap (e E5 77) (e G5 81) (e C6 88)
+            half-bar (q F#5 80) (q A5 86)
+            half-bar (e G5 90) (e A5 83) (e B5 89) (e C#6 95)))
+
     (def bells (phrase (high chorus) echoes (high (lift chorus))
-        (e A5 100) (e C#6 99) (hold E6 112) beat))
+            (e A5 100) (e C#6 99) (hold E6 112) beat))
 
     (def sparkle (phrase
-        beat (e D5 80) (e G5 86) beat (e G5 81) (e B5 85)
-        half-bar (e G5 88) (e B5 80) (e D6 92) (e G5 82)
-        (q E5 86) (q G5 79) (q D5 88) (q G5 81)
-        half-bar (e F#5 79) (e A5 83) (e C6 89) (e D6 91)
-        beat (e D5 82) (e B5 89) beat (e B5 85) (e D6 93)
-        half-bar (e D6 88) (e B5 85) (e G5 84) (e D5 81)
-        (q E5 89) (q G5 84) (q D5 90) (q G5 80)
-        half-bar (e G5 91) (e D5 81) (e B4 84) (e G4 94)))
+            beat (e D5 80) (e G5 86) beat (e G5 81) (e B5 85)
+            half-bar (e G5 88) (e B5 80) (e D6 92) (e G5 82)
+            (q E5 86) (q G5 79) (q D5 88) (q G5 81)
+            half-bar (e F#5 79) (e A5 83) (e C6 89) (e D6 91)
+            beat (e D5 82) (e B5 89) beat (e B5 85) (e D6 93)
+            half-bar (e D6 88) (e B5 85) (e G5 84) (e D5 81)
+            (q E5 89) (q G5 84) (q D5 90) (q G5 80)
+            half-bar (e G5 91) (e D5 81) (e B4 84) (e G4 94)))
+            
     (def celesta (phrase sparkle verse (lift sparkle)
-        (e C#5 94) (e E5 96) (hold A5 110) beat))
+            (e C#5 94) (e E5 96) (hold A5 110) beat))
 
     (def g (G3 B3 D4))
     (def c (G3 C4 E4))
     (def am (A3 C4 E4))
     (def d (F#3 A3 C4))
     (def (changes play) (phrase
-        (twice (play g g)) (play c g) (play am d)
-        (twice (play g g)) (play c g) (play d g)))
+            (twice (play g g)) (play c g) (play am d)
+            (twice (play g g)) (play c g) (play d g)))
     (def (bridge play ending) (phrase
-        (play g g) (play g c) (play c d) (play d g)
-        (play g g) (play g c) (play c d) ending))
+            (play g g) (play g c) (play c d) (play d g)
+            (play g g) (play g c) (play c d) ending))
     (def (chop notes v) (chord :pitches notes :length 1/8 :velocity v))
     (def (offbeat a b) (phrase gap (chop a 75) gap (chop a 65)
-                                gap (chop b 79) gap (chop b 68)))
+            gap (chop b 79) gap (chop b 68)))
     (def (light a b) (phrase beat gap (chop a 70) beat gap (chop b 68)))
     (def (comp a b) (phrase (chop a 70) beat (chop a 59) gap (chop b 68) beat))
     (def strings (phrase (changes offbeat) (bridge light (light d (G#3 B3 D4))) (lift (changes offbeat))
-        (chop (A3 C#4 E4) 89) gap (chop (C#4 E4 A4) 102) gap half-bar))
+            (chop (A3 C#4 E4) 89) gap (chop (C#4 E4 A4) 102) gap half-bar))
     (def piano (phrase (changes comp) (bridge comp (comp d g)) (lift (changes comp))
-        beat (chord :pitches (A3 C#4 E4 F#4 A4) :length 1/2 :velocity 81) beat))
+            beat (chord :pitches (A3 C#4 E4 F#4 A4) :length 1/2 :velocity 81) beat))
 
     (def (walk a b c1 d1) (phrase (q a 97) (q b 79) (q c1 90) (q d1 81)))
     (def bounce (phrase (dot G2 101) (s D3 63) (q B2 85) (q D3 92) (e E3 78) (e D3 74)))
     (def home (walk G2 D3 G2 B2))
     (def down (walk C3 G2 B2 G2))
     (def bass-hook (phrase bounce home down (walk A2 C3 D3 F#2)
-        bounce home down (walk D3 D2 G2 D3)))
+            bounce home down (walk D3 D2 G2 D3)))
     (def bass-verse (phrase
-        home (walk G2 B2 C3 G2) (walk C3 E3 D3 A2)
-        (walk D3 F#2 G2 D3)
-        bounce (walk G2 B2 C3 E3) (walk C3 G2 D3 F#2)
-        (walk D3 A2 G2 E2)))
+            home (walk G2 B2 C3 G2) (walk C3 E3 D3 A2)
+            (walk D3 F#2 G2 D3)
+            bounce (walk G2 B2 C3 E3) (walk C3 G2 D3 F#2)
+            (walk D3 A2 G2 E2)))
     (def bass (phrase bass-hook bass-verse (lift bass-hook)
-        (e A2 99) (e E3 86) (hold A2 107) beat))
+            (e A2 99) (e E3 86) (hold A2 107) beat))
 
     (def shakes (phrase (e B5 104) (e F#3 69) (e B5 91) (e F#3 75)))
     (def gallop (phrase shakes (e B5 101) (e F#3 73) (e B5 94) (s F#3 74) (s B5 67)))
     (def stride (phrase (q B5 93) gap (e F#3 75) (q B5 92) (e F#3 78) gap))
     (def sleigh-hook (phrase (twice shakes) gallop (twice shakes) stride
-        gallop (twice shakes) gallop shakes (q B5 110) beat))
+            gallop (twice shakes) gallop shakes (q B5 110) beat))
     (def sleigh (phrase sleigh-hook (four stride) (twice stride) gallop gallop
-        sleigh-hook (e B5 90) (e F#3 89) (q B5 116) half-bar))
+            sleigh-hook (e B5 90) (e F#3 89) (q B5 116) half-bar))
 
     (def kick (e C2 96))
     (def clap (e Eb2 90))
     (def groove (phrase kick gap clap gap kick (e C2 72) clap gap))
     (def rim (phrase kick gap (e C#2 84) gap kick gap (e C#2 91) gap))
     (def fill (phrase kick gap clap (e C2 76) (e C#2 79) (e C#2 85)
-                      (s Eb2 78) (s Eb2 72) (e Eb2 96)))
+            (s Eb2 78) (s Eb2 72) (e Eb2 96)))
     (def drums (phrase (twice (phrase groove groove groove fill))
-        (four rim) rim rim groove fill
-        (four groove) groove groove fill kick gap clap gap kick beat gap
-        kick gap (chord :pitches (C2 Eb2 A5) :length 1/4 :velocity 100) half-bar))
+            (four rim) rim rim groove fill
+            (four groove) groove groove fill kick gap clap gap kick beat gap
+            kick gap (chord :pitches (C2 Eb2 A5) :length 1/4 :velocity 100) half-bar))
 
     (def piece (score :title "Jingle Bells" :tempo 150
-        :parts (
-            (part :name "Glockenspiel" :program 10 :pan 72 :phrase bells)
-            (part :name "Celesta" :program 8 :pan 49 :phrase celesta)
-            (part :name "Pizzicato Strings" :program 45 :pan 91 :phrase strings)
-            (part :name "Electric Piano" :program 4 :pan 36 :phrase piano)
-            (part :name "Acoustic Bass" :program 32 :phrase bass)
-            (part :name "Sleigh Bells" :percussion true :phrase sleigh)
-            (part :name "Drums" :percussion true :phrase drums))))
+            :parts (
+                (part :name "Glockenspiel" :program 10 :pan 72 :phrase bells)
+                (part :name "Celesta" :program 8 :pan 49 :phrase celesta)
+                (part :name "Pizzicato Strings" :program 45 :pan 91 :phrase strings)
+                (part :name "Electric Piano" :program 4 :pan 36 :phrase piano)
+                (part :name "Acoustic Bass" :program 32 :phrase bass)
+                (part :name "Sleigh Bells" :percussion true :phrase sleigh)
+                (part :name "Drums" :percussion true :phrase drums))))
 )

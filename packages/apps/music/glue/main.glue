@@ -10,13 +10,21 @@
                 (text :text track.name :style current-theme.text-theme.title-small)
                 track.roll)))
 
-    (def (controls player)
+    (def (buttons player)
         (wrap :spacing 10 :run-spacing 4 :cross-axis-alignment wrap-cross-alignment.center
             :children (
                 (filled-button :child (text :text player.label)
                     :on-pressed (\ () (player.command "toggle")))
                 (outlined-button :child (text :text "Stop")
                     :on-pressed (\ () (player.command "stop"))))))
+
+    (def (controls player)
+        (if (contains? "error" player)
+            (column :main-axis-size main-axis-size.min
+                :cross-axis-alignment cross-axis-alignment.start
+                :children (list (buttons player)
+                    (text :text player.error :style current-theme.text-theme.label-large)))
+            (buttons player)))
 
     (def (panel player)
         (def theme current-theme)

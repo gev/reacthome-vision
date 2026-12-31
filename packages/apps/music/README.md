@@ -2,7 +2,7 @@
 
 `makeMusicApp()` provides the shared Flutter application. A platform shell initializes Flutter bindings and passes the returned widget to `runApp`. See the [macOS runner](../../../apps/music).
 
-The `music.score` module supplies the score vocabulary. The `music.player` module exposes `(music-player :score piece :builder panel)`. The builder receives the title, tempo and duration summary, track names and static previews, status, button label and a command function. Commands are `toggle`, `stop`, `back` and `forward`.
+The `music.score` module supplies the score vocabulary. The `music.player` module exposes `(music-player :score piece :builder panel)`. The builder receives the title, tempo and duration summary, track names and static previews, status, optional `error` message, button label and a command function. Commands are `toggle`, `stop`, `back` and `forward`.
 
 The included `sounds/studio.sf2` provides 17 original synthesized samples. Bank 0 has electric piano (4), celesta (8), glockenspiel (10), acoustic bass (32) and pizzicato strings (45). Bank 128 has kick (36), side stick (37), clap (39), tambourine (54), triangle (81) and jingle bell (83). Sleigh bells and drums use separate tracks on MIDI channel 10. External players without an extended percussion kit may omit note 83. For more instruments, set `MUSIC_SOUNDFONT` to the absolute path of a compatible SF2 file before starting the runner.
 

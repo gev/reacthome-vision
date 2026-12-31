@@ -178,6 +178,7 @@ class _PlayerState extends State<_Player> {
             ? 'Resume'
             : 'Play',
       ),
+      if (_error != null) 'error': toIr(_error!),
       'status': toIr(
         _error ??
             (_loading
@@ -202,14 +203,10 @@ class _PlayerState extends State<_Player> {
         return Eval.pure(IrVoid());
       }),
     });
-    final controls =
-        evaluateWidget(context, Scope.of(context), widget.builder, [state]) ??
+    return evaluateWidget(context, Scope.of(context), widget.builder, [
+          state,
+        ]) ??
         const Text('Unable to build the music controls');
-    if (_error == null) return controls;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [controls, Text(_error!)],
-    );
   }
 
   @override

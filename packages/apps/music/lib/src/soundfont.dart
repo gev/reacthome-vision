@@ -31,11 +31,17 @@ final class SoundFontOutput implements ScoreOutput {
         : await SoundFontFile.fromFile(path);
     if (!SoLoud.instance.isInitialized) {
       await SoLoud.instance.init(
+        // MidiPlayer schedules relative to the engine clock, which advances
+        // in mix blocks. Keep a block near 6 ms at 44.1 kHz.
+        bufferSize: 256,
         renderAheadFrames: 1024,
         devicePeriodFrames: 256,
       );
     }
-    final output = SoundFontOutput._(MidiPlayer(player: bank.createPlayer()));
+    // The first timer tick also starts the notes at position zero.
+    final midi = MidiPlayer(player: bank.createPlayer())
+      ..scheduleIntervalMs = 5;
+    final output = SoundFontOutput._(midi);
     try {
       await output._midi.load(file);
       // The default timeline trims trailing silence over four seconds.
