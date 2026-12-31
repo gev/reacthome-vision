@@ -25,10 +25,10 @@
         (row :spacing 10 :children (
                 (toggle-button
                     door-open opened
-                    "Закрыть дверь" "Открыть дверь")
+                    "Close door" "Open door")
                 (toggle-button
                     covers-on covered
-                    "Снять пластроны" "Поставить пластроны")
+                    "Remove covers" "Install covers")
             ))
     )
 

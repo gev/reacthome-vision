@@ -1,0 +1,372 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' show PathFillType, PointerDeviceKind;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:glue/compile.dart';
+import 'package:glue/eval.dart';
+import 'package:glue/ir.dart';
+import 'package:glue/lib/module.dart';
+import 'package:glue/module.dart';
+import 'package:glue/module/registration.dart';
+import 'package:glue/module/registry.dart';
+import 'package:glue/parse.dart';
+import 'package:glue/runtime.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vision/glue/env.dart';
+import 'package:vision/glue/lib/state/listen.dart';
+import 'package:vision/glue/lib/state/local_state.dart';
+import 'package:vision/glue/lib/state/write.dart';
+import 'package:vision/glue/runtime/local/local_logger.dart';
+import 'package:vision/glue/runtime/reactive_runtime.dart';
+import 'package:vision/glue/runtime/scope.dart';
+import 'package:vision_3d/scene_module.dart';
+import 'package:vision_3d/sections/drawing.dart';
+import 'package:vision_3d/sections/model.dart' show Extrusion;
+import 'package:vision_3d/sections/module.dart';
+import 'package:vision_3d/sections/painter.dart';
+
+class _GalleryRuntime extends ReactiveRuntime {
+  _GalleryRuntime(this.runtime) : super(log: LocalLogger());
+
+  @override
+  final Runtime runtime;
+
+  @override
+  void loadModule(String name) {}
+
+  @override
+  Future<Iterable<ModuleExpr>> preloadModules() async => [];
+}
+
+Widget loadScreen() {
+  Ir parse(String text) =>
+      parseGlue(text).match((e) => throw StateError(e.toString()), compile);
+  // Keep the actual Glue entry point and screen, without starting a navigator.
+  final properties = IrNativeFunc((arg) => Eval.pure(arg));
+  final env = envFromModules([
+    moduleModule,
+    sceneModule,
+    sectionModule,
+    drawingModule,
+    nativeModule('test.state', [
+      ('local-state', localState),
+      ('listen', listen),
+      ('write', write),
+    ]),
+    nativeModule('test.navigation', [('app', properties), ('route', properties)]),
+  ]);
+  var runtime = Runtime.initial(visionEnv.addAll(env));
+  final root = Directory('examples/korolab-equipment').resolveSymbolicLinksSync();
+  for (final entity in Directory(root).listSync(recursive: true, followLinks: false)) {
+    if (entity is! File || !entity.path.endsWith('.glue')) continue;
+    final module = parseModule(parse(entity.readAsStringSync())).match(
+      (e) => throw StateError(e),
+      (value) => value,
+    );
+    reregisterModule(runtime.registry, module);
+  }
+
+  Ir run(Ir expr) {
+    final (result, updated) = runEval(eval(expr), runtime).match(
+      (e) => throw StateError(e.toString()),
+      (value) => value,
+    );
+    runtime = updated;
+    return result;
+  }
+
+  run(parse('(import main)'));
+  final args = IrObject({});
+  final app = run(IrList([IrSymbol('main'), args])) as IrObject;
+  final routes = app.properties['routes']! as IrObject;
+  final index = run(IrList([routes.properties['index']!, args])) as IrObject;
+  final host = _GalleryRuntime(runtime);
+  addTearDown(host.dispose);
+  return Scope(
+    log: host.log,
+    reactiveRuntime: host,
+    child: MaterialApp(home: to<Widget>(index.properties['screen'])!),
+  );
+}
+
+Finder get drawing => find.byWidgetPredicate(
+  (widget) => widget is CustomPaint && widget.painter is SectionPainter,
+);
+
+Finder get previews => find.byWidgetPredicate(
+  (widget) => widget is CustomPaint && widget.painter is Drawing2dPainter,
+);
+
+Drawing2d front(WidgetTester tester, int index) =>
+    (tester.widget<CustomPaint>(previews.at(index)).painter! as Drawing2dPainter)
+        .drawing;
+
+Future<void> selectPreview(WidgetTester tester, int index) async {
+  await tester.ensureVisible(previews.at(index));
+  await tester.tap(previews.at(index));
+  await tester.pumpAndSettle();
+}
+
+SectionPainter current(WidgetTester tester) =>
+    tester.widget<CustomPaint>(drawing).painter! as SectionPainter;
+
+void main() {
+  testWidgets('shared Relay12 geometry and artwork', (tester) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 1);
+    final parts = current(tester).model.parts;
+    expect(parts, hasLength(14));
+    expect(parts.first.width, 110);
+    expect(parts.first.profile, hasLength(12));
+    expect(parts.first.profile.where((edge) => edge.marking.isNotEmpty), hasLength(3));
+    expect(parts.skip(1).where((p) => p.width == 10), hasLength(12));
+    expect(parts.last.width, 20);
+    expect(parts.last.x, 41.22);
+    expect(parts.where((p) => p.reversed), hasLength(7));
+    final ys = [
+      for (final part in parts)
+        for (final edge in part.profile) part.y + part.sign * edge.y,
+    ];
+    expect(ys.reduce(math.max) - ys.reduce(math.min), closeTo(91.98, 1e-6));
+    expect(parts.first.profile.map((e) => e.z).reduce(math.max), 68.3);
+  });
+
+  testWidgets('DIM12 uses the three-pole terminal and its own artwork', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    final parts = current(tester).model.parts;
+    expect(parts, hasLength(14));
+    expect(parts.skip(1).map((part) => part.width), [
+      ...List.filled(11, 10.0), 15.0, 20.0,
+    ]);
+    expect(parts[1].x, closeTo(-46.26261, 1e-5));
+    expect(parts[7].x, closeTo(-46.33739, 1e-5));
+    expect(parts[12].x, closeTo(16.2, 1e-5));
+    expect(parts[13].x, closeTo(41.18261, 1e-5));
+    expect(parts.where((part) => part.reversed), hasLength(7));
+    final front = parts.first.profile[6];
+    expect(front.drawing.last.$1, const Color(0xfffec2a8));
+    expect(front.marking.single.$2.computeMetrics().length, 6);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Hub4 has two terminal rows and an Ethernet port', (tester) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 2);
+    final parts = current(tester).model.parts;
+    expect(parts.map((part) => part.width), [
+      110, 15, 15, 15, 15, 10, 15, 30, 30, 20,
+    ]);
+    expect(parts.skip(1).take(5).every((part) => part.reversed), isTrue);
+    expect(parts.skip(6).every((part) => !part.reversed), isTrue);
+    final profile = parts.first.profile;
+    expect(profile[3].marking.single.$2.computeMetrics().length, 40);
+    expect(profile[6].drawing.last.$1, const Color(0xfffefea7));
+    final panel = profile.last.drawing;
+    expect(panel.first.$2.getBounds().width, 15);
+    expect(panel.first.$2.getBounds().height, closeTo(12.5, 1e-5));
+    expect(panel[3].$2.computeMetrics().length, 8);
+    expect(front(tester, 2).size.height, closeTo(91.98, 1e-6));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('LED12 has two PWM groups per row and a blue indicator', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 3);
+    final parts = current(tester).model.parts;
+    expect(parts, hasLength(14));
+    for (final start in [1, 7]) {
+      final row = parts.skip(start).take(6).toList();
+      expect(row.every((part) => part.width == 10), isTrue);
+      for (var i = 1; i < row.length; i++) {
+        expect(row[i].x - row[i - 1].x, closeTo(i == 3 ? 14 : 12, 1e-6));
+      }
+    }
+    expect(parts.last.width, 20);
+    expect(parts.last.x, closeTo(41.22, 1e-6));
+    expect(parts.first.profile[6].drawing.last.$1, const Color(0xff688df2));
+    final preview = front(tester, 3);
+    expect(preview.paths.any((p) => p.$1 == const Color(0xff688df2)), isTrue);
+    expect(preview.size.height, closeTo(91.98, 1e-6));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('MIX12_6 has three input blocks and six relay outputs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 4);
+    final parts = current(tester).model.parts;
+    expect(parts, hasLength(11));
+    final inputs = parts.skip(1).take(3);
+    expect(inputs.map((part) => part.x), [-36.3, -4.3, 27.7]);
+    expect(inputs.every((part) => part.width == 30 && !part.reversed), isTrue);
+    expect(parts.skip(4).take(6).every((part) => part.width == 10), isTrue);
+    expect(parts.skip(4).every((part) => part.reversed), isTrue);
+    expect(parts.last.width, 20);
+    final face = parts.first.profile[6];
+    expect(face.marking.single.$2.computeMetrics().length, 8);
+    expect(face.drawing.last.$1, const Color(0xff90fefe));
+    final preview = front(tester, 4);
+    expect(preview.paths.any((p) => p.$1 == const Color(0xff90fefe)), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('SRV shows a green indicator and a side Ethernet port', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 5);
+    final parts = current(tester).model.parts;
+    expect(parts, hasLength(10));
+    expect(parts.skip(1).take(4).every((part) => part.width == 15), isTrue);
+    expect(parts[5].x, closeTo(46.22, 1e-6));
+    final profile = parts.first.profile;
+    expect(profile[6].marking.single.$2.computeMetrics().length, 4);
+    expect(profile[6].drawing.last.$1, const Color(0xffa8fea8));
+    expect(profile.last.drawing[3].$2.computeMetrics().length, 8);
+    final preview = front(tester, 5);
+    expect(preview.paths.any((p) => p.$1 == const Color(0xffa8fea8)), isTrue);
+    expect(preview.paths.any((p) => p.$1 == const Color(0xff8a746b)), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Doppler heads fit the same base and LKG has one red ring', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 6);
+    final flat = current(tester).model.parts;
+    expect(flat.last.profile.last.z, 35.4);
+    expect(flat.first.profile.first.marking.single.$2.computeMetrics().length, 28);
+    await selectPreview(tester, 7);
+    final cone = current(tester).model.parts;
+    expect(cone.last.profile.last.z, 57);
+    expect(cone.first.profile, same(flat.first.profile));
+    for (final index in [6, 7]) {
+      final preview = front(tester, index);
+      expect(preview.size, const Size(78.8, 78.8));
+      expect(
+        preview.paths.any((p) => p.$1 == const Color(0xffb3b0ae)),
+        index == 7,
+      );
+    }
+    await selectPreview(tester, 8);
+    final lkg = front(tester, 8);
+    expect(lkg.size, const Size(38, 38));
+    final ring = lkg.paths.singleWhere((p) => p.$1 == const Color(0xfffe9292));
+    expect(ring.$2.getBounds().width, 21);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('SoundBox has a rounded lid and four speaker plugs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 9);
+    final parts = current(tester).model.parts;
+    expect(parts, hasLength(5));
+    expect(parts.skip(1).every((part) => part.width == 10), isTrue);
+    final lid = parts.first.profile[2];
+    expect(lid.z, 40);
+    expect(lid.marking.single.$2.computeMetrics().length, 19);
+    final box = parts.first as Extrusion;
+    expect(box.openings!.computeMetrics(), hasLength(114));
+    expect(box.inside.map((part) => part.width), [86, 9, 9, 118, 9, 9]);
+    for (final board in box.inside.where((part) => part.width > 10)) {
+      expect(board.profile.first.drawing, isNotEmpty);
+      expect(board.profile[2].drawing, isNotEmpty);
+    }
+    final preview = front(tester, 9);
+    expect(preview.size.width, 160);
+    expect(preview.size.height, closeTo(171.49, 1e-6));
+    expect(preview.paths.any((p) => p.$1 == const Color(0xffb0aead)), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('numeric contours and holes in labels', (tester) async {
+    await tester.pumpWidget(loadScreen());
+    await selectPreview(tester, 1);
+    final parts = current(tester).model.parts;
+    final port = parts[1].profile[1].drawing.first.$2;
+    expect(port.contains(const Offset(2.5, 10)), isTrue);
+    expect(port.contains(const Offset(0.1, 10)), isFalse);
+    final screw = parts[1].profile[2].drawing[2].$2;
+    expect(screw.contains(const Offset(2.5, 5.3)), isTrue);
+    expect(screw.contains(const Offset(4.6, 5.3)), isFalse);
+    final text = parts.first.profile[6].marking.single.$2;
+    expect(text.fillType, PathFillType.evenOdd);
+    expect(text.computeMetrics().length, 9);
+  });
+
+  testWidgets('Glue selects the camera and the shared orbit rotates the scene', (
+    tester,
+  ) async {
+    await tester.pumpWidget(loadScreen());
+    final initial = current(tester);
+    expect(initial.yaw, closeTo(26 * math.pi / 180, 1e-6));
+    expect(initial.elevation, closeTo(32 * math.pi / 180, 1e-6));
+    expect(initial.ink, isTrue);
+    expect(drawing, findsOneWidget);
+    expect(previews, findsNWidgets(10));
+    expect(find.text('DIM12'), findsOneWidget);
+    expect(find.text('Relay12'), findsOneWidget);
+    expect(find.text('Hub4'), findsOneWidget);
+    expect(find.text('LED12'), findsOneWidget);
+    expect(find.text('MIX12_6'), findsOneWidget);
+    expect(find.text('SRV'), findsOneWidget);
+    expect(find.text('Doppler 1'), findsOneWidget);
+    expect(find.text('Doppler 5'), findsOneWidget);
+    expect(find.text('LKG'), findsOneWidget);
+    expect(find.text('SoundBox'), findsOneWidget);
+    final first = front(tester, 0), second = front(tester, 1);
+    expect(first.size.width, closeTo(110, 1e-6));
+    expect(first.size.height, closeTo(91.98, 1e-6));
+    expect(first.paths.any((p) => p.$1 == const Color(0xfffec2a8)), isTrue);
+    expect(second.paths.any((p) => p.$1 == const Color(0xfffea8fe)), isTrue);
+    expect(tester.getBottomLeft(drawing).dy, lessThan(tester.getTopLeft(previews.first).dy));
+    await tester.drag(
+      drawing,
+      const Offset(80, -70),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(current(tester).yaw, isNot(initial.yaw));
+    expect(current(tester).model, same(initial.model));
+    final yaw = current(tester).yaw;
+    await selectPreview(tester, 1);
+    expect(current(tester).model.parts[12].width, 10);
+    expect(current(tester).yaw, yaw);
+    expect(front(tester, 0), same(first));
+    expect(front(tester, 1), same(second));
+    await selectPreview(tester, 0);
+    expect(current(tester).model, same(initial.model));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a narrow window scrolls the strip without moving the camera', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(235, 480));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(loadScreen());
+    final initial = current(tester);
+    final scroll = find.byType(SingleChildScrollView);
+    expect(tester.widget<SingleChildScrollView>(scroll).scrollDirection,
+        Axis.horizontal);
+    final before = tester.getCenter(previews.last).dx;
+    await tester.drag(previews.first, const Offset(-145, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(previews.last).dx, lessThan(before));
+    expect(current(tester).model, same(initial.model));
+    expect(current(tester).yaw, initial.yaw);
+    expect(current(tester).zoom, initial.zoom);
+    await selectPreview(tester, 1);
+    expect(current(tester).model.parts[12].width, 10);
+    expect(tester.takeException(), isNull);
+  });
+}

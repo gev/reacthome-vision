@@ -1,0 +1,289 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/widgets.dart';
+import 'package:vision_3d/sections/model.dart';
+import 'package:vision_3d/sections/order.dart';
+
+/// Orthographic projection of extruded and revolved profiles.
+final class SectionPainter extends CustomPainter {
+  SectionPainter(this.model, this.yaw, this.elevation, this.zoom, this.ink);
+
+  final SectionScene model;
+  final double yaw, elevation, zoom;
+  final bool ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || model.parts.isEmpty) return;
+    final c = math.cos(yaw), s = math.sin(yaw);
+    final v = math.sin(elevation), h = math.cos(elevation);
+    final dx = s * h, dy = -c * h;
+    Offset project(SectionPart part, double u, SectionEdge edge) {
+      final x = part.x + u * part.sign;
+      final y = part.y + edge.y * part.sign;
+      return Offset(x * c + y * s, (x * s - y * c) * v - (part.z + edge.z) * h);
+    }
+
+    Offset axis(Revolution part, double z) => Offset(
+      part.x * c + part.y * s,
+      (part.x * s - part.y * c) * v - (part.z + z) * h,
+    );
+
+    Rect? bounds;
+    for (final part in model.parts) {
+      for (final edge in part.profile) {
+        final span = switch (part) {
+          Revolution ring => Rect.fromCenter(
+            center: axis(ring, edge.z),
+            width: edge.y * 2,
+            height: edge.y * 2 * v.abs(),
+          ),
+          Extrusion() => Rect.fromPoints(
+            project(part, -part.width / 2, edge),
+            project(part, part.width / 2, edge),
+          ),
+        };
+        bounds = bounds?.expandToInclude(span) ?? span;
+      }
+    }
+    if (bounds == null || bounds.isEmpty) return;
+    final scale = zoom * 0.9 * math.min(
+      size.width / bounds.width,
+      size.height / bounds.height,
+    );
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(scale);
+    canvas.translate(-bounds.center.dx, -bounds.center.dy);
+
+    void drawParts(List<SectionPart> group) {
+      final parts = backToFront(group, dx, dy, v);
+      final paint = Paint();
+      for (final part in parts) {
+        if (part is Revolution) {
+          canvas.save();
+          final center = axis(part, 0);
+          canvas.translate(center.dx, center.dy);
+          _paintRevolution(canvas, part, paint, c, s, h, v);
+          canvas.restore();
+          continue;
+        }
+        if (part is! Extrusion) continue;
+        final edges = part.profile;
+        final radius = part.radiusZ;
+        if (radius > 0) {
+          _paintRim(canvas, part, paint, c, s, h, v);
+        }
+        final half = part.width / 2;
+        final side = dy * part.sign;
+        final visible = <(double, SectionEdge, SectionEdge)>[];
+        for (var i = 0; i < edges.length; i++) {
+          final a = edges[i], b = edges[(i + 1) % edges.length];
+          final facing = side * (b.z - a.z) - v * (b.y - a.y);
+          if (facing <= 1e-8) continue;
+          final depth = side * (a.y + b.y) + v * (a.z + b.z);
+          visible.add((depth, a, b));
+        }
+        visible.sort((a, b) => a.$1.compareTo(b.$1));
+        for (final (_, a, b) in visible) {
+          final start = project(part, -half, a);
+          final right = project(part, half, a);
+          final bottom = project(part, -half, b);
+          final length = Offset(b.y - a.y, b.z - a.z).distance;
+          final horizontal = (right - start) / part.width;
+          final vertical = (bottom - start) / length;
+          canvas.save();
+          final matrix = Float64List.fromList([
+            horizontal.dx, horizontal.dy, 0, 0,
+            vertical.dx, vertical.dy, 0, 0,
+            0, 0, 1, 0,
+            start.dx, start.dy, 0, 1,
+          ]);
+          canvas.transform(matrix);
+          final face = Rect.fromLTWH(0, 0, part.width, length);
+          final decorated = a.drawing.isNotEmpty || (ink && a.marking.isNotEmpty);
+          final capMask = a.z == b.z ? part.openings : null;
+          final holes = capMask == null || a.y > b.y
+              ? capMask
+              : capMask.transform(Float64List.fromList([
+                  1, 0, 0, 0,
+                  0, -1, 0, 0,
+                  0, 0, 1, 0,
+                  0, length, 0, 1,
+                ]));
+          if (holes != null) {
+            canvas.clipPath(Path()
+              ..fillType = PathFillType.evenOdd
+              ..addRect(face)
+              ..addPath(holes, Offset.zero));
+          }
+          paint.color = a.color;
+          if (radius > 0 && a.z == b.z) {
+            final cap = RRect.fromRectAndRadius(face, Radius.circular(radius));
+            canvas.drawRRect(cap, paint);
+            if (decorated) canvas.clipRRect(cap);
+          } else {
+            final wall = Rect.fromLTRB(radius, 0, part.width - radius, length);
+            canvas.drawRect(wall, paint);
+            if (decorated) canvas.clipRect(wall);
+          }
+          if (decorated) {
+            final step = a.pitch ?? part.width;
+            final n = (part.width / step).round();
+            canvas.save();
+            for (var i = 0; i < n; i++) {
+              for (final (color, path) in a.drawing) {
+                canvas.drawPath(path, paint..color = color);
+              }
+              canvas.translate(step, 0);
+            }
+            canvas.restore();
+            if (ink) {
+              for (final (color, path) in a.marking) {
+                canvas.drawPath(path, paint..color = color);
+              }
+            }
+          }
+          canvas.restore();
+          if (holes != null) {
+            // Project both ends of a through opening. Only rays crossing
+            // both caps can see past the shell and its contents.
+            final near = holes.transform(matrix);
+            final rise = h * (edges[2].z - edges[0].z);
+            final far = near.shift(Offset(0, v > 0 ? rise : -rise));
+            canvas.save();
+            canvas.clipPath(near);
+            canvas.drawPath(
+              Path.combine(PathOperation.difference, near, far),
+              paint..color = part.endColor,
+            );
+            drawParts(part.contents);
+            canvas.restore();
+          }
+        }
+        if (radius == 0 && dx.abs() > 1e-8) {
+          final end = dx * part.sign > 0 ? half : -half;
+          final cap = Path()..addPolygon(
+            edges.map((edge) => project(part, end, edge)).toList(),
+            true,
+          );
+          canvas.drawPath(cap, paint..color = part.endColor);
+        }
+      }
+    }
+
+    drawParts(model.parts);
+    canvas.restore();
+  }
+
+  // The visible side of a rounded rectangle runs between the two
+  // horizontal tangents in screen space. Project the same arcs as GLB.
+  void _paintRim(
+    Canvas canvas,
+    Extrusion part,
+    Paint paint,
+    double c,
+    double s,
+    double h,
+    double v,
+  ) {
+    final [a, b, top, _] = part.profile;
+    final r = part.radiusZ;
+    final x = part.width / 2 - r;
+    final rise = Offset(0, -h * (top.z - a.z));
+    final perimeter = <Offset>[];
+    void arc(double cx, double cy, int start) {
+      for (var i = 0; i <= 8; i++) {
+        final angle = (start + i) * math.pi / 16;
+        final px = part.x + part.sign * (cx + r * math.cos(angle));
+        final py = part.y + part.sign * (cy + r * math.sin(angle));
+        perimeter.add(Offset(
+          px * c + py * s,
+          (px * s - py * c) * v - (part.z + a.z) * h,
+        ));
+      }
+    }
+
+    arc(x, a.y + r, -8);
+    arc(x, b.y - r, 0);
+    arc(-x, b.y - r, 8);
+    arc(-x, a.y + r, 16);
+    final wall = Path();
+    for (var i = 0; i < perimeter.length; i++) {
+      final left = perimeter[i], right = perimeter[(i + 1) % perimeter.length];
+      if (right.dx <= left.dx) continue;
+      wall.addPolygon([left, right, right + rise, left + rise], true);
+    }
+    canvas.drawPath(wall, paint..color = part.endColor);
+  }
+
+  // At height z each parallel projects to an ellipse. For a tapered wall
+  // the visible arc ends where its normal is perpendicular to the view.
+  void _paintRevolution(
+    Canvas canvas,
+    Revolution part,
+    Paint paint,
+    double c,
+    double s,
+    double h,
+    double v,
+  ) {
+    final rings = part.profile;
+    Rect ellipse(SectionEdge edge) => Rect.fromCenter(
+      center: Offset(0, -h * edge.z),
+      width: 2 * edge.y,
+      height: 2 * edge.y * v.abs(),
+    );
+    Offset point(SectionEdge edge, double angle) => Offset(
+      edge.y * math.cos(angle),
+      edge.y * math.sin(angle) * v - h * edge.z,
+    );
+
+    for (var k = 0; k < rings.length - 1; k++) {
+      final i = v < 0 ? rings.length - 2 - k : k;
+      final a = rings[i], b = rings[i + 1];
+      final side = h * (b.z - a.z);
+      final slope = v * (b.y - a.y);
+      if (slope >= side) continue;
+      final path = Path()..fillType = PathFillType.evenOdd;
+      if (slope <= -side) {
+        if (a.y > 0) path.addOval(ellipse(a));
+        if (b.y > 0) path.addOval(ellipse(b));
+      } else {
+        final start = math.asin(slope / side);
+        final sweep = math.pi - 2 * start;
+        final steps = (sweep * 48 / math.pi).ceil();
+        path.addPolygon([
+          for (var j = 0; j <= steps; j++) point(a, start + sweep * j / steps),
+          for (var j = steps; j >= 0; j--) point(b, start + sweep * j / steps),
+        ], true);
+      }
+      canvas.drawPath(path, paint..color = a.color);
+      if (a.drawing.isEmpty && (!ink || a.marking.isEmpty)) continue;
+
+      // Disc artwork uses the top left of its bounding square as origin.
+      final radius = math.max(a.y, b.y);
+      final cos = part.sign * c, sin = part.sign * s;
+      canvas.save();
+      canvas.clipPath(path);
+      canvas.transform(Float64List.fromList([
+        cos, v * sin, 0, 0,
+        -sin, v * cos, 0, 0,
+        0, 0, 1, 0,
+        0, -h * a.z, 0, 1,
+      ]));
+      canvas.translate(-radius, -radius);
+      for (final (color, shape) in [...a.drawing, if (ink) ...a.marking]) {
+        canvas.drawPath(shape, paint..color = color);
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(SectionPainter old) =>
+      old.model != model || old.yaw != yaw || old.elevation != elevation ||
+      old.zoom != zoom || old.ink != ink;
+}

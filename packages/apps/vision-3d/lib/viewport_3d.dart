@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:vision_3d/assembly.dart';
+import 'package:vision_3d/sections/model.dart';
+import 'package:vision_3d/sections/painter.dart';
 
 export 'package:vision_3d/assembly.dart' show SolidShape;
 
@@ -66,6 +68,34 @@ class _Viewport3dState extends State<Viewport3d> {
     );
   }
 }
+
+/// Use the same orbit as a mesh, with an orthographic projection on Canvas.
+Widget sectionViewport(
+  SectionScene scene, {
+  required double yaw,
+  required double pitch,
+  required double distance,
+  required bool markings,
+}) => OrbitControls(
+  yaw: yaw,
+  pitch: pitch,
+  distance: distance,
+  builder: (position, _) {
+    final horizontal = math.sqrt(
+      position.x * position.x + position.z * position.z,
+    );
+    return CustomPaint(
+      size: Size.infinite,
+      painter: SectionPainter(
+        scene,
+        math.atan2(position.x, position.z),
+        math.atan2(position.y, horizontal),
+        5 / position.length,
+        markings,
+      ),
+    );
+  },
+);
 
 class OrbitControls extends StatefulWidget {
   const OrbitControls({

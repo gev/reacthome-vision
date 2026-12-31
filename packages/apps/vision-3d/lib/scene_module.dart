@@ -9,6 +9,7 @@ import 'package:glue/module.dart';
 import 'package:vision_3d/assembly.dart';
 import 'package:vision_3d/depth_order.dart';
 import 'package:vision_3d/profile.dart';
+import 'package:vision_3d/sections/model.dart';
 import 'package:vision_3d/viewport_3d.dart';
 
 final sceneModule = nativeModule('vision.scene', [
@@ -110,7 +111,30 @@ final sceneModule = nativeModule('vision.scene', [
   (
     'scene-3d',
     _binding((p) {
-      final assembly = to<Shape>(p.properties['solid']);
+      final solid = p.properties['solid'];
+      final yaw = p.properties['yaw'] == null
+          ? 0.36
+          : p.offset('yaw') * math.pi / 180;
+      final pitch = p.properties['pitch'] == null
+          ? 0.2
+          : p.offset('pitch') * math.pi / 180;
+      final distance = p.properties['distance'] == null ? 5.0 : p.size('distance');
+      final sections = to<SectionScene>(solid);
+      if (sections != null) {
+        final flag = p.properties['markings'];
+        final markings = flag == null ? true : toBool(flag);
+        if (markings == null) {
+          throw const FormatException('Expected boolean :markings');
+        }
+        return sectionViewport(
+          sections,
+          yaw: yaw,
+          pitch: pitch,
+          distance: distance,
+          markings: markings,
+        );
+      }
+      final assembly = to<Shape>(solid);
       final sort = p.properties['sort-z'] == const IrBool(true);
       return Viewport3d(
         shape: assembly == null
@@ -118,13 +142,9 @@ final sceneModule = nativeModule('vision.scene', [
             : sort
             ? DepthOrderedShape(assembly)
             : assembly,
-        yaw: p.properties['yaw'] == null
-            ? 0.36
-            : p.offset('yaw') * math.pi / 180,
-        pitch: p.properties['pitch'] == null
-            ? 0.2
-            : p.offset('pitch') * math.pi / 180,
-        distance: p.properties['distance'] == null ? 5 : p.size('distance'),
+        yaw: yaw,
+        pitch: pitch,
+        distance: distance,
       );
     }),
   ),

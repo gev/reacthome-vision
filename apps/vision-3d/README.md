@@ -7,10 +7,28 @@ cd apps/vision-3d/macos
 ./run.sh
 ```
 
-The default project is the Korolab cabinet. To view the HVAC building or logo
-from the same macOS directory, select a different Glue directory.
+## Model gallery
+
+The default `GLUE_PATH` is `macos/examples/korolab-equipment`, a relative
+link to `korolab-equipment/glue` in the neighbouring checkout. Both Flutter
+and the Haskell exporter read these model files.
+
+`catalog.glue` lists the models in display order. `main.glue` builds the
+gallery and holds its selection in local state. Click a flat front view in
+the horizontal strip to change the model. The first entry opens initially.
+Drag to orbit, scroll or pinch to zoom, and double-click to reset. Switching
+models keeps the current camera. Each thumbnail uses `drawing-2d` and has
+no orbit or zoom handler.
 
 ```sh
+flutter test test/dins_test.dart
+```
+
+To open one of the other examples from the same directory, override
+`GLUE_PATH`. These examples work without the neighbouring checkout.
+
+```sh
+GLUE_PATH="$PWD/../../../packages/apps/vision-3d/examples/korolab" ./run.sh
 GLUE_PATH="$PWD/../../../packages/apps/vision-3d/examples/hvac" ./run.sh
 GLUE_PATH="$PWD/../../../packages/apps/vision-3d/glue" ./run.sh
 ```
@@ -80,5 +98,5 @@ take :a and :b. Translation takes :solid and optional :x, :y, :z.
 CSG runs on the Dart isolate for small models. Flutter3D draws the mesh.
 Empty boolean results are reported as evaluation errors.
 
-Run `cd packages/apps/vision-3d && flutter test` to exercise the runtime
-and live model update without a GPU.
+Run `cd packages/apps/vision-3d && flutter test` to test the profile bindings
+and projection without loading an external project.

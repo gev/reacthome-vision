@@ -4,8 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:glue/module.dart';
 import 'package:vision/glue/env.dart';
 import 'package:vision/glue/runtime/local/dynamic/dynamic_local_app.dart';
-import 'package:vision_3d/equipment/module.dart';
 import 'package:vision_3d/scene_module.dart';
+import 'package:vision_3d/sections/module.dart';
 
 Future<Widget> makeVision3dApp() async {
   final path = Platform.environment['GLUE_PATH'] ?? '';
@@ -13,7 +13,11 @@ Future<Widget> makeVision3dApp() async {
   final root = path.isEmpty ? path : await Directory(path).resolveSymbolicLinks();
   return makeDynamicLocalApp(
     title: 'Vision 3D',
-    base: envFromModules([sceneModule, equipmentModule]).addAll(visionEnv),
+    base: envFromModules([
+      sceneModule,
+      sectionModule,
+      drawingModule,
+    ]).addAll(visionEnv),
     codePath: root,
   );
 }

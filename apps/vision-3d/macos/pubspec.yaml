@@ -11,6 +11,15 @@ dependencies:
   flutter3d_impeller: 1.0.0-rc.4
   flutter3d_shaders: 1.0.0-rc.4
   hooks: ^2.2.0
+  glue:
+    git:
+      url: https://github.com/gev/glue.git
+      path: dart/glue
+  material_ui: ^1.14.0
+dev_dependencies:
+  vision:
+  flutter_test:
+    sdk: flutter
 flutter:
   uses-material-design: true
   assets:
