@@ -344,6 +344,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_soloud:
+    dependency: transitive
+    description:
+      name: flutter_soloud
+      sha256: "20d24f35ffb02350f6beef7a6e71b3c9578bab5215bc708b68286ba344b3e73d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "5.6.2"
   flutter_svg:
     dependency: transitive
     description:
@@ -733,6 +741,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.1"
+  rational:
+    dependency: transitive
+    description:
+      name: rational
+      sha256: "295b03f8e14122a09bdee93358b3ecb712e442541089ed66c338479da01b73ad"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.3.0"
   record_use:
     dependency: transitive
     description:
@@ -746,6 +762,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  soundfont_kit:
+    dependency: transitive
+    description:
+      name: soundfont_kit
+      sha256: cde12c967e3df8fd2ae8f9794ae9c588cac7a230c960cc667fee54a3771dcad6
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.3.0"
   source_span:
     dependency: transitive
     description:
