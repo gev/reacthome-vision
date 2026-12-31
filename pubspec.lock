@@ -414,16 +414,20 @@ packages:
   glue_flutter_material_ui:
     dependency: "direct overridden"
     description:
-      path: "../glue/flutter/glue_flutter_material_ui"
-      relative: true
-    source: path
+      path: "flutter/glue_flutter_material_ui"
+      ref: HEAD
+      resolved-ref: a78c8c8073eb824033940d638a3d036052e2304b
+      url: "https://github.com/gev/glue.git"
+    source: git
     version: "0.1.0"
   glue_flutter_ui:
     dependency: "direct overridden"
     description:
-      path: "../glue/flutter/glue_flutter_ui"
-      relative: true
-    source: path
+      path: "flutter/glue_flutter_ui"
+      ref: HEAD
+      resolved-ref: a78c8c8073eb824033940d638a3d036052e2304b
+      url: "https://github.com/gev/glue.git"
+    source: git
     version: "0.1.0"
   hooks:
     dependency: transitive
