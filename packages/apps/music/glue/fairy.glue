@@ -1,0 +1,411 @@
+; P. I. Tchaikovsky, Nutcracker Suite Op. 71a, IIb, Danse de la Fée Dragée.
+; Arranged from the composer's piano score, P. Jurgenson, 1892, pp. 13–15 (IMSLP 57454).
+(module fairy
+    (export sugar-plum)
+
+    (def bar (rest :length 1/2))
+    (def beat (rest :length 1/4))
+    (def eighth (rest :length 1/8))
+    (def sixteenth (rest :length 1/16))
+    (def (bars n) (augment :phrase bar :factor n))
+    (def (octave p) (transpose :phrase p :semitones 12))
+    (def (twice p) (phrase p p))
+    (def (s p v) (note :pitch p :length 1/16 :velocity v))
+    (def (e p v) (note :pitch p :length 1/8 :velocity v))
+    (def (q p v) (note :pitch p :length 1/4 :velocity v))
+    (def (h p v) (note :pitch p :length 1/2 :velocity v))
+    (def (dot p v) (phrase (s p v) sixteenth))
+    (def (ch ps v) (chord :pitches ps :length 1/16 :velocity v))
+    (def (pluck ps v) (phrase (ch ps v) sixteenth))
+    (def (triple p v) (phrase (s p v) (s p (- v 7)) (dot p (- v 3))))
+    (def (chime ps v) (phrase (ch ps v) (ch ps (- v 6)) (pluck ps (- v 2))))
+
+    (def steps (phrase
+        eighth (s B5 86) (s G5 72) (dot B5 81) (dot A5 74)
+        (dot F#5 78) (dot G5 83) (triple F5 76)
+        (triple E5 81) (triple D#5 76)
+        (s G5 85) (s E5 75) (s A5 80) (s E5 70) (dot G5 79) eighth))
+    (def answer (phrase
+        eighth (s C5 80) (s G4 69) (dot C5 78) (dot C5 82)
+        (dot D#5 84) (dot E5 87) (triple A#5 90)
+        (triple G#5 86) (triple F#5 79)
+        (s B5 84) (s F#6 69) (s A#5 76) (s F#6 65) (dot B5 77) eighth))
+    (def crystals (phrase
+        eighth (s G6 65) (s E6 54) (dot G6 63) (dot F#6 57)
+        (dot D#6 61) (dot E6 64) (chime (G#5 D6) 55)
+        (chime (G5 A#5 C#6) 53) (chime (F#5 A5 C6) 51)
+        (s B5 64) (s E6 58) (s C6 60) (s E6 55) (dot B5 61) eighth))
+    (def reflections (phrase
+        eighth (s G5 63) (s E5 52) (dot G5 59) (dot F#5 60)
+        (pluck (F#5 C6) 61) (pluck (G5 B5) 65) (chime (C#6 E6 G6) 61)
+        (chime (B5 D6 F#6) 59) (chime (A#5 C#6 E6) 55)
+        (s D#6 64) sixteenth (s E6 61) sixteenth (dot D#6 58) eighth))
+
+    (def descending (phrase
+        eighth (s A#4 81) (s F#4 71) (dot A#4 79) (dot A4 72)
+        eighth (s G#4 80) (s E4 69) (dot G#4 77) (dot G4 70)
+        eighth (s F#4 76) (s D4 68) (dot F#4 74) (dot G4 81)))
+    (def descending-high (phrase
+        eighth (s E5 72) (s C#5 65) (dot E5 69) (pluck (B4 D#5) 60)
+        eighth (s D5 70) (s B4 61) (dot D5 68) (pluck (A4 C#5) 57)
+        eighth (s C5 68) (s A4 60) (dot C5 65) (dot B4 72)))
+    (def lift (line '((rest 1/8) (B4 1/32 66) (D#5 1/32 71) (F#5 1/32 78)
+        (B5 1/32 84) (E5 1/8 89) (B3 1/16 96) (rest 1/16))))
+    (def (up ps v) (phrase sixteenth (ch ps v)))
+    (def flicker (phrase
+        (up (E4 G4 C#5) 58) (up (F#4 A4 D#5) 61) (up (G4 C#5 E5) 64) (up (A4 D#5 F#5) 67)
+        (up (B4 E5 G5) 72) (up (G4 C#5 E5) 65) (up (F#4 B4 D#5) 57) eighth))
+    (def flicker-low (phrase
+        (pluck (E3 G3 C#4) 53) (pluck (F#3 A3 D#4) 55) (pluck (G3 C#4 E4) 57) (pluck (A3 D#4 F#4) 61)
+        (pluck (B3 E4 G4) 65) (pluck (G3 C#4 E4) 60) (pluck (F#3 B3 D#4) 55) eighth))
+    (def (spark ps v) (chord :pitches ps :length 1/32 :velocity v))
+    (def breath (rest :length 1/32))
+    (def build (phrase
+        (up (E4 G4 C#5) 66) (up (F#4 A4 D#5) 69) (up (G4 C#5 E5) 73) (dot B4 90)
+        (up (F#4 A4 D#5) 67) (up (G4 C#5 E5) 71) (up (A4 D#5 F#5) 74) (dot B4 94)
+        (up (G4 C#5 E5) 72) (up (A4 D#5 F#5) 75) (up (B4 E5 G5) 81) (up (B4 E5 G5) 83)
+        (spark (C5 E5 A5) 85) (spark (C5 E5 A5) 78) breath (spark (C5 E5 A5) 88)))
+    (def build-low (phrase
+        (pluck (E3 G3 C#4) 62) (pluck (F#3 A3 D#4) 64) (pluck (G3 C#4 E4) 67) (dot B3 81)
+        (pluck (F#3 A3 D#4) 63) (pluck (G3 C#4 E4) 66) (pluck (A3 D#4 F#4) 70) (dot B3 83)
+        (pluck (G3 C#4 E4) 68) (pluck (A3 D#4 F#4) 73) (pluck (B3 E4 G4) 76) (up (E4 G4) 71)
+        (spark (B3 E4 A4) 73) (spark (E4 A4) 69) breath (spark (E4 A4) 78)))
+
+    (def (cascade a b c d v)
+        (phrase (note :pitch a :length 1/32 :velocity v)
+            (note :pitch b :length 1/32 :velocity (+ v 3))
+            (note :pitch c :length 1/32 :velocity (+ v 5))
+            (note :pitch d :length 1/32 :velocity (+ v 8))))
+    (def (three a b c v)
+        (phrase (note :pitch a :length 1/24 :velocity v)
+            (note :pitch b :length 1/24 :velocity (+ v 4))
+            (note :pitch c :length 1/24 :velocity (+ v 7))))
+    (def cadenza-left (phrase
+        (cascade D4 F#4 A4 C5 87) eighth
+        (cascade D#4 F#4 A4 B4 81) eighth (cascade D4 F#4 A4 C5 75) eighth
+        (cascade D#4 F#4 A4 B4 74) eighth (cascade F4 A4 C5 E5 76) eighth
+        (cascade F#4 A4 B4 D#5 77) eighth (cascade F4 A4 C5 E5 73) eighth
+        (cascade F#4 A4 B4 D#5 70) eighth (cascade A4 C5 D5 G5 72) eighth
+        (three B4 D#5 F#5 75) eighth (cascade A4 C5 D5 G5 70) eighth
+        (three B4 D#5 F#5 71) eighth (cascade D5 F#5 A5 C6 72) eighth
+        (cascade D#5 F#5 A5 B5 70) eighth (cascade D5 F#5 A5 C6 63) eighth
+        (cascade D#5 F#5 A5 B5 60) eighth beat))
+    (def cadenza-right (phrase
+        eighth (cascade D5 F#5 A5 C6 90)
+        eighth (cascade D#5 F#5 A5 B5 84) eighth (cascade D5 F#5 A5 C6 79)
+        eighth (cascade D#5 F#5 A5 B5 76) eighth (cascade F5 A5 C6 E6 80)
+        eighth (cascade F#5 A5 B5 D#6 82) eighth (cascade F5 A5 C6 E6 79)
+        eighth (cascade F#5 A5 B5 D#6 74) eighth (cascade A5 C6 D6 G6 76)
+        eighth (three B5 D#6 F#6 78) eighth (cascade A5 C6 D6 G6 74)
+        eighth (three B5 D#6 F#6 73) eighth (cascade D6 F#6 A6 C7 74)
+        eighth (cascade D#6 F#6 A6 B6 71) eighth (cascade D6 F#6 A6 C7 65)
+        eighth (cascade D#6 F#6 A6 B6 61) beat))
+
+    (def coda (phrase eighth
+        (s A#5 72) (s F#5 62) (dot A#5 69) (dot A5 63) eighth
+        (s G#5 69) (s E5 60) (dot G#5 66) (dot G5 62) eighth
+        (s F#5 67) (s D5 58) (dot F#5 65) (dot G5 60)
+        (e B4 67) (cascade E5 F#5 G5 A5 76) (pluck (D#5 F#5 B5) 91) eighth))
+    (def coda-high (phrase eighth
+        (s E6 58) (s C#6 53) (dot E6 57) (pluck (B5 D#6) 52) eighth
+        (s D6 57) (s B5 50) (dot D6 55) (pluck (A5 C#6) 48) eighth
+        (s C6 55) (s A5 48) (dot C6 54) (dot B5 52)
+        (e D#5 58) eighth (pluck (B3 D#4 F#4 B4) 78) eighth))
+
+    (def resonance (phrase (bars 40) steps answer steps (bars 4)))
+
+    (def celesta-right (phrase (bars 4) steps answer steps descending lift
+        (twice (phrase flicker (bars 2))) build (ch (D#5 F#5 B5) 94) sixteenth
+        cadenza-right (octave (phrase steps answer steps)) coda))
+    (def celesta-left (phrase (bars 4) crystals reflections crystals descending-high bar
+        (twice (phrase flicker-low (bars 2))) build-low (ch (B3 D#4 F#4 B4) 86) sixteenth
+        cadenza-left (octave (phrase crystals reflections crystals)) coda-high))
+
+    (def (after ps v) (phrase eighth (pluck ps v)))
+    (def (pulse a b v) (phrase (dot a v) eighth (dot b (- v 5)) eighth))
+    (def (offbeats a b v) (phrase (after a v) (after b (- v 4))))
+    (def opening (twice (phrase (offbeats (G3 B3 E4) (A3 C4 F#4) 57)
+        (offbeats (A#3 C#4 G4) (A3 C4 D#4) 55))))
+    (def plucked-steps (phrase
+        (offbeats (G3 B3) (A3 C4) 57) (offbeats (A#3 C#4) (B3 D4) 54)
+        (offbeats (C#4 E4) (D#4 F#4) 59)
+        (pluck (E4 G4) 60) (pluck (E4 F#4) 50) (pluck (E4 G4) 56) eighth))
+    (def plucked-answer (phrase
+        (offbeats (E3 G3 C4) (D#3 F#3 C4) 54) (offbeats (E3 G3 B3) (F#3 A#3) 63)
+        (offbeats (G#3 B3) (A#3 C#4) 66)
+        (pluck (B3 F#3) 64) (pluck (C3 F#3 A#3) 52) (pluck (B3 F#3) 55) eighth))
+    (def falling-plucks (phrase
+        (dot C#4 55) (chord :pitches (F#3 C#4) :length 1/4 :velocity 54) eighth
+        (dot B3 51) (chord :pitches (E3 B3) :length 1/4 :velocity 53) eighth
+        (dot A3 50) (chord :pitches (D3 A3) :length 1/4 :velocity 54) eighth
+        (dot G3 54) (pluck (F#3 A3) 54) (pluck (E3 G3) 61) (dot B3 76)))
+    (def raised-steps (phrase
+        (offbeats (B3 E4 G4) (C4 F#4 A4) 55) (offbeats (C#4 G4) (D4 G#4) 51)
+        (offbeats (E4 A#4) (F#4 A4) 55)
+        (pluck (E4 G4 B4) 57) (pluck (E4 F#4 A4) 51) (pluck (E4 G4 B4) 56) eighth))
+    (def raised-answer (phrase
+        (offbeats (E4 G4 C5) (D#4 F#4 C5) 55) (offbeats (E4 G4 B4) (F#4 A#4) 59)
+        (offbeats (G#4 B4) (A#4 C#5) 64)
+        (pluck (B3 F#4 B4) 58) (pluck (C4 F#4 A#4) 52) (pluck (B3 F#4 B4) 55) eighth))
+    (def plucked-top (phrase opening plucked-steps plucked-answer plucked-steps falling-plucks
+        (bars 8) (twice (phrase (rest :length 3/8) (dot B4 61)))
+        (after (C#4 E4) 57) (after (E4 G4) 66) (pluck (E4 A4) 68) (pluck (D#4 F#4) 77) beat
+        (bars 8) raised-steps raised-answer (octave plucked-steps)
+        (octave (phrase
+            (dot C#4 50) (chord :pitches (F#3 C#4) :length 1/4 :velocity 48) eighth
+            (dot B3 46) (chord :pitches (E3 B3) :length 1/4 :velocity 48) eighth
+            (dot A3 45) (chord :pitches (D3 A3) :length 1/4 :velocity 46) eighth))
+        (pluck (F#4 A4) 51) (pluck (E4 G4 B4) 58) (pluck (B3 D#4 F#4 B4) 82) eighth))
+
+    (def lead-bass (phrase (pulse E3 E3 65) (pulse E3 E3 62) (pulse E3 E3 66)
+        (dot E4 58) (dot E4 51) (dot E4 59) eighth))
+    (def reply-bass (phrase (pulse A#2 A2 62) (pulse G2 F#2 65)
+        (pulse F#3 F#3 68) (pulse B2 B2 61)))
+    (def lower-walk (phrase (pulse C#3 F#3 58) (pulse B2 E3 57) (pulse A2 D3 56) (pulse G2 B2 63)))
+    (def lower-middle (phrase bar (rest :length 3/8) (dot D#3 54)
+        (dot E3 59) (dot D#4 54) (dot E4 57) (dot C#3 52)
+        (dot D3 57) (dot C#4 56) (dot D4 60) (dot B2 71)))
+    (def plucked-low (phrase (twice (phrase (pulse E3 E3 68) (pulse E3 E3 63)))
+        lead-bass reply-bass lead-bass lower-walk (twice lower-middle)
+        (twice (phrase (rest :length 3/8) (dot B2 77))) (pulse G3 B3 71)
+        (dot B3 72) (dot B3 80) beat (bars 8)
+        lead-bass (octave reply-bass) (octave lead-bass)
+        (pulse C#3 F#3 54) (pulse B2 E3 53) (pulse A2 D3 51)
+        (dot B2 54) (dot E3 59) (dot B2 76) eighth))
+
+    (def roots (phrase (pulse E2 E2 66) (pulse E2 E2 62) (pulse E2 E2 65) (dot E2 68) eighth beat))
+    (def walking (phrase (pulse A#2 A2 61) (pulse G2 F#2 65)
+        (pulse F#2 F#2 67) (e B1 66) (dot C2 55) (dot B1 60) eighth))
+    (def resolution (phrase (e C#3 58) (q F#2 55) eighth (e B2 55) (q E2 55) eighth
+        (e A2 54) (q D2 56) eighth (e G2 59) (dot A2 55) (dot E2 60) (dot B1 74)))
+    (def low-pedal (phrase (bars 2) (pulse E2 E2 57) (e D2 59) eighth (dot D2 56) (dot B1 72)))
+    (def bass (phrase (twice (phrase (pulse E2 E2 63) (pulse E2 E2 59)))
+        roots walking roots resolution (twice low-pedal)
+        (twice (phrase (rest :length 3/8) (dot B1 79))) (pulse E2 B1 65)
+        (dot B1 73) (dot B1 88) beat (bars 8)
+        roots walking roots
+        (dot C#3 52) (q F#2 56) eighth (dot B2 54) (q E2 54) eighth
+        (dot A2 55) (q D2 53) eighth (dot B1 59) (dot E2 66) (dot B1 89) eighth))
+
+    (def (run a b c d v)
+        (phrase (note :pitch a :length 1/32 :velocity v)
+            (note :pitch b :length 1/32 :velocity (- v 3))
+            (note :pitch c :length 1/32 :velocity (- v 6))
+            (note :pitch d :length 1/32 :velocity (- v 9))))
+    (def (reply a b c d v) (phrase (bars 3) (rest :length 3/8) (run a b c d v)))
+    (def whispers (phrase
+        (reply E3 D3 C3 B2 73) (reply B2 A2 G2 F#2 76) (reply G4 F#4 E4 D4 69)
+        (dot C#4 57) beat (run F#4 E4 D#4 C#4 69)
+        (dot B3 56) beat (run E4 D4 C#4 B3 71)
+        (dot A3 58) beat (run D4 C4 B3 A3 73)
+        (dot G3 60) (e A3 57) (e G3 64) (dot B2 77)))
+    (def (flutter a b c) (three a b c 68))
+    (def trill (phrase bar (rest :length 3/8) (flutter B3 C#4 B3)
+        (flutter A3 G3 B3) (flutter G3 B3 G3) (flutter B3 G3 B3) (flutter G3 B3 A3)
+        (flutter G3 F#3 A3) (flutter F#3 A3 F#3) (flutter A3 F#3 A3) (dot B3 80)))
+    (def clarinet (phrase (bars 4) whispers trill (octave trill)
+        (twice (phrase (rest :length 3/8) (dot B3 84)))
+        (e E4 62) (e F#4 66) (q G4 71) (e A4 71) (dot F#4 83) beat
+        (bars 7) (rest :length 3/8) (run B3 A3 G3 F#3 70)
+        (octave (reply E3 D3 C3 B2 69)) (reply B4 A4 G4 F#4 68) (reply G5 F#5 E5 D5 66)
+        (dot C#5 54) beat (run F#5 E5 D#5 C#5 65)
+        (dot B4 53) beat (run E5 D5 C#5 B4 63)
+        (dot A4 50) beat (run D5 B4 A4 G4 60)
+        (dot F#4 53) (dot G4 59) (dot D#4 77) eighth))
+
+    (def reed-calls (phrase (bars 3) (rest :length 3/8) (run E3 D3 C3 B2 63)
+        (dot A#2 68) eighth (dot A2 61) eighth
+        (dot G2 68) eighth (dot F#2 64) eighth
+        (e F#2 72) (dot G#3 60) (e F#2 67) (dot A#3 67)
+        (e B2 69) (dot C3 59) (dot B2 66) (run B2 A2 G2 F#2 71)))
+    (def low-reed (phrase (bars 2) (e E3 62) (e D#4 69) (e E4 68) (e C#3 61)
+        (e D3 59) (e C#4 65) (e D4 67) (dot B2 81)))
+    (def bassoon (phrase (bars 4) reed-calls (bars 3) (rest :length 3/8) (run G3 F#3 E3 D3 62)
+        (e C#3 65) (q F#2 59) eighth (e B2 64) (q E2 61) eighth
+        (e A2 62) (q D3 62) eighth (e G3 59) (e F#3 62) (e E3 65) (dot B2 80)
+        (twice low-reed)
+        (twice (phrase (rest :length 3/8) (dot B2 78)))
+        (e C#3 66) (e D#3 68) (q E3 73) (e B2 71) (dot B2 82) beat
+        (bars 7) (rest :length 3/8) (run B3 A3 G3 F#3 65)
+        reed-calls (bars 4)
+        (e C#3 59) (q F#2 58) eighth (e B2 57) (q E3 54) eighth
+        (e A2 54) (q D3 56) eighth (dot B2 57) (dot E3 60) (dot B2 86) eighth))
+
+    (def (gleam p v) (phrase eighth (e p v) beat))
+    (def bell-theme (phrase
+        (gleam B5 37) beat (dot F5 34) eighth bar (e G5 41) eighth (e B5 34) eighth
+        (gleam G5 36) beat (e E6 40) eighth (dot D6 37) eighth (dot C#6 36) eighth
+        (e D#6 40) eighth (e B5 34) eighth))
+    (def bells (phrase (bars 4) bell-theme (bars 3)
+        (e G5 38) beat eighth (bars 4)
+        (bars 3) (rest :length 3/8) (dot B5 42)
+        (bars 3) (rest :length 3/8) (dot B5 47)
+        (bars 3) eighth (dot B5 54) beat
+        (bars 3) (rest :length 7/16) (s G6 32) bar
+        (rest :length 7/16) (s C7 35) bar (rest :length 3/16) (s B6 33) beat
+        bell-theme (gleam G6 32) (bars 2) (e B5 31) eighth beat
+        (gleam E6 32) (gleam D6 30) (gleam C6 27) beat (dot B5 52) eighth))
+
+    (def velvet (phrase
+        eighth (e B4 53) (e B4 45) (e A4 43)
+        (e F#4 46) (e G4 49) (q F4 45)
+        (q E4 51) (q D#4 46)
+        (e G4 52) (e A4 46) (e G4 50) eighth))
+    (def silver (phrase
+        eighth (e C4 49) (q C4 45)
+        (e D#4 50) (e E4 53) (q A#4 57)
+        (q G#4 54) (q F#4 47)
+        (e B4 55) (e A#4 46) (e B4 49) eighth))
+    (def (ripple a b c d)
+        (phrase (s a 47) (s b 51) (s c 53) (s d 56) (q c 47)))
+    (def ripples (phrase
+        (ripple F#3 C#4 F#4 A#4) (ripple E3 B3 E4 G#4)
+        (ripple D3 A3 D4 F#4) (e G3 53) (s B3 56) (s F#4 59) (e G4 63) (dot B3 71)))
+    (def harp-bridge (phrase
+        (e E3 44) (e F#3 47) (e G3 51) (e A3 54)
+        (e B3 60) (e G3 49) (e F#3 45) eighth
+        (q E3 48) (e E4 49) (e C#4 43)
+        (q D3 51) (e D4 53) (dot B2 61)))
+    (def harp (phrase (bars 2) (h E3 38) (q E3 41) (q D#4 39) velvet silver velvet ripples
+        harp-bridge (octave harp-bridge)
+        (e E3 53) (e F#3 55) (e G3 58) (dot B3 64)
+        (e F#3 54) (e G3 56) (e A3 59) (dot B3 66)
+        (e G3 59) (e A3 61) (q B3 66)
+        (e A4 68) (pluck (B3 F#4 D#5) 74) beat
+        (bars 8) (octave velvet) (octave silver) velvet
+        (octave (phrase (ripple F#3 C#4 F#4 A#4) (ripple E3 B3 E4 G#4)
+            (ripple D3 A3 D4 F#4)))
+        (e B3 47) (s E4 53) (s G4 59) (pluck (B3 F#4 D#5 B5) 66) eighth))
+
+    (def high-turn (phrase
+        (bars 3) (s B5 53) (s E6 46) (s C6 50) (s E6 43) (dot B5 48) eighth
+        (gleam G5 45) (e C6 47) (e B5 49) (q E6 51)
+        (q D6 48) (q C#6 44) (s D#6 55) (s F#6 48) (s E6 51) (s F#6 44) (dot D#6 47) eighth))
+    (def fluttering (phrase (bars 2)
+        (e E5 56) (e D#5 61) (e E5 60) (e C#5 55)
+        (e D5 54) (e C#5 57) (e D5 60) (dot B4 72)))
+    (def flute (phrase (bars 4) high-turn
+        (bars 3) (rest :length 3/8) (run G5 F#5 E5 D5 49)
+        (bars 3) eighth (cascade B4 D#5 F#5 B5 54) (e E5 64) (dot B4 68)
+        (bars 4) fluttering
+        (rest :length 3/8) (dot B5 68) (rest :length 3/8) (dot B5 72)
+        (e E5 56) (e F#5 60) (q G5 63) (e A5 66) (dot B5 76) beat
+        (bars 8) high-turn (gleam G6 44) (q D#6 43) (q D6 40) (q C#6 41) (q C6 38)
+        (e B5 44) beat eighth (gleam E6 45) (gleam D6 43) (gleam C6 41)
+        (e D#5 46) (cascade E5 F#5 G5 A5 50) (dot B5 70) eighth))
+
+    (def (sigh a b c) (phrase eighth (s a 51) (s b 43) (e a 49) (e c 46)))
+    (def oboe-echo (phrase (sigh E5 C#5 D#5) (sigh D5 B4 C#5) (sigh C5 A4 B4)))
+    (def oboe-turn (phrase oboe-echo eighth (e F#4 49) (e G4 51) (dot B4 61)))
+    (def oboe-bridge (phrase
+        (e C#5 44) (e D#5 47) (e E5 50) (e F#5 55)
+        (e G5 60) (e E5 51) (e D#5 44) eighth (bars 2)))
+    (def oboe (phrase (bars 8)
+        (gleam C5 44) (e D#5 45) (e E5 49) (q G5 46)
+        (q F#5 46) (q E5 41) (dot D#5 54) eighth (dot D#5 47) eighth
+        (bars 4) oboe-turn (twice oboe-bridge)
+        (e C#5 48) (e D#5 51) (e E5 54) (dot B4 65)
+        (e D#5 51) (e E5 54) (e F#5 58) (dot B4 69)
+        (e E5 55) (e F#5 57) (q G5 61) (e E5 62) (dot F#5 68) beat
+        (bars 8) (bars 4) (gleam C5 42) (e D#5 43) (e E5 48) (q A#4 45)
+        (q B4 45) (q C#5 41) (q D#5 44) beat (bars 4) oboe-echo
+        (e D#5 43) (e E5 50) (dot F#5 68) eighth))
+
+    (def pedal (phrase (h B3 44) (h B3 42) (q B3 46) (q B3 41) (q B3 50) beat))
+    (def horn (phrase (bars 4) (bars 4)
+        (h C4 39) (q B3 44) (q E4 50) (q D4 48) (q C#4 46) (q B3 52) beat
+        (bars 4) (h F#3 44) (h E3 44) (h D3 43) (q B3 49) (e E3 48) (dot B2 67)
+        pedal pedal
+        (q E3 50) (e G3 54) (dot B3 67) (q F#3 52) (e A3 56) (dot B3 71)
+        (q G3 55) (q B3 59) (e A3 63) (dot B3 76) beat
+        (bars 8) pedal (h C4 43) (q B3 46) (q E4 48) (q D4 45) (q C#4 43) (q B3 48) beat
+        (bars 7) (e B3 42) (e E4 50) (dot B3 70) eighth))
+
+    (def violin-colors (phrase
+        eighth (e G4 43) (e G4 38) (e F#4 37) (q D#4 39) (q D4 37)
+        (q C#4 41) (q C4 37) (q B3 43) beat
+        (h C5 40) (q B4 42) (q G5 46) (q F#5 45) (q E5 39) (q D#5 48) beat))
+    (def violin-bridge (phrase
+        (e C#5 54) (e D#5 56) (e E5 59) (e F#5 62)
+        (e G5 65) (e E5 57) (e D#5 53) eighth
+        (q B4 47) (q A4 43) (q G4 44) (e F#4 47) (dot B4 60)))
+    (def violin (phrase (bars 4) violin-colors
+        (h G4 42) (q F#4 44) (q F4 40) (q E4 45) (q D#4 42) (q E4 47) beat
+        (h C#5 49) (h B4 47) (h A4 44) (q B4 52) (e E5 57) (dot B4 64)
+        violin-bridge violin-bridge
+        (e C#5 53) (e D#5 57) (e E5 61) (dot B4 72)
+        (e D#5 56) (e E5 59) (e F#5 64) (dot B4 74)
+        (e E5 62) (e F#5 66) (q G5 70) (e A5 73) (dot B5 79) beat
+        (bars 8) violin-colors
+        (h E5 38) (q D#5 41) (q D5 40) (q C#5 43) (q C5 41) (q B4 44) beat
+        (h C#5 42) (h B4 40) (h A4 39) (e B4 41) (e E5 51) (dot F#5 70) eighth))
+
+    (def viola-middle (phrase
+        (e G4 48) (e A4 51) (e C#5 54) (e D#5 57)
+        (e E5 61) (e C#5 51) (e B4 48) eighth
+        (q G4 44) (q E4 42) (q F#4 45) (e D4 47) (dot F#4 61)))
+    (def viola (phrase (bars 4)
+        (h B3 36) (h A#3 38) (q G3 40) (q F#3 38) (q G3 45) beat
+        (q G3 44) (q F#3 42) (q G3 48) (q A#3 47)
+        (q B3 50) (q A#3 46) (q F#3 43) beat
+        (bars 4) (h F#4 46) (h E4 44) (h D4 44) (e D4 48) (e F#4 50) (e G4 52) (dot D#4 66)
+        viola-middle viola-middle
+        (e G4 54) (e A4 58) (e C#5 61) (dot F#4 67)
+        (e A4 55) (e C#5 58) (e D#5 62) (dot F#4 69)
+        (e C#5 59) (e D#5 62) (q E5 67) (e E5 69) (dot D#5 75) beat
+        (bars 8) (h B3 38) (q A#3 40) (q B3 37) (q C#4 41) (q D#4 43) (q E4 46) beat
+        (q G4 45) (q F#4 43) (q G4 48) (q A#4 47)
+        (q B4 50) (q A#4 43) (q F#4 46) beat (bars 4)
+        (h F#4 38) (h E4 37) (h D4 36) (e F#4 42) (e G4 49) (dot D#4 65) eighth))
+
+    (def cello-theme (phrase
+        (h E3 41) (h E3 38) (h E3 44) (q E3 46) beat
+        (q A#2 46) (q A2 42) (q G2 48) (q F#2 45)
+        (q G#2 47) (q A#2 44) (q B2 48) beat))
+    (def cello-middle (phrase
+        (e E3 54) (e F#3 56) (e G3 59) (e A3 61)
+        (e B3 65) (e G3 55) (e F#3 49) (e D#3 46)
+        (e E3 52) (e D#4 54) (e E4 57) (e C#3 47)
+        (e D3 51) (e C#4 55) (e D4 57) (dot B2 68)))
+    (def cello (phrase (bars 4) cello-theme
+        (h E3 42) (h E3 41) (h E3 45) (q E3 47) beat
+        (e C#4 50) (q F#3 46) eighth (e B3 49) (q E3 46) eighth
+        (e A3 48) (q D3 46) eighth (q G3 51) (e E3 55) (dot B2 69)
+        cello-middle cello-middle (e E3 56) (e F#3 59) (e G3 63) (dot B2 77)
+        (e F#3 57) (e G3 61) (e A3 66) (dot B2 81)
+        (e G3 63) (e A3 65) (q B3 68) (e B3 72) (dot B2 79) beat
+        (bars 8) cello-theme
+        (h E3 37) (h E3 36) (h E3 40) (q E3 45) beat
+        (h F#3 44) (h E3 41) (h D3 39) (e B2 44) (e E3 55) (dot B2 74) eighth))
+
+    (def sugar-plum (score :title "Танец Феи Драже" :tempo 80 :meter 2/4
+        :tempos '((3/2 76) (2 74) (4 77) (11/2 72) (6 75) (8 73) (19/2 70)
+            (10 77) (11 78) (47/4 73) (12 76) (13 79) (55/4 72) (14 75) (15 78)
+            (31/2 67) (63/4 60) (16 64) (33/2 67) (17 70) (35/2 72) (18 76)
+            (37/2 73) (19 71) (39/2 65) (79/4 55) (159/8 63) (20 75)
+            (22 78) (47/2 72) (24 76) (26 73) (27 68) (55/2 62) (111/4 52))
+        :parts (list
+            (part :name "Celesta I" :program 8 :pan 68 :volume '((0 86) (8 91) (10 95) (14 84) (63/4 94) (20 58) (26 74))
+                :voices (list celesta-right resonance))
+            (part :name "Celesta II" :program 8 :pan 55 :volume '((0 58) (8 73) (10 68) (63/4 97) (20 33) (26 52))
+                :phrase celesta-left)
+            (part :name "Glockenspiel" :program 10 :pan 84 :volume '((0 58)) :phrase bells)
+            (part :name "Harp" :program 46 :pan 38 :volume '((0 97) (20 84))
+                :phrase harp)
+            (part :name "Flute" :program 73 :pan 78 :volume '((0 75) (20 63))
+                :phrase flute)
+            (part :name "Oboe" :program 68 :pan 50 :volume '((0 65)) :phrase oboe)
+            (part :name "Clarinet" :program 71 :pan 70 :volume '((0 91) (11 83) (20 70))
+                :phrase clarinet)
+            (part :name "Bassoon" :program 70 :pan 81 :volume '((0 77)) :phrase bassoon)
+            (part :name "French Horn" :program 60 :pan 41 :volume '((0 73)) :phrase horn)
+            (part :name "Violin" :program 40 :pan 28 :volume '((0 72) (10 81) (20 70))
+                :phrase violin)
+            (part :name "Viola" :program 41 :pan 52 :volume '((0 61)) :phrase viola)
+            (part :name "Cello" :program 42 :pan 90 :volume '((0 72)) :phrase cello)
+            (part :name "Pizzicato I" :program 45 :pan 32 :volume '((0 94) (20 73))
+                :phrase plucked-top)
+            (part :name "Pizzicato II" :program 45 :pan 97 :volume '((0 86) (20 72))
+                :phrase plucked-low)
+            (part :name "Double Bass" :program 32 :pan 62 :volume '((0 85)) :phrase bass))))
+)

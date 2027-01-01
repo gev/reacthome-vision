@@ -3,6 +3,7 @@
 
     (import composition)
     (import flowers)
+    (import fairy)
     (import tidal)
     (import hedwig)
     (import selector)
@@ -44,7 +45,7 @@
             (buttons audio state)))
 
     (def (panel index)
-        (def songs (list piece waltz hedwig tidal))
+        (def songs (list piece waltz sugar-plum hedwig tidal))
         (def song (at songs index))
         (def audio (studio song))
         (def theme current-theme)

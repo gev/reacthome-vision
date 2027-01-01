@@ -238,6 +238,46 @@ void main() {
     }
   });
 
+  test('Sugar Plum keeps both celesta hands in time across the cadenza', () {
+    final score = readComposition(source('fairy'));
+    expect(score.title, 'Танец Феи Драже');
+    expect((score.meter.beats, score.meter.unit), (2, 4));
+    expect(score.parts, hasLength(15));
+    expect(score.parts.take(2).map((part) => part.program), [8, 8]);
+    expect(
+      score.parts.expand((part) => part.voices).map((voice) => voice.length),
+      everyElement(Rational.fromInt(56, 2)),
+    );
+
+    final midi = MidiReader.fromBytes(encodeMidi(score));
+    expect(midi.usedChannels, hasLength(15));
+    expect(midi.usedChannels, isNot(contains(9)));
+    expect(midi.totalTicks, 56 * 2 * 960);
+    // The cadenza starts on beat two of bar 32 and ends before the pickup.
+    final runs = midi.tracks
+        .skip(1)
+        .take(2)
+        .map(
+          (track) => track.events
+              .whereType<NoteOnEvent>()
+              .where(
+                (note) =>
+                    !note.isNoteOff &&
+                    note.absoluteTick >= 63 * 960 &&
+                    note.absoluteTick < 79 * 960,
+              )
+              .map((note) => note.absoluteTick),
+        );
+    expect(runs.map((run) => run.length), [62, 62]);
+    expect(runs.expand((run) => run).toSet(), hasLength(124));
+    expect(
+      TempoMap.fromMidiFile(midi)
+          .tickToDuration(midi.totalTicks)
+          .inMilliseconds,
+      closeTo(score.duration.inMilliseconds, 1),
+    );
+  });
+
   testWidgets(
     'Glue menu selects scores, stops the previous output and renders all voices',
     (tester) async {
@@ -269,6 +309,18 @@ void main() {
       expect(find.byType(PianoRollTrack), findsNWidgets(8));
       await tap('Play');
       await tap('Вальс цветов');
+      await tap('Танец Феи Драже');
+      expect(outputs.last.closed, isTrue);
+      expect(
+        find.textContaining('2/4   ·   1:31   ·   15 tracks'),
+        findsOneWidget,
+      );
+      expect(find.byType(PianoRollTrack), findsNWidgets(15));
+      expect(find.text('Celesta I'), findsOneWidget);
+      expect(find.text('Celesta II'), findsOneWidget);
+      await tap('Play');
+      expect(outputs.last.playing, isTrue);
+      await tap('Танец Феи Драже');
       expect(find.text('Open MIDI…'), findsNothing);
       await tap("Hedwig's Theme");
       expect(outputs.last.closed, isTrue);
@@ -303,7 +355,7 @@ void main() {
       await tap('Jingle Bells');
       expect(find.byType(PianoRollTrack), findsNWidgets(7));
       await tap('Play');
-      expect(outputs, hasLength(3));
+      expect(outputs, hasLength(4));
       expect(outputs.last.playing, isTrue);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
